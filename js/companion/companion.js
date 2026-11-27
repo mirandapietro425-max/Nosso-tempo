@@ -709,6 +709,23 @@ function speak(text) {
   return true;
 }
 
+// Contribuição integrada da revisão do Claude: Escape interrompe apenas a
+// síntese atual; a chamada contínua continua ouvindo quando estiver ativa.
+function interruptSpeech() {
+  if (!isSpeaking) return false;
+  speechSequence += 1;
+  isSpeaking = false;
+  try { window.speechSynthesis?.cancel(); } catch (_) {}
+  lastSpokenAt = Date.now();
+  return true;
+}
+
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && !event.defaultPrevented && interruptSpeech()) {
+    event.preventDefault();
+  }
+}, { capture: true });
+
 function isLikelySpeechEcho(transcript) {
   return isSpeechEcho(transcript, lastSpokenText, lastSpokenAt, isSpeaking);
 }
@@ -721,6 +738,7 @@ function stopListening() {
   if (button) {
     button.classList.remove('is-listening');
     button.setAttribute('aria-label', 'Falar com o Pestinha');
+    button.setAttribute('aria-pressed', 'false');
   }
 }
 
@@ -741,6 +759,7 @@ function startListening() {
     const button = document.getElementById('nt-companion-mic');
     button?.classList.add('is-listening');
     button?.setAttribute('aria-label', 'Parar de ouvir');
+    button?.setAttribute('aria-pressed', 'true');
     setMood('escutando', 'Estou ouvindo… 🎙️');
   };
   recognition.onresult = event => {
@@ -1354,7 +1373,7 @@ function createWidget() {
         <form class="nt-companion-composer" id="nt-companion-form">
           <label class="nt-sr-only" for="nt-companion-input">Escreva para o Pestinha</label>
           <input id="nt-companion-input" name="message" maxlength="500" placeholder="Converse comigo sobre qualquer assunto…" autocomplete="off">
-          <button type="button" id="nt-companion-mic" aria-label="Falar com o Pestinha" title="Falar">🎙️</button>
+          <button type="button" id="nt-companion-mic" aria-label="Falar com o Pestinha" aria-pressed="false" title="Falar">🎙️</button>
           <button type="submit" aria-label="Enviar mensagem">➤</button>
         </form>
         <div class="nt-companion-prompts" aria-label="Perguntas sugeridas">
