@@ -17,6 +17,7 @@ const STORAGE_REF = doc(getFirestore(), 'companion', 'pestinha-v1');
 const MAX_MEMORIES = 240;
 const MAX_SAVED_MESSAGES = 70;
 const SAVE_DELAY = 450;
+const VOICE_AUTOSTART_KEY = 'nt-companion-voice-autostart';
 
 const DEFAULT_STATE = Object.freeze({
   version: 2,
@@ -789,7 +790,7 @@ function updateWakeButton() {
     button.textContent = wakeListeningEnabled ? '🔴 Desligar chamada por voz' : '🎧 Chamar “Pestinha”';
   }
   if (status) {
-    if (!wakeListeningEnabled) status.textContent = 'Chamada por voz desligada. Ative aqui e depois diga “Pestinha” para começar.';
+    if (!wakeListeningEnabled) status.textContent = 'Chamada por voz desligada. Ative aqui uma vez; nas próximas visitas, a escuta volta sozinha quando a permissão já estiver liberada.';
     else if (wakeConversationActive) status.textContent = 'Conversa ativa: pode falar normalmente, sem repetir “Pestinha”. Se ficarmos 45 segundos sem conversar, volto a aguardar a chamada. “Agora não” ou “fica quietinho” desliga o microfone.';
     else status.textContent = 'Estou aguardando “Pestinha”. Depois da chamada, podemos conversar sem repetir o nome em cada frase.';
   }
@@ -816,8 +817,23 @@ function cancelActiveReply() {
   try { activeReplyController?.abort(); } catch (_) {}
   activeReplyController = null;
 }
-function stopWakeListening({ announce = false } = {}) {
+function setVoiceAutostartPreference(enabled) {
+  try {
+    if (enabled) localStorage.setItem(VOICE_AUTOSTART_KEY, 'true');
+    else localStorage.removeItem(VOICE_AUTOSTART_KEY);
+  } catch (_) {
+    // O recurso continua funcionando mesmo se o armazenamento estiver bloqueado.
+  }
+}
+
+function hasVoiceAutostartPreference() {
+  try { return localStorage.getItem(VOICE_AUTOSTART_KEY) === 'true'; }
+  catch (_) { return false; }
+}
+
+function stopWakeListening({ announce = false, forgetAutostart = false } = {}) {
   wakeListeningEnabled = false;
+  if (forgetAutostart) setVoiceAutostartPreference(false);
   cancelActiveReply();
   if (isSpeaking) {
     speechSequence++;
@@ -864,7 +880,7 @@ function startWakeRecognition() {
       if (isLikelySpeechEcho(transcript)) continue;
       const turn = classifyWakeUtterance(transcript, wakeConversationActive);
       if (turn.type === 'stop') {
-        stopWakeListening({ announce: true });
+        stopWakeListening({ announce: true, forgetAutostart: true });
         return;
       }
       if (turn.type === 'ignore') continue;
@@ -908,7 +924,7 @@ function startWakeRecognition() {
 
 function toggleWakeListening() {
   if (wakeListeningEnabled) {
-    stopWakeListening();
+    stopWakeListening({ forgetAutostart: true });
     createMessage('assistant', 'Chamada por voz desligada. Não vou captar áudio até tu ativares de novo. 🐾');
     return;
   }
@@ -932,12 +948,16 @@ async function enableWakeListening() {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       stream.getTracks().forEach(track => track.stop());
     } catch (_) {
+      setVoiceAutostartPreference(false);
       wakeStartInFlight = false;
       showReplyBubble('Para eu ouvir “Pestinha”, permita o microfone neste site. Depois disso, a escuta inicia sozinha quando você entrar.');
       return;
     }
   }
   wakeListeningEnabled = true;
+  // A partir desta autorização/ação explícita, as próximas visitas podem
+  // restaurar a chamada sem pedir outro clique ou novo consentimento.
+  setVoiceAutostartPreference(true);
   wakeStartInFlight = false;
   endWakeConversation();
   updateWakeButton();
@@ -946,13 +966,14 @@ async function enableWakeListening() {
 }
 
 async function autoStartWakeListening() {
-  if (wakeListeningEnabled || wakeStartInFlight || document.hidden) return;
+  if (wakeListeningEnabled || wakeStartInFlight || document.hidden || !hasVoiceAutostartPreference()) return;
   // Não abre um prompt durante o carregamento, pois alguns navegadores
   // deixam a página parecendo travada enquanto o pedido está pendente.
   try {
     if (!navigator.permissions?.query) return;
     const permission = await navigator.permissions.query({ name: 'microphone' });
-    if (permission.state === 'granted') enableWakeListening();
+    if (permission.state === 'granted') void enableWakeListening();
+    else if (permission.state === 'denied') setVoiceAutostartPreference(false);
   } catch (_) {
     // Se o navegador não expõe o estado, o site continua funcionando sem voz.
   }
@@ -1728,8 +1749,8 @@ export async function initCompanion() {
   if (speakEnabled) speakEnabled.checked = state.speakResponses;
   setMood('curioso', 'Oi! Sou o Pestinha. 🐾');
   startIdleBehavior();
-  // O microfone só começa pelo botão explícito de chamada por voz. Uma
-  // permissão antiga do navegador não deve transformar uma visita silenciosa
-  // em escuta automática.
+  // Só restaura a escuta se o usuário já a ativou explicitamente antes e o
+  // navegador ainda mantiver a permissão. Na primeira visita, não há prompt.
+  void autoStartWakeListening();
   console.info(`[Pestinha] ativo: ${NEURON_COUNT} neurônios, ${SYNAPSE_COUNT} conexões esparsas; conversa local sem API externa`);
 }
