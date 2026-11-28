@@ -38,7 +38,7 @@ A busca musical server-side exige uma requisição POST com `Origin` corresponde
 
 ## Conversa local e memórias
 
-A conversa usa somente JavaScript local. O Pestinha combina respostas sociais, contexto curto da conversa, conhecimento geral, conhecimento do projeto e busca automática nas memórias relevantes. O recuperador aceita variações naturais, sinônimos, perguntas sem acento e continuações como “me dá um exemplo”, “explica mais simples”, “resume” e “aprofund[a]”. Quando não sabe, admite a limitação em vez de inventar. As memórias ficam no armazenamento local do navegador e podem ser consultadas normalmente; não são enviadas para uma IA externa.
+A conversa e o conhecimento do Pestinha continuam funcionando localmente no navegador; não são enviados para uma IA externa. O caderno também fica no IndexedDB como cópia/fallback local. Quando a autenticação privada está habilitada e o armazenamento remoto foi configurado, o cliente carrega o snapshot individual de Pietro (`pietro`) ou Emily (`emilly`) antes de sincronizar; a API cifra o JSON com AES-256-GCM no servidor antes de gravá-lo no repositório GitHub privado separado. Se a leitura remota falhar, a conversa continua usando o estado local, mas não tenta sobrescrever o remoto até uma nova leitura bem-sucedida. Consulte `docs/PRIVATE-ACCESS.md` para configuração e limites; não habilite a proteção em Production antes do teste individual das duas contas.
 
 ## Validação
 

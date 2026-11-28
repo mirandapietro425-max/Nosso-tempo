@@ -2,7 +2,7 @@
 
 ## Arquitetura implementada na branch
 
-- `proxy.js` usa Vercel Routing Middleware para exigir uma sessão válida antes de entregar páginas HTML.
+- `proxy.js` usa Vercel Routing Middleware para exigir uma sessão válida antes de entregar páginas HTML e arquivos privados, somente quando `PRIVATE_ACCESS_ENABLED=true`. A proteção fica desativada por padrão para não bloquear Production por acidente.
 - `api/auth/login.js` valida dois usuários configurados no servidor e cria sessão assinada.
 - O cookie é `HttpOnly`, `Secure` e `SameSite=Strict`; o segredo de assinatura nunca vai ao navegador.
 - `api/pestinha-memory.js` salva um arquivo JSON separado por usuário em um repositório GitHub privado.
@@ -16,6 +16,8 @@ O projeto declara `@vercel/functions` e Node.js 22 no `package.json` para execut
 ## Configuração necessária na Vercel
 
 Configure estas variáveis em **Project → Settings → Environment Variables** para Preview primeiro:
+
+- `PRIVATE_ACCESS_ENABLED`: defina como `true` somente no Preview que será testado. Não habilite em Production antes de Pietro e Emily validarem individualmente o acesso.
 
 - `SESSION_SECRET`: segredo aleatório com pelo menos 32 caracteres.
 - `SITE_USERS_JSON`: array com exatamente os dois usuários autorizados, com `username`, `displayName`, `passwordHash` e `enabled`.
@@ -64,9 +66,9 @@ Conflitos de gravação retornam HTTP 409 em vez de sobrescrever silenciosamente
 ## Limitações e testes obrigatórios
 
 - Esta solução não usa Supabase nem banco SQL.
-- A autenticação ainda não está ativa no domínio de produção: faltam configurar as variáveis e testar o deployment Preview.
-- JS, CSS, fontes e o manifesto PWA continuam públicos porque não contêm dados pessoais. Páginas HTML, imagens, vídeos, áudios e demais arquivos sem extensão pública passam pelo middleware de sessão e recebem `Cache-Control: private, no-store`. O service worker não armazena páginas nem mídias privadas em cache/offline.
-- O módulo `js/companion/companion.js` já consulta a identidade autenticada, carrega a memória individual e sincroniza snapshots criptografados com o GitHub em intervalos agrupados. O IndexedDB continua como cópia local e fallback quando o GitHub estiver indisponível.
+- A autenticação ainda não está ativa no domínio de produção: faltam configurar as variáveis e testar o deployment Preview. Não habilite `PRIVATE_ACCESS_ENABLED=true` em Production antes de Pietro e Emily validarem o acesso individual.
+- JS, CSS, fontes e o manifesto PWA continuam públicos porque não contêm dados pessoais. Com a proteção habilitada, páginas HTML, imagens, vídeos, áudios e demais arquivos privados passam pelo middleware e recebem `Cache-Control: private, no-store`. `/api/auth/me` continua acessível ao handler para responder JSON 401/200; APIs privadas sem sessão respondem JSON 401. O service worker não armazena páginas nem mídias privadas em cache/offline.
+- O módulo `js/companion/companion.js` consulta a identidade autenticada e carrega a memória individual antes de sincronizar. Snapshots JSON são criptografados no servidor com AES-256-GCM e enviados ao repositório GitHub privado. O IndexedDB continua como cópia/fallback local; se a leitura remota falhar, o Pestinha segue localmente e não envia esse estado para sobrescrever o remoto até nova leitura remota bem-sucedida.
 - O GitHub pode ficar indisponível ou limitar requisições; nesse caso, o Pestinha deve continuar usando seu conhecimento local e não pode perder a conversa atual.
 - O repositório de dados deve ficar separado para evitar que cada gravação dispare build do site.
 - Faça exportações periódicas do repositório e guarde a chave de criptografia fora do GitHub. Se a chave for perdida, as memórias criptografadas não poderão ser recuperadas.

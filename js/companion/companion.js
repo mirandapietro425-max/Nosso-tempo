@@ -18,6 +18,7 @@ const LEGACY_STORAGE_REF = doc(getFirestore(), 'companion', 'pestinha-v1');
 let STORAGE_REF = LEGACY_STORAGE_REF;
 let remoteUserId = null;
 let remoteSaveTimer = null;
+let remoteMemoryReady = false;
 let remoteSaveQueue = Promise.resolve();
 const MAX_MEMORIES = 240;
 const MAX_SAVED_MESSAGES = 70;
@@ -165,6 +166,10 @@ async function connectRemoteMemory() {
     const response = await fetch('/api/pestinha-memory', { credentials: 'same-origin', cache: 'no-store' });
     if (!response.ok) throw new Error('Não foi possível carregar a memória remota: HTTP ' + response.status);
     const result = await response.json();
+    if (result.updated && (!result.memory || typeof result.memory !== 'object' || Array.isArray(result.memory))) {
+      throw new Error('A memória remota retornou um formato inválido.');
+    }
+    remoteMemoryReady = true;
     return result.updated && result.memory && typeof result.memory === 'object' ? result.memory : null;
   } catch (error) {
     console.warn('[Pestinha] Memória remota indisponível; usando armazenamento local:', error);
@@ -233,7 +238,7 @@ function serializableState() {
 }
 
 async function pushRemoteMemory(keepalive = false) {
-  if (!remoteUserId || !sessionReady) return;
+  if (!remoteUserId || !remoteMemoryReady || !sessionReady) return;
   const payload = serializableState();
   remoteSaveQueue = remoteSaveQueue.catch(() => {}).then(async () => {
     const response = await fetch('/api/pestinha-memory', {
@@ -250,7 +255,7 @@ async function pushRemoteMemory(keepalive = false) {
 }
 
 function scheduleRemoteSave() {
-  if (!remoteUserId || !sessionReady) return;
+  if (!remoteUserId || !remoteMemoryReady || !sessionReady) return;
   clearTimeout(remoteSaveTimer);
   remoteSaveTimer = setTimeout(() => { void pushRemoteMemory(); }, 15000);
 }

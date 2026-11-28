@@ -1,5 +1,8 @@
-export default function handler(req,res){
- if(req.method!=="POST")return res.status(405).json({error:"Método não permitido."});
- res.setHeader("Set-Cookie","nosso_tempo_session=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0");
- return res.status(200).json({ok:true});
+import { SESSION_COOKIE, setNoStore } from '../_lib/session.js';
+
+export default function handler(req, res) {
+  setNoStore(res);
+  if (req.method !== 'POST') return res.status(405).json({ error: 'Método não permitido.' });
+  res.setHeader('Set-Cookie', `${SESSION_COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0`);
+  return res.status(200).json({ ok: true });
 }
