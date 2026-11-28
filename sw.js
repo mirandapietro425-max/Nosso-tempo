@@ -51,6 +51,8 @@ const STATIC_ASSETS = [
   '/css/games.css',
   '/css/cinema.css',
   '/css/companion.css',
+  '/css/mural.css',
+  '/css/performance.css',
   '/css/time-capsule.css',
   '/css/redesign.css',
   '/css/visual-refresh.css',

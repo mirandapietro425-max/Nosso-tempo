@@ -11,7 +11,7 @@ import { initDataManager } from './data-manager.js';
 
 // ── Config ──
 import {
-  TMDB_KEY, SENHA_MURAL, GALLERY_SLOTS, LS_DAILY_POPUP,
+  TMDB_KEY, GALLERY_SLOTS, LS_DAILY_POPUP,
   PLAYLIST, RECADINHOS, MOOD_OPTIONS, EVENTOS,
   START_DATE, ANNIVERSARY_DAY, BDAY_MONTH, BDAY_DAY, EMILLY_BDAY_MONTH, EMILLY_BDAY_DAY,
 } from './config.js';
@@ -613,62 +613,6 @@ document.getElementById('movie-input')?.addEventListener('keydown', e => { if (e
 document.getElementById('movie-modal-comment-input')?.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addMovieComment(); } });
 
 /* ════════════════════════════════════════════
-   SENHA MURAL
-   ════════════════════════════════════════════ */
-let muralDesbloqueado = false;
-
-function abrirSenhaMural() {
-  document.getElementById('senha-overlay').classList.add('show');
-  setTimeout(() => document.getElementById('senha-input')?.focus(), 350);
-}
-
-function fecharSenhaMural(e) {
-  if (e && e.target !== document.getElementById('senha-overlay')) return;
-  document.getElementById('senha-overlay').classList.remove('show');
-  const inp = document.getElementById('senha-input');
-  if (inp) inp.value = '';
-  inp?.classList.remove('errado');
-  document.getElementById('senha-erro')?.classList.remove('show');
-}
-
-function verificarSenha() {
-  const val   = document.getElementById('senha-input').value;
-  const modal = document.getElementById('senha-modal');
-  const input = document.getElementById('senha-input');
-  const erro  = document.getElementById('senha-erro');
-
-  if (val === SENHA_MURAL) {
-    fecharSenhaMural(null);
-    document.getElementById('mural-locked').style.display   = 'none';
-    document.getElementById('mural-conteudo').style.display = 'block';
-    muralDesbloqueado = true;
-    // Reset author para Pietro ao desbloquear
-    muralAuthor = 'Pietro';
-    document.getElementById('btn-pietro')?.classList.add('active');
-    document.getElementById('btn-emilly')?.classList.remove('active');
-    renderMural();
-    showToast('🔓 Recados desbloqueados! 💕');
-  } else {
-    input?.classList.add('errado');
-    erro?.classList.add('show');
-    modal?.classList.add('shake');
-    setTimeout(() => { modal?.classList.remove('shake'); }, 500);
-  }
-}
-
-function bloquearMural() {
-  document.getElementById('mural-locked').style.display   = 'block';
-  document.getElementById('mural-conteudo').style.display = 'none';
-  muralDesbloqueado = false;
-  showToast('🔒 Mural bloqueado novamente.');
-}
-
-window.abrirSenhaMural  = abrirSenhaMural;
-window.fecharSenhaMural = fecharSenhaMural;
-window.verificarSenha   = verificarSenha;
-window.bloquearMural    = bloquearMural;
-
-/* ════════════════════════════════════════════
    MURAL
    ════════════════════════════════════════════ */
 let muralAuthor = 'Pietro';
@@ -741,7 +685,12 @@ async function renderMural() {
   list.innerHTML = '';
 
   if (msgs.length === 0) {
-    list.innerHTML = '<p style="text-align:center;color:#c9a9b0;font-style:italic;">Nenhum recado ainda... Seja o primeiro! 💌</p>';
+    list.innerHTML = `
+      <p class="mural-empty" role="status">
+        ♡<br>
+        Nossa primeira cartinha?<br>
+        Este espaço está esperando as palavras de vocês.
+      </p>`;
     return;
   }
 
@@ -754,10 +703,10 @@ async function renderMural() {
       // BUG-H1: sanitizeHTML escapa & em URLs → window.open receberia &amp; literal
       // Usar sanitizeHTML só no atributo src (contexto HTML); onclick usa a URL bruta via dataset
       const safePhotoSrc = sanitizeHTML(localPhoto);
-      mediaHTML = `<img src="${safePhotoSrc}" alt="foto" data-photourl="${safePhotoSrc}" style="width:100%;max-height:220px;object-fit:cover;border-radius:12px;margin:0.6rem 0;cursor:pointer;" onclick="window.open(this.dataset.photourl,'_blank')" onerror="this.style.display='none'">`;
+      mediaHTML = `<img src="${safePhotoSrc}" alt="Foto anexada ao recado de ${sanitizeHTML(m.author)}" data-photourl="${safePhotoSrc}" style="width:100%;max-height:220px;object-fit:cover;border-radius:12px;margin:0.6rem 0;cursor:pointer;" onclick="window.open(this.dataset.photourl,'_blank')" onerror="this.style.display='none'">`;
     }
     div.innerHTML = `
-      <button class="mural-msg-del" onclick="deleteMural('${m.id || String(i)}')">✕</button>
+      <button type="button" class="mural-msg-del" aria-label="Remover recado de ${sanitizeHTML(m.author)}" onclick="deleteMural('${m.id || String(i)}')">✕</button>
       <div class="mural-msg-author">${sanitizeHTML(m.author)} ${m.author === 'Pietro' ? '💙' : '💗'}</div>
       ${mediaHTML}
       <div class="mural-msg-text">${sanitizeHTML(m.text)}</div>
@@ -781,11 +730,14 @@ async function uploadMuralPhoto(file) {
     if (statusEl) statusEl.textContent = '✅ Foto pronta para salvar neste aparelho!';
     if (previewEl) {
       const options = getPhotoEffects().map(effect => `<option value="${effect.id}" ${effect.id === _muralPhotoEffect ? 'selected' : ''}>${effect.label}</option>`).join('');
-      previewEl.innerHTML = `<img src="${_muralPhotoUrl}" alt="Prévia da foto com efeito ${_muralPhotoEffect}" style="width:100%;max-height:160px;object-fit:cover;border-radius:12px;margin-top:0.5rem;">
-        <label style="display:block;margin-top:0.5rem;font-size:0.82rem;color:#c9a9b0;">Efeito da foto
-          <select id="mural-photo-effect" style="margin-left:0.35rem;">${options}</select>
+      previewEl.innerHTML = `
+        <img src="${_muralPhotoUrl}" alt="Pré-visualização da foto anexada">
+        <label class="mural-photo-effect-label">Efeito da foto
+          <select id="mural-photo-effect">${options}</select>
         </label>
-        <button onclick="removeMuralPhoto()" style="background:none;border:none;color:#e8536f;cursor:pointer;font-size:0.8rem;margin-top:0.3rem;">✕ Remover foto</button>`;
+        <button type="button" class="mural-photo-remove" aria-label="Remover foto selecionada" onclick="removeMuralPhoto()">
+          Remover foto
+        </button>`;
       document.getElementById('mural-photo-effect')?.addEventListener('change', event => {
         _muralPhotoEffect = getPhotoEffects().some(effect => effect.id === event.target.value) ? event.target.value : 'natural';
         if (_muralPhotoFile) void uploadMuralPhoto(_muralPhotoFile);
@@ -860,14 +812,27 @@ async function deleteMural(idOrIndex) {
 }
 
 function selectAuthor(name) {
+  if (name !== 'Pietro' && name !== 'Emilly') return;
+
   muralAuthor = name;
-  document.getElementById('btn-pietro')?.classList.toggle('active', name === 'Pietro');
-  document.getElementById('btn-emilly')?.classList.toggle('active', name === 'Emilly');
+
+  const pietro = document.getElementById('btn-pietro');
+  const emilly = document.getElementById('btn-emilly');
+
+  pietro?.classList.toggle('active', name === 'Pietro');
+  emilly?.classList.toggle('active', name === 'Emilly');
+
+  pietro?.setAttribute('aria-pressed', String(name === 'Pietro'));
+  emilly?.setAttribute('aria-pressed', String(name === 'Emilly'));
 }
 
 // Input de foto do mural
-document.getElementById('mural-photo-input')?.addEventListener('change', function() {
-  if (this.files?.[0]) uploadMuralPhoto(this.files[0]);
+['mural-photo-input', 'mural-camera-input'].forEach(id => {
+  document.getElementById(id)?.addEventListener('change', function() {
+    const file = this.files?.[0];
+    this.value = '';
+    if (file) void uploadMuralPhoto(file);
+  });
 });
 
 window.addMural     = addMural;
@@ -1906,11 +1871,10 @@ if (LOC_DOC) onSnapshot(
 );
 
 // ── Mural: escuta em tempo real para atualizar automaticamente ──
+void renderMural();
 if (MURAL_DOC) onSnapshot(
   MURAL_DOC,
   (snap) => {
-    // Só re-renderiza se o mural estiver desbloqueado (senha já inserida)
-    if (!muralDesbloqueado) return;
     renderMural();
   },
   (err) => console.warn('[Firebase] onSnapshot mural:', err.message)

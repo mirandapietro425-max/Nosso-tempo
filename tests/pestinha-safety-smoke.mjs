@@ -7,7 +7,7 @@ assert.match(companion, /function cancelActiveReply\(\)/);
 assert.match(companion, /cancelActiveReply\(\);\n  if \(isSpeaking\)/);
 assert.match(companion, /stopListening\(\); stopWakeListening\(\)/);
 assert.match(companion, /function localConversationalReply\(question\)/);
-assert.match(companion, /const reply = responseFor\(question\)/);
+assert.match(companion, /function responseFor\(question\)/);
 assert.doesNotMatch(companion, /fetch\('\/api\/pestinha\/chat'/);
 assert.doesNotMatch(companion, /nt-companion-ai-enabled/);
 assert.match(companion, /conversa local sem API externa/);

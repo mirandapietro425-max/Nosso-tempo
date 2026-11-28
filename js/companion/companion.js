@@ -1252,7 +1252,7 @@ function openPanel(open = true) {
   if (panel) panel.setAttribute('role', 'dialog');
   const launcher = document.getElementById('nt-companion-launcher');
   if (panel) panel.hidden = !isOpen;
-  if (!isOpen) { stopListening(); stopWakeListening(); try { window.speechSynthesis?.cancel(); } catch (_) {} }
+  if (!isOpen) { stopListening(); stopWakeListening(); interruptSpeech(); }
   if (launcher) {
     launcher.setAttribute('aria-expanded', String(isOpen));
     launcher.classList.toggle('is-open', isOpen);
@@ -1262,6 +1262,13 @@ function openPanel(open = true) {
     renderChat();
     document.getElementById('nt-companion-input')?.focus({ preventScroll: true });
   }
+}
+
+function interruptSpeech() {
+  speechSequence += 1;
+  isSpeaking = false;
+  lastSpokenText = '';
+  try { window.speechSynthesis?.cancel(); } catch (_) {}
 }
 
 function speak(text) {
@@ -1302,6 +1309,7 @@ function stopListening() {
   if (button) {
     button.classList.remove('is-listening');
     button.setAttribute('aria-label', 'Falar com o Soso');
+    button.setAttribute('aria-pressed', 'false');
   }
 }
 
@@ -1322,6 +1330,7 @@ function startListening() {
     const button = document.getElementById('nt-companion-mic');
     button?.classList.add('is-listening');
     button?.setAttribute('aria-label', 'Parar de ouvir');
+    button?.setAttribute('aria-pressed', 'true');
     setMood('escutando', 'Estou ouvindo… 🎙️');
   };
   recognition.onresult = event => {
@@ -2148,7 +2157,7 @@ function createWidget() {
         <form class="nt-companion-composer" id="nt-companion-form">
           <label class="nt-sr-only" for="nt-companion-input">Escreva para o Soso</label>
           <input id="nt-companion-input" name="message" maxlength="500" placeholder="Converse comigo sobre qualquer assunto…" autocomplete="off">
-          <button type="button" id="nt-companion-mic" aria-label="Falar com o Soso" title="Falar">🎙️</button>
+            <button type="button" id="nt-companion-mic" aria-label="Falar com o Soso" aria-pressed="false" title="Falar">🎙️</button>
           <button type="submit" aria-label="Enviar mensagem">➤</button>
         </form>
         <div class="nt-companion-prompts" aria-label="Perguntas sugeridas">
@@ -2385,7 +2394,7 @@ function bindEvents() {
     openPanel(!isOpen);
   });
   widget.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && isOpen) { event.preventDefault(); openPanel(false); launcher.focus(); }
+    if (event.key === 'Escape' && isOpen) { event.preventDefault(); interruptSpeech(); openPanel(false); launcher.focus(); }
   });
   document.getElementById('nt-companion-form').addEventListener('submit', event => {
     event.preventDefault();

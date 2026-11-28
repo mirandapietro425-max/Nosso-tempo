@@ -24,7 +24,7 @@ assert.match(home, /const embeddedHouseFrame=wrap\.querySelector\("\.nct3d-embed
   'renderRPG deve preservar o iframe contra rerenderizações do jogo antigo.');
 assert.match(homeCss, /\.nct3d-embed__frame\s*\{[^}]*width:\s*100%[^}]*height:\s*clamp\(/);
 assert.match(homeCss, /@media\s*\(max-width:\s*640px\)[\s\S]*?\.nct3d-embed__frame/);
-assert.match(serviceWorker, /CACHE_VERSION\s*=\s*'v101'/);
+assert.match(serviceWorker, /CACHE_VERSION\s*=\s*'v105'/);
 assert.doesNotMatch(serviceWorker, /'\/games\/nossa-casa-3d\/index\.html'/, 'HTML privado não deve entrar no pré-cache offline.');
 assert.match(game, /nossotempo3d:v1/, 'O save da casa deve usar a chave local própria.');
 assert.doesNotMatch(home, /nossotempo3d:v1/, 'O RPG antigo não deve ser misturado com a chave do save novo.');
