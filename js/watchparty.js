@@ -90,10 +90,14 @@ export function initWatchParty(_localDb, _legacyName) {
     finally { button.disabled = false; }
   });
 
+  window.addEventListener('message', event => {
+    if (event.data?.type === 'WATCHPARTY_INVITE_OPEN') _openPanel();
+  });
   window.addEventListener('beforeunload', () => {
     _localStream?.getTracks().forEach(track => track.stop());
     _unsub?.();
     _unsubNotif?.();
+    clearInterval(_ytSyncTimer);
   });
 
   fetch('/api/auth/me', { credentials: 'same-origin', cache: 'no-store' })
@@ -103,6 +107,7 @@ export function initWatchParty(_localDb, _legacyName) {
       _myName = user.id;
       _listenForInvite();
       if ('Notification' in window && Notification.permission === 'granted') enableWatchPartyNotifications().catch(() => {});
+      if (new URLSearchParams(location.search).get('watchparty') === '1') _openPanel();
     })
     .catch(error => {
       console.warn('[WatchParty] Sessão indisponível:', error.message);
