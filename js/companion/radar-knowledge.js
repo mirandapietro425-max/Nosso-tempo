@@ -179,7 +179,7 @@ const QUESTION_PACK_DOCS = DOCS.filter(doc =>
 );
 
 async function loadQuestionPack(doc, fetcher) {
-  const relativePath = doc.path.replace(/\\.md$/, '.json');
+  const relativePath = doc.path.replace(/\.md$/, '.json');
   const cacheKey = 'question-pack:' + relativePath;
   if (memoryCache.has(cacheKey)) return memoryCache.get(cacheKey);
   const pending = (async () => {
@@ -265,7 +265,7 @@ export async function searchRadarPracticeQuestion(question, preferences = {}, op
           revealed:false,
         },
         source:'Radar EEAR · questão autoral/similar · não oficial',
-        sourceUrl:QUESTIONS_GITHUB_ROOT + candidate.doc.path.replace(/\\.md$/, '.json'),
+        sourceUrl:QUESTIONS_GITHUB_ROOT + candidate.doc.path.replace(/\.md$/, '.json'),
         topicIds:[candidate.doc.id],
         relatedTopics:(candidate.doc.related || []).slice(0, 4),
       };
