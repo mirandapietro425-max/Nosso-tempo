@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════
-   PIETRO & EMILLY — sw.js v104
+   PIETRO & EMILLY — sw.js v101
    Service Worker · Cache · Offline Support
 
    BUGS CORRIGIDOS nesta versão (v57):
@@ -29,7 +29,7 @@
    BUG-R:  todos os domínios de streaming PT-BR em externalHosts.
    ═══════════════════════════════════════════════ */
 
-const CACHE_VERSION = 'v104'; // Mural visual e renderização gradual
+const CACHE_VERSION = 'v105'; // Atualiza módulos do Soso e estilos do Mural de Estudos
 const CACHE_STATIC  = `pe-static-${CACHE_VERSION}`;
 const CACHE_DYNAMIC = `pe-dynamic-${CACHE_VERSION}`;
 const CACHE_IMAGES  = `pe-images-${CACHE_VERSION}`;
@@ -40,8 +40,6 @@ const STATIC_ASSETS = [
   '/css/retrospectiva.css',
   '/js/retrospectiva.js',
   '/css/piano-3d-touch.css',
-  '/css/mural.css',
-  '/css/performance.css',
   '/manifest.json',
   '/css/main.css',
   '/css/components.css',
@@ -89,14 +87,20 @@ const STATIC_ASSETS = [
   '/js/companion/voice-session.js',
   '/js/companion/neural-brain.js',
   '/js/companion/memory-search.js',
+  '/js/companion/conversation-context.js',
   '/js/companion/generated-knowledge.js',
   '/js/museum.js',
   '/js/memory-album.js',
   '/css/memory-album.css',
   '/js/progress.js',
   '/js/watchparty.js',
+  '/js/watchparty-remote.js',
   '/js/companion/knowledge-base.js',
-  '/js/companion/basic-answers.js',
+  '/js/companion/behavior-model.js',
+  '/js/companion/correction-learning.js',
+  '/js/companion/site-actions.js',
+  '/js/companion/study-intent.js',
+  '/js/companion/radar-knowledge.js',
 ];
 
 // ── INSTALL ──
@@ -142,6 +146,34 @@ self.addEventListener('activate', (event) => {
 });
 
 // ── Mensagens ──
+self.addEventListener('push', event => {
+  let payload = {};
+  try { payload = event.data?.json() || {}; } catch (_) {}
+  event.waitUntil(self.registration.showNotification(payload.title || 'Convite do Cinema 🎬', {
+    body: payload.body || 'Alguém te chamou para assistir no Nosso-tempo.',
+    icon: '/assets/icon-192.png',
+    badge: '/assets/icon-192.png',
+    tag: payload.tag || 'nosso-tempo-watchparty',
+    data: { url: payload.url || '/?watchparty=1' },
+    renotify: true
+  }));
+});
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const target = new URL(event.notification.data?.url || '/?watchparty=1', self.location.origin).href;
+  event.waitUntil((async () => {
+    const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const client of clients) {
+      if (new URL(client.url).origin === self.location.origin) {
+        await client.focus();
+        client.postMessage({ type: 'WATCHPARTY_INVITE_OPEN' });
+        return;
+      }
+    }
+    await self.clients.openWindow(target);
+  })());
+});
+
 self.addEventListener('message', (event) => {
   if (event.data?.type === 'SKIP_WAITING') self.skipWaiting();
 });

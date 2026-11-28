@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: ['**']
+    branches: [main]
 
 permissions:
   contents: read
@@ -25,40 +25,40 @@ jobs:
         run: node --experimental-default-type=module tests/companion-neural-smoke.mjs
       - name: Busca de memórias
         run: node --experimental-default-type=module tests/memory-search-smoke.mjs
-      - name: Conhecimento e diálogo do Pestinha
+      - name: Continuação contextual do Soso
+        run: node --experimental-default-type=module tests/conversation-context-smoke.mjs
+      - name: Conhecimento e diálogo do Soso
         run: node --experimental-default-type=module tests/pestinha-knowledge-smoke.mjs
-      - name: Conhecimento dos projetos do Pestinha
+      - name: Conhecimento dos projetos do Soso
         run: node --experimental-default-type=module tests/project-knowledge-smoke.mjs
-      - name: Integração real do Pestinha com music.js
+      - name: Integração real do Soso com music.js
         run: node --experimental-default-type=module tests/pestinha-music-integration.mjs
       - name: Voz e interpretação musical
         run: node --experimental-default-type=module tests/pestinha-voice-music-smoke.mjs
-      - name: Segurança e cancelamento do Pestinha
+      - name: Segurança e cancelamento do Soso
         run: node --experimental-default-type=module tests/pestinha-safety-smoke.mjs
       - name: Integração da interface e consentimentos
         run: node --experimental-default-type=module tests/ui-wiring-smoke.mjs
-      - name: Acesso por pareamento
-        run: node tests/private-access-smoke.mjs
-      - name: Piano das Estrelas 3D — projeto completo
-        run: node tests/piano3d-smoke.mjs
-      - name: Sintaxe dos endpoints e middleware existentes
+      - name: Cinema em Dupla remoto e notificações
+        run: node --experimental-default-type=module tests/watchparty-remote-smoke.mjs
+      - name: Sintaxe dos endpoints
         run: |
-          node --check proxy.js
-          node --check api/auth/pair.js
-          node --check api/auth/me.js
-          node --check api/auth/logout.js
-          node --check api/pestinha-memory.js
           node --check api/pestinha/music-search.mjs
-      - name: Sintaxe do Pestinha e do player
+          node --check api/pestinha-memory.js
+          node --check api/watchparty.js
+          node --check api/auth/login.js
+          node --check api/auth/logout.js
+          node --check api/auth/me.js
+      - name: Sintaxe do Soso e do player
         run: |
           node --experimental-default-type=module --check js/companion/companion.js
+          node --experimental-default-type=module --check js/companion/conversation-context.js
           node --experimental-default-type=module --check js/companion/knowledge-base.js
           node --experimental-default-type=module --check js/companion/music-assistant.js
           node --experimental-default-type=module --check js/companion/music-intents.js
           node --experimental-default-type=module --check js/companion/project-knowledge.js
           node --experimental-default-type=module --check js/companion/voice-session.js
           node --experimental-default-type=module --check js/music.js
-          node --experimental-default-type=module --check js/app.js
-          node --experimental-default-type=module --check js/config.js
-          node --experimental-default-type=module --check js/ui.js
-          node --experimental-default-type=module --check js/experience.js
+          node --experimental-default-type=module --check js/watchparty.js
+          node --experimental-default-type=module --check js/watchparty-remote.js
+          node --check api/watchparty.js

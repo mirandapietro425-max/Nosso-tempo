@@ -1,7 +1,8 @@
 import { GENERATED_KNOWLEDGE } from './generated-knowledge.js';
+import { CURATED_CORPUS, searchCorpus } from './educational-corpus.js';
 
 /*
- * Biblioteca inicial de conhecimento geral do Pestinha.
+ * Biblioteca inicial de conhecimento geral do Soso.
  * Conteúdo autoral, local e editável. Não depende de chave, servidor ou API.
  * O mecanismo recupera conceitos por palavras-chave e sinônimos; não é um LLM.
  */
@@ -285,7 +286,7 @@ const KNOWLEDGE = [
   ...GENERATED_KNOWLEDGE,
 ];
 
-const STOP = new Set('a o os as um uma de da do das dos em no na nos nas e ou que qual quais quem como quando onde por para com sem sobre me te se eu voce voces ele ela isso essa esse aquele aquela foi era ser estar tem tinha sao sendo mais muito muita pouco pouca tambem ja ainda nao sim aqui ali la pra pro porque pq ne ta to eh entre sobre'.split(' '));
+const STOP = new Set('a o os as um uma uns umas de da do das dos em no na nos nas e ou que qual quais quem como quando onde por para com sem sobre me te se eu voce voces ele ela isso essa esse aquele aquela foi era ser estar tem tinha sao sendo mais muito muita pouco pouca tambem ja ainda nao sim aqui ali la pra pro porque pq ne ta to eh entre explica explique explicar fale fala falar conte conta contar ensina ensine ensinar quero gostaria poderia pode aprender entender resumo resuma resumir exemplo exemplos desenha desenhe desenho esquema esqueminha diagrama fluxograma mapa mental compara compare comparar diferenca google pesquisa pesquisar pesquise procura procurar procure busca buscar busque'.split(' '));
 const SHORT_WORDS = new Set(['pi', 'ia', 'ph', 'pib', 'onu', 'dna', 'html', 'css', 'lgpd', '2fa']);
 const norm = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ').trim();
 const words = value => [...new Set(norm(value).split(' ').filter(w => (w.length > 2 || SHORT_WORDS.has(w)) && !STOP.has(w)))];
@@ -393,17 +394,20 @@ export function answerFromKnowledge(question) {
     return direct[1];
   }
 
-  const followup = /^(e um exemplo|me da um exemplo|da um exemplo|exemplo|por exemplo|explica melhor|explica de novo|explica de um jeito simples|me explica (mais detalhes|melhor|de novo|de um jeito simples)|nao entendi|mais simples|de um jeito simples|explica como se eu fosse crianca|mais detalhes|aprofund[a-z]*|continua|resume|resuma|faz um resumo|resumo|por que|porque|como assim|qual a relacao|o que isso significa)\b/.test(q);
+  const continuationMarker = q.lastIndexOf(' continuacao ');
+  const followupQuestion = continuationMarker >= 0 ? q.slice(continuationMarker + ' continuacao '.length) : q;
+  const contextualFollowUp = continuationMarker >= 0;
+  const followup = contextualFollowUp || /^(e um exemplo|me da um exemplo|da um exemplo|me mostra outro exemplo|mostra outro exemplo|exemplo|por exemplo|explica melhor|explica de novo|explica de um jeito simples|me explica (mais detalhes|melhor|de novo|de um jeito simples|isso)|nao entendi|mais simples|de um jeito simples|de outro jeito|outro jeito|explica como se eu fosse crianca|mais detalhes|aprofund[a-z]*|continua|resume|resuma|faz um resumo|resumo|por que|porque|como assim|qual a relacao|o que isso significa|me fala mais)\b/.test(followupQuestion);
   if (followup && lastKnowledgeEntry) {
     const key = norm(lastKnowledgeEntry.title).replace(/ /g, ' ');
-    if (/\b(exemplo|por exemplo)\b/.test(q)) return lastKnowledgeEntry.example || EXAMPLES[key] || `Um exemplo relacionado a ${lastKnowledgeEntry.title}: pense em uma situação cotidiana em que esse conceito aparece. ${lastKnowledgeEntry.answer}`;
-    if (/\b(resume|resuma|resumo)\b/.test(q)) return `${lastKnowledgeEntry.title}: ${lastKnowledgeEntry.answer.split(/[.!?]/).slice(0, 2).join('. ').trim()}.`;
-    if (/\b(por que|porque|como assim|qual a relacao|o que isso significa)\b/.test(q)) {
+    if (/\b(exemplo|por exemplo)\b/.test(followupQuestion)) return lastKnowledgeEntry.example || EXAMPLES[key] || 'Um exemplo relacionado a ' + lastKnowledgeEntry.title + ': pense em uma situação cotidiana em que esse conceito aparece. ' + lastKnowledgeEntry.answer;
+    if (/\b(resume|resuma|resumo)\b/.test(followupQuestion)) return lastKnowledgeEntry.title + ': ' + lastKnowledgeEntry.answer.split(/[.!?]/).slice(0, 2).join('. ').trim() + '.';
+    if (/\b(por que|porque|como assim|qual a relacao|o que isso significa)\b/.test(followupQuestion)) {
       const detail = DETAILS[key] || lastKnowledgeEntry.example || lastKnowledgeEntry.answer;
-      return `Boa pergunta. O ponto que explica melhor ${lastKnowledgeEntry.title} é este: ${detail}`;
+      return 'Boa pergunta. O ponto que explica melhor ' + lastKnowledgeEntry.title + ' é este: ' + detail;
     }
-    if (/\b(mais detalhes|aprofund|continua)\b/.test(q)) return `${lastKnowledgeEntry.answer}${DETAILS[key] ? `\n\nUm pouco mais a fundo: ${DETAILS[key]}` : '\n\nA ideia central é observar a definição, as condições em que ela vale e como se aplica a situações concretas.'}`;
-    if (/\b(nao entendi|mais simples|de um jeito simples|explica como se eu fosse crianca|explica melhor|explica de novo|explica de um jeito simples|me explica (mais detalhes|melhor|de novo|de um jeito simples))\b/.test(q)) return `Vamos por partes. ${lastKnowledgeEntry.example || EXAMPLES[key] || lastKnowledgeEntry.answer} O ponto principal é: ${lastKnowledgeEntry.answer.split(/[.!?]/)[0]}.`;
+    if (/\b(mais detalhes|aprofund|continua|fala mais|me fala mais)\b/.test(followupQuestion)) return lastKnowledgeEntry.answer + (DETAILS[key] ? '\n\nUm pouco mais a fundo: ' + DETAILS[key] : '\n\nA ideia central é observar a definição, as condições em que ela vale e como se aplica a situações concretas.');
+    if (/\b(nao entendi|mais simples|de um jeito simples|de outro jeito|outro jeito|explica como se eu fosse crianca|explica melhor|explica de novo|me explica (mais detalhes|melhor|de novo|de um jeito simples|isso))\b/.test(followupQuestion)) return 'Vamos por partes. ' + (lastKnowledgeEntry.example || EXAMPLES[key] || lastKnowledgeEntry.answer) + ' O ponto principal é: ' + lastKnowledgeEntry.answer.split(/[.!?]/)[0] + '.';
   }
 
   const qWords = words(q);
@@ -435,6 +439,147 @@ export function answerFromKnowledge(question) {
   if (/\b(mais detalhes|aprofund[a-z]*)\b/.test(q) && DETAILS[norm(best.title)]) return `${best.answer}\n\nUm pouco mais a fundo: ${DETAILS[norm(best.title)]}`;
   if (/\b(mais simples|de um jeito simples|como se eu fosse crianca)\b/.test(q) && EXAMPLES[norm(best.title)]) return `${best.answer}\n\nDe um jeito mais simples: ${EXAMPLES[norm(best.title)]}`;
   return best.answer;
+}
+
+
+const STUDY_DIAGRAMS = {
+  'fotossintese': {
+    type: 'flow', title: 'Como a planta produz açúcares',
+    nodes: [
+      { label: 'Luz solar', detail: 'Fornece energia ao processo.' },
+      { label: 'Água + CO₂', detail: 'Entram como matérias-primas.' },
+      { label: 'Cloroplastos', detail: 'A energia luminosa é convertida em energia química.' },
+      { label: 'Açúcares + O₂', detail: 'A planta produz moléculas orgânicas e libera oxigênio.' },
+    ],
+  },
+  'ciclo da agua': {
+    type: 'cycle', title: 'Etapas do ciclo da água',
+    nodes: [
+      { label: 'Evaporação', detail: 'A água líquida passa para vapor.' },
+      { label: 'Condensação', detail: 'O vapor esfria e forma gotículas nas nuvens.' },
+      { label: 'Precipitação', detail: 'A água retorna à superfície.' },
+      { label: 'Infiltração e escoamento', detail: 'Parte entra no solo e parte segue para rios e oceanos.' },
+    ],
+  },
+  'cadeia alimentar': {
+    type: 'flow', title: 'Transferência de matéria e energia',
+    nodes: [
+      { label: 'Produtor', detail: 'Exemplo: capim, que produz matéria orgânica.' },
+      { label: 'Consumidor primário', detail: 'Exemplo: gafanhoto, que se alimenta do produtor.' },
+      { label: 'Consumidor secundário', detail: 'Exemplo: sapo, que pode comer o gafanhoto.' },
+      { label: 'Decompositores', detail: 'Fungos e bactérias reciclam nutrientes da matéria orgânica.' },
+    ],
+  },
+  'algoritmo': {
+    type: 'flow', title: 'Estrutura básica de um algoritmo',
+    nodes: [
+      { label: 'Entrada', detail: 'Recebe dados ou informações.' },
+      { label: 'Processamento', detail: 'Executa instruções e decisões.' },
+      { label: 'Saída', detail: 'Apresenta o resultado.' },
+    ],
+  },
+  'mitose': {
+    type: 'flow', title: 'Resumo das etapas da mitose',
+    nodes: [
+      { label: 'Prófase', detail: 'Cromossomos se condensam e o fuso começa a se organizar.' },
+      { label: 'Metáfase', detail: 'Cromossomos se alinham no plano equatorial.' },
+      { label: 'Anáfase', detail: 'Cromátides-irmãs se separam.' },
+      { label: 'Telófase + citocinese', detail: 'Núcleos se reorganizam e o citoplasma se divide.' },
+    ],
+  },
+  'meiose': {
+    type: 'flow', title: 'Duas divisões da meiose',
+    nodes: [
+      { label: 'Célula diploide', detail: 'O DNA é duplicado antes do início da meiose.' },
+      { label: 'Meiose I', detail: 'Cromossomos homólogos são separados.' },
+      { label: 'Meiose II', detail: 'Cromátides-irmãs são separadas.' },
+      { label: 'Quatro células haploides', detail: 'Em geral, com combinações genéticas diferentes.' },
+    ],
+  },
+  'isomeria de funcao': {
+    type: 'compare', title: 'Mesma fórmula, funções orgânicas diferentes',
+    items: [
+      { label: 'Etanol', detail: 'CH₃CH₂OH · álcool · possui grupo –OH ligado ao carbono.' },
+      { label: 'Metoximetano', detail: 'CH₃OCH₃ · éter · possui oxigênio entre dois carbonos.' },
+    ],
+  },
+  'inducao eletromagnetica': {
+    type: 'flow', title: 'Ideia central da indução eletromagnética',
+    nodes: [
+      { label: 'Fluxo magnético varia', detail: 'O campo ou o movimento relativo muda o fluxo através do circuito.' },
+      { label: 'Tensão induzida', detail: 'A variação do fluxo induz uma força eletromotriz.' },
+      { label: 'Corrente induzida', detail: 'Se o circuito estiver fechado, pode surgir corrente.' },
+    ],
+  },
+};
+
+export function getStudyMaterial(question, answerText = '') {
+  const q = norm(question);
+  if (!q || /\b(nossa historia|meu namoro|minha namorada|nossas memorias|o que eu fiz|o que aconteceu comigo)\b/.test(q)) return null;
+  const ranked = rankKnowledge(question);
+  const best = ranked[0];
+  if (!best || best.score < 0.58) {
+    if (/\b(uma coisa|algo|alguma coisa|isso|essa parte|esse assunto|um assunto|tudo)\b/.test(q)) return null;
+    const corpusEntry = searchCorpus(question, CURATED_CORPUS, 1)[0];
+    if (!corpusEntry) return null;
+    return {
+      intent: 'explain', title: corpusEntry.title,
+      summary: corpusEntry.explanation, example: corpusEntry.example,
+      detail: `Erro comum: ${corpusEntry.commonError}\n\nPergunta de verificação: ${corpusEntry.verification}`,
+      diagram: { type: 'outline', title: 'Ficha estruturada do corpus', nodes: [
+        { label: 'Objetivo', detail: corpusEntry.objectives.join(' · ') },
+        { label: 'Pré-requisitos', detail: corpusEntry.prerequisites.join(' · ') },
+        { label: 'Próxima conexão', detail: corpusEntry.related.join(' · ') },
+      ]},
+      source: `${corpusEntry.source.name} · ${corpusEntry.source.license}`,
+      sourceUrl: corpusEntry.source.url,
+      topicIds: [corpusEntry.id], relatedTopics: corpusEntry.related,
+    };
+  }
+  if (best.matchedWords < Math.min(2, ranked.length) && !best.titleMatched) return null;
+
+  const direct = [...new Map(KNOWLEDGE
+    .filter(([title]) => q.includes(norm(title)))
+    .map(([title, , answer, example = '']) => [norm(title), { title, answer, example }])).values()];
+  const pair = direct.length >= 2
+    ? direct.slice(0, 2)
+    : ranked.filter(item => item.titleMatched && item.score >= 0.52).slice(0, 2);
+
+  if (/\b(diferenca|compara|compare|comparar|comparacao|versus|vs|relacao entre)\b/.test(q) && pair.length === 2 && pair[0].title !== pair[1].title) {
+    return {
+      intent: 'compare',
+      title: titleCase(pair[0].title) + ' × ' + titleCase(pair[1].title),
+      summary: String(answerText || '').slice(0, 1800),
+      diagram: {
+        type: 'compare',
+        title: 'Compare os dois conceitos',
+        items: pair.map(item => ({ label: titleCase(item.title), detail: item.answer })),
+      },
+      example: '',
+      detail: '',
+      source: 'Base local de conhecimento do Soso',
+    };
+  }
+
+  const key = norm(best.title);
+  const example = best.example || EXAMPLES[key] || '';
+  return {
+    intent: 'explain',
+    title: titleCase(best.title),
+    summary: String(answerText || best.answer).slice(0, 1800),
+    example: String(example).slice(0, 900),
+    detail: String(DETAILS[key] || '').slice(0, 900),
+    diagram: STUDY_DIAGRAMS[key] || {
+      type: 'outline',
+      title: 'Mapa rápido do conceito',
+      nodes: [
+        { label: 'Conceito', detail: titleCase(best.title) },
+        { label: 'Ideia central', detail: best.answer.split(/[.!?]/).slice(0, 2).join('. ').trim().slice(0, 320) },
+        { label: 'Exemplo ou aplicação', detail: example || 'Observe em qual situação esse conceito aparece e quais condições precisam ser consideradas.' },
+      ],
+    },
+    source: 'Base local de conhecimento do Soso',
+  };
 }
 
 export function getKnowledgeStats() {

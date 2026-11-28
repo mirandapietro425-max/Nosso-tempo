@@ -1,5 +1,5 @@
 /*
- * Pestinha do Nosso-tempo — companheiro virtual local.
+ * Soso do Nosso-tempo — companheiro virtual local.
  * O cérebro LIF, a conversa e as memórias funcionam localmente no navegador.
  * Nenhuma conversa depende de chave, cobrança ou serviço externo.
  */
@@ -8,25 +8,34 @@ import { DIALOGOS } from '../home.js';
 import { SEEDED_MEMORIES } from '../memory-of-day.js';
 import { SpikingBrain, NEURON_COUNT, SYNAPSE_COUNT } from './neural-brain.js';
 import { searchMemories, normalizeMemoryText, selectMemoriesForSpeaker } from './memory-search.js';
-import { answerFromKnowledge, getKnowledgeStats } from './knowledge-base.js';
-import { answerBasicQuestion } from './basic-answers.js';
+import { buildContextualQuestion } from './conversation-context.js';
+import { answerFromKnowledge, getKnowledgeStats, getStudyMaterial } from './knowledge-base.js';
 import { answerFromProjectKnowledge } from './project-knowledge.js';
+import { findLearnedCorrection, rememberCorrection } from './correction-learning.js';
+import { classifyBehavior, getBehaviorModelStats } from './behavior-model.js';
+import { classifySiteAction, getSiteActionTargets } from './site-actions.js';
+import { classifyStudyIntent, extractStudyTopic, getStudyIntentStats } from './study-intent.js';
+import { searchRadarKnowledge, searchRadarPracticeQuestion, getRadarKnowledgeStats } from './radar-knowledge.js';
 import { handleMusicCommand } from './music-assistant.js';
+import { createStudyTimerState, formatStudyTimer, setStudyTimerDurations, tickStudyTimer, toggleStudyTimer } from './study-timer.js';
+import { parseWatchInviteRequest } from './watchparty-intent.js';
+import { chooseStudyAdaptation, makeStudyVerification, recordStudyDifficulty } from './adaptive-study.js';
 import { classifyWakeUtterance, isLikelySpeechEcho as isSpeechEcho, VOICE_CONVERSATION_IDLE_MS } from './voice-session.js';
 
 const LEGACY_STORAGE_REF = doc(getFirestore(), 'companion', 'pestinha-v1');
 let STORAGE_REF = LEGACY_STORAGE_REF;
 let remoteUserId = null;
 let remoteSaveTimer = null;
+let remoteMemoryReady = false;
 let remoteSaveQueue = Promise.resolve();
 const MAX_MEMORIES = 240;
+const MAX_STUDY_BOARDS = 40;
 const MAX_SAVED_MESSAGES = 70;
 const SAVE_DELAY = 450;
-const VOICE_AUTOSTART_KEY = 'nt-companion-voice-autostart';
 
 const DEFAULT_STATE = Object.freeze({
   version: 2,
-  name: 'Pestinha',
+  name: 'Soso',
   activeSpeaker: 'Pietro',
   energy: 78,
   joy: 66,
@@ -34,7 +43,10 @@ const DEFAULT_STATE = Object.freeze({
   curiosity: 62,
   interactions: 0,
   learnedTopics: {},
-  feedbackStats: { positive: 0, negative: 0, byTopic: {} },
+  corrections: [],
+  studyBoards: [],
+  studyTimer: createStudyTimerState(),
+  studyDifficulty: {},
   memories: [],
   messages: [],
   rememberConversation: false,
@@ -69,7 +81,7 @@ const STOP_WORDS = new Set([
   'duas','tambem','ja','ainda','nao','sim','aqui','ali','la','pra','pro','porque','pq','ne','ta','to',
 ]);
 
-let state = { ...DEFAULT_STATE, memories: [], messages: [], learnedTopics: {}, feedbackStats: { positive: 0, negative: 0, byTopic: {} }, importedSources: [] };
+let state = { ...DEFAULT_STATE, memories: [], messages: [], learnedTopics: {}, importedSources: [], studyBoards: [] };
 let brain = new SpikingBrain();
 let chatMessages = [];
 let activeReplyController = null;
@@ -93,7 +105,7 @@ let isOpen = false;
 let currentMood = 'curioso';
 let lastQuestionSignals = null;
 let sessionReady = false;
-let firstGestureVoiceAttempted = false;
+
 let petSvgSequence = 0;
 let petOffset = { x: 0, y: 0 };
 let wanderTimer = null;
@@ -103,6 +115,7 @@ let lastRetrievedMemoryIndex = 0;
 let memorySearchQuery = '';
 let memoryAuthorFilter = 'todos';
 let memorySortMode = 'recentes';
+let studyTimerInterval = null;
 
 function escapeHTML(value) {
   return String(value ?? '').replace(/[&<>"']/g, char => ({
@@ -128,7 +141,7 @@ function classifyTopics(value) {
 function defaultWelcome() {
   return {
     role: 'assistant',
-    text: 'Oi! Eu sou o Pestinha. 🐾 Posso conversar com vocês e procurar nas lembranças que vocês escolherem guardar aqui. Ainda estou aprendendo; quando eu não souber, vou dizer.',
+    text: 'Oi! Eu sou o Soso. 🐾 Posso conversar com vocês e procurar nas lembranças que vocês escolherem guardar aqui. Ainda estou aprendendo; quando eu não souber, vou dizer.',
     time: Date.now(),
     welcome: true,
   };
@@ -162,15 +175,18 @@ async function connectRemoteMemory() {
     const identity = await identityResponse.json();
     const id = identity.user?.id;
     if (!['pietro', 'emilly'].includes(id)) return null;
+    remoteUserId = id;
     STORAGE_REF = doc(getFirestore(), 'companion', 'pestinha-v1-' + id);
     const response = await fetch('/api/pestinha-memory', { credentials: 'same-origin', cache: 'no-store' });
-    if (response.status === 503) return null;
     if (!response.ok) throw new Error('Não foi possível carregar a memória remota: HTTP ' + response.status);
     const result = await response.json();
-    remoteUserId = id;
+    if (result.updated && (!result.memory || typeof result.memory !== 'object' || Array.isArray(result.memory))) {
+      throw new Error('A memória remota retornou um formato inválido.');
+    }
+    remoteMemoryReady = true;
     return result.updated && result.memory && typeof result.memory === 'object' ? result.memory : null;
   } catch (error) {
-    console.warn('[Pestinha] Memória remota indisponível; usando armazenamento local:', error);
+    console.warn('[Soso] Memória remota indisponível; usando armazenamento local:', error);
     return null;
   }
 }
@@ -187,6 +203,7 @@ async function loadState() {
       const seed = compatibleBrain ? ((Number(loaded.brainSeed) >>> 0) || createBrainSeed()) : createBrainSeed();
       state = {
         ...DEFAULT_STATE, ...loaded, version: 2,
+        name: 'Soso',
         activeSpeaker: ['Pietro', 'Emilly', 'Pietro e Emilly'].includes(loaded.activeSpeaker) ? loaded.activeSpeaker : (remoteUserId === 'emilly' ? 'Emilly' : 'Pietro'),
         speakResponses: loaded.speakResponses === undefined ? true : Boolean(loaded.speakResponses),
         aiEnabled: false, aiMemoryConsent: true,
@@ -200,12 +217,10 @@ async function loadState() {
         memories: Array.isArray(loaded.memories) ? loaded.memories.slice(-MAX_MEMORIES) : [],
         messages: loaded.rememberConversation && Array.isArray(loaded.messages) ? loaded.messages.slice(-MAX_SAVED_MESSAGES) : [],
         learnedTopics: loaded.learnedTopics && typeof loaded.learnedTopics === 'object' && !Array.isArray(loaded.learnedTopics) ? loaded.learnedTopics : {},
-        feedbackStats: {
-          positive: Math.max(0, Math.floor(Number(loaded.feedbackStats?.positive) || 0)),
-          negative: Math.max(0, Math.floor(Number(loaded.feedbackStats?.negative) || 0)),
-          byTopic: loaded.feedbackStats?.byTopic && typeof loaded.feedbackStats.byTopic === 'object' && !Array.isArray(loaded.feedbackStats.byTopic)
-            ? loaded.feedbackStats.byTopic : {},
-        },
+        corrections: Array.isArray(loaded.corrections) ? loaded.corrections.slice(-100) : [],
+        studyBoards: Array.isArray(loaded.studyBoards) ? loaded.studyBoards.slice(-MAX_STUDY_BOARDS).map(sanitizeStudyBoard).filter(Boolean) : [],
+        studyTimer: createStudyTimerState(loaded.studyTimer),
+        studyDifficulty: loaded.studyDifficulty && typeof loaded.studyDifficulty === 'object' && !Array.isArray(loaded.studyDifficulty) ? loaded.studyDifficulty : {},
         importedSources: Array.isArray(loaded.importedSources) ? loaded.importedSources : [],
         brainTrainingEvents: compatibleBrain ? Math.max(0, Math.floor(Number(loaded.brainTrainingEvents) || 0)) : 0,
       };
@@ -216,7 +231,7 @@ async function loadState() {
       brain = new SpikingBrain(null, 0, state.brainSeed);
     }
   } catch (error) {
-    console.warn('[Pestinha] Não foi possível carregar o estado local:', error);
+    console.warn('[Soso] Não foi possível carregar o estado local:', error);
     state.brainSeed = createBrainSeed();
     brain = new SpikingBrain(null, 0, state.brainSeed);
   }
@@ -229,9 +244,10 @@ async function loadState() {
   if (remoteUserId && !remoteState) scheduleRemoteSave();
 }
 
-function serializableState() {
+function serializableState(forRemote = false) {
+  const { studyTimer, studyDifficulty, ...stateWithoutLocalStudy } = state;
   return {
-    ...state,
+    ...(forRemote ? stateWithoutLocalStudy : state),
     memories: state.memories.slice(-MAX_MEMORIES),
     messages: state.messages.slice(-MAX_SAVED_MESSAGES),
     brainWeights: brain.exportWeights(),
@@ -242,8 +258,8 @@ function serializableState() {
 }
 
 async function pushRemoteMemory(keepalive = false) {
-  if (!remoteUserId || !sessionReady) return;
-  const payload = serializableState();
+  if (!remoteUserId || !remoteMemoryReady || !sessionReady) return;
+  const payload = serializableState(true);
   remoteSaveQueue = remoteSaveQueue.catch(() => {}).then(async () => {
     const response = await fetch('/api/pestinha-memory', {
       method: 'PUT', credentials: 'same-origin', keepalive,
@@ -254,12 +270,12 @@ async function pushRemoteMemory(keepalive = false) {
       const result = await response.json().catch(() => ({}));
       throw new Error(result.error || ('HTTP ' + response.status));
     }
-  }).catch(error => console.warn('[Pestinha] Não foi possível sincronizar a memória com o GitHub:', error));
+  }).catch(error => console.warn('[Soso] Não foi possível sincronizar a memória com o GitHub:', error));
   return remoteSaveQueue;
 }
 
 function scheduleRemoteSave() {
-  if (!remoteUserId || !sessionReady) return;
+  if (!remoteUserId || !remoteMemoryReady || !sessionReady) return;
   clearTimeout(remoteSaveTimer);
   remoteSaveTimer = setTimeout(() => { void pushRemoteMemory(); }, 15000);
 }
@@ -270,7 +286,7 @@ function saveStateNow() {
   saveQueue = saveQueue
     .catch(() => {})
     .then(() => setDoc(STORAGE_REF, payload))
-    .catch(error => console.warn('[Pestinha] Falha ao salvar no armazenamento local:', error));
+    .catch(error => console.warn('[Soso] Falha ao salvar no armazenamento local:', error));
   scheduleRemoteSave();
   return saveQueue;
 }
@@ -321,24 +337,17 @@ function updateLearnedTopics(topics, amount = 1) {
   state.learnedTopics = next;
 }
 
-function recordFeedback(topics, good) {
-  const stats = state.feedbackStats || { positive: 0, negative: 0, byTopic: {} };
-  const counter = good ? 'positive' : 'negative';
-  stats[counter] = Math.max(0, Number(stats[counter]) || 0) + 1;
-  stats.byTopic = { ...(stats.byTopic || {}) };
-  for (const topic of topics) {
-    const previous = stats.byTopic[topic] || { positive: 0, negative: 0 };
-    stats.byTopic[topic] = {
-      positive: Math.max(0, Number(previous.positive) || 0) + (good ? 1 : 0),
-      negative: Math.max(0, Number(previous.negative) || 0) + (good ? 0 : 1),
-    };
-  }
-  state.feedbackStats = stats;
-}
-
 function recordInteraction(action, text = '', voice = false) {
   applyElapsedNeeds();
   const { signals, topics } = buildSensoryInput({ action, text, voice });
+  const behavior = classifyBehavior(text);
+  if (behavior.confidence >= 0.5) {
+    if (behavior.label === 'frustration') signals.frustracao = Math.max(signals.frustracao, 0.85);
+    else if (behavior.label === 'confusion') signals.frustracao = Math.max(signals.frustracao, 0.65);
+    else if (behavior.label === 'praise' || behavior.label === 'gratitude') signals.elogio = Math.max(signals.elogio, 0.75);
+    else if (behavior.label === 'request_example' || behavior.label === 'request_simplify' || behavior.label === 'request_details') signals.curiosidade = Math.max(signals.curiosidade, 0.75);
+    else if (behavior.label === 'sadness') signals.quietude = Math.max(signals.quietude, 0.55);
+  }
   lastQuestionSignals = signals;
   // A conversa é uma observação, não um elogio automático. O cérebro só
   // recebe recompensa quando alguém avalia a resposta ou interage com o pet.
@@ -431,7 +440,7 @@ function answerFromMemories(question) {
 
 function isPersonalMemoryQuestion(question) {
   const q = normalizeText(question);
-  return /\b(nossa historia|nossas memorias|nossas lembrancas|minha historia|meu namoro|minha namorada|meu namorado|nosso namoro|pedido de namoro|primeiro encontro|primeiro passeio|pietro|emilly|o que aconteceu comigo|o que eu contei|o que voce sabe de mim|o que voce lembra|lembra quando|me lembra quando|memoria|lembranca)\b/.test(q);
+  return /\b(nossa historia|nossas memorias|nossas lembrancas|minha historia|meu namoro|minha namorada|meu namorado|nosso namoro|pedido de namoro|come[cç]amos a namorar|quando comecamos|primeiro encontro|primeiro passeio|pietro|emilly|o que aconteceu comigo|o que eu contei|o que voce sabe de mim|o que voce lembra|lembra quando|me lembra quando|memoria|lembranca)\b/.test(q);
 }
 
 function localUnknownReply(question) {
@@ -482,6 +491,8 @@ function localConversationalReply(question) {
 
 function responseFor(question) {
   const q = normalizeText(question);
+  const learnedCorrection = findLearnedCorrection(state.corrections, question, state.activeSpeaker);
+  if (learnedCorrection) return learnedCorrection.answer;
   if (/^(oi|ola|e ai|bom dia|boa tarde|boa noite|oi pestinha)/.test(q)) {
     const who = state.activeSpeaker === 'Pietro e Emilly' ? 'vocês dois' : state.activeSpeaker;
     return `Oiii, ${who}! 🐾 Que bom ter vocês por aqui. Quer conversar sobre alguma lembrança ou me contar uma história nova?`;
@@ -511,17 +522,37 @@ function responseFor(question) {
     const titles = top.map(memory => `“${memory.title || memory.sourceLabel || 'uma lembrança'}”`).join(', ');
     return `Tenho ${state.memories.length} lembranças guardadas. Entre as histórias do meu caderno estão ${titles}. Perguntem por uma delas que eu procuro os detalhes. 📚`;
   }
+  // Continuação contextual: perguntas curtas como “e onde?”, “e quando?” ou
+  // “me conta mais” herdam o assunto da última pergunta do usuário, mas só
+  // quando há uma pergunta anterior identificável. Isso melhora a busca sem
+  // transformar qualquer frase curta em uma suposição sobre a vida pessoal.
+  const contextualQuestion = buildContextualQuestion(chatMessages, question);
+
   // As lembranças pessoais têm prioridade sobre definições genéricas.
   if (isPersonalMemoryQuestion(question)) return answerFromMemories(question);
+  if (contextualQuestion !== question && isPersonalMemoryQuestion(contextualQuestion)) {
+    return answerFromMemories(contextualQuestion);
+  }
 
   // A base de conhecimento precisa receber primeiro as continuações curtas
   // ("exemplo", "resume", "por quê?") para manter o conceito anterior.
-  const projectAnswer = answerFromProjectKnowledge(question);
+  const projectAnswer = answerFromProjectKnowledge(contextualQuestion);
   if (projectAnswer) return projectAnswer;
-  const basicAnswer = answerBasicQuestion(question);
-  if (basicAnswer) return basicAnswer;
-  const generalAnswer = answerFromKnowledge(question);
+  const generalAnswer = answerFromKnowledge(contextualQuestion);
   if (generalAnswer) return generalAnswer;
+
+  const behavior = classifyBehavior(question);
+  if (behavior.confidence >= 0.5) {
+    if (behavior.label === 'gratitude') return 'De nada! Que bom que isso ajudou. Quando precisar, pode continuar daqui. 🐾';
+    if (behavior.label === 'apology') return 'Tudo certo. Não precisa se preocupar; podemos continuar de onde paramos. 💛';
+    if (behavior.label === 'confusion') return 'Sem problema. Vamos por partes: qual pedaço ficou confuso? Posso tentar com outras palavras ou um exemplo.';
+    if (behavior.label === 'frustration') return 'Desculpa, parece que minha resposta não resolveu. Me diz o que ficou errado ou faltou, e eu tento por outro caminho.';
+    if (behavior.label === 'praise') return 'Que bom que agora deu certo! Vou considerar teu retorno para ajustar minhas próximas respostas. 💛';
+    if (behavior.label === 'sadness') return 'Poxa, sinto muito que o dia esteja difícil. Quer me contar o que aconteceu ou prefere conversar sobre outra coisa?';
+    if (behavior.label === 'request_example') return 'Claro. Qual assunto tu queres ver em um exemplo prático?';
+    if (behavior.label === 'request_simplify') return 'Posso simplificar. Me diz qual parte ou assunto queres que eu explique de outro jeito.';
+    if (behavior.label === 'request_details') return 'Claro, vamos aprofundar. Qual parte queres explorar primeiro?';
+  }
 
   const conversational = localConversationalReply(question);
   if (conversational) return conversational;
@@ -557,11 +588,26 @@ function renderChat() {
     const content = document.createElement('p');
     content.textContent = message.text;
     item.appendChild(content);
+    if (message.role === 'assistant' && typeof message.googleSearchQuery === 'string' && message.googleSearchQuery.trim()) {
+      const searchUrl = new URL('https://www.google.com/search');
+      searchUrl.searchParams.set('q', message.googleSearchQuery.slice(0, 200));
+      const searchLink = document.createElement('a');
+      searchLink.className = 'nt-chat-save-memory nt-chat-google-search';
+      searchLink.href = searchUrl.toString();
+      searchLink.target = '_blank';
+      searchLink.rel = 'noopener noreferrer';
+      searchLink.textContent = 'Abrir resultados no Google ↗';
+      item.appendChild(searchLink);
+    }
+    if (message.role === 'assistant' && message.studyBoardId) {
+      const studyBoard = state.studyBoards.find(board => board.id === message.studyBoardId);
+      if (studyBoard) item.appendChild(createStudyCardElement(studyBoard, true));
+    }
     if (message.pending && !message.text) {
       const typing = document.createElement('span');
       typing.className = 'nt-chat-typing';
-      typing.textContent = 'Pestinha está pensando';
-      typing.setAttribute('aria-label', 'Pestinha está escrevendo uma resposta');
+      typing.textContent = 'Soso está pensando';
+      typing.setAttribute('aria-label', 'Soso está escrevendo uma resposta');
       item.appendChild(typing);
     }
     if (message.role === 'user' && !message.savedMemoryId && message.text.trim().length >= 12) {
@@ -681,7 +727,7 @@ function editMemory(id) {
 
 function exportReadableMemories() {
   const lines = [
-    'PESTINHA — CADERNO DE MEMÓRIAS',
+    'SOSO — CADERNO DE MEMÓRIAS',
     `Exportado em ${new Date().toLocaleString('pt-BR')}`,
     `Total: ${state.memories.length} lembranças`,
     '',
@@ -710,14 +756,458 @@ function clearAllMemories() {
     createMessage('assistant', 'Meu caderno já está vazio.');
     return;
   }
-  if (!window.confirm(`Apagar definitivamente as ${state.memories.length} lembranças guardadas pelo Pestinha neste aparelho? Essa ação não pode ser desfeita sem um backup.`)) return;
+  if (!window.confirm(`Apagar definitivamente as ${state.memories.length} lembranças guardadas pelo Soso neste aparelho? Essa ação não pode ser desfeita sem um backup.`)) return;
   state.memories = [];
   state.importedSources = [];
   lastRetrievedMemoryIds = [];
   lastRetrievedMemoryIndex = 0;
   renderMemories();
   scheduleSave();
-  createMessage('assistant', 'O caderno do Pestinha foi esvaziado neste aparelho. Isso não apaga as memórias originais da Casinha, do Love City ou de outras áreas do site.');
+  createMessage('assistant', 'O caderno do Soso foi esvaziado neste aparelho. Isso não apaga as memórias originais da Casinha, do Love City ou de outras áreas do site.');
+}
+
+function sanitizeStudySourceUrl(value) {
+  try {
+    const url = new URL(String(value || ''));
+    const allowedHosts = [
+      'github.com', 'pt.wikipedia.org', 'pt.wikibooks.org',
+      'pt.wikisource.org', 'en.wikisource.org', 'www.gutenberg.org', 'gutenberg.org',
+    ];
+    if (url.protocol !== 'https:' || !allowedHosts.includes(url.hostname)) return '';
+    return url.href.slice(0, 700);
+  } catch (_) {
+    return '';
+  }
+}
+
+function sanitizeStudyBoard(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const title = String(value.title || '').trim().slice(0, 120);
+  const summary = String(value.summary || '').trim().slice(0, 1800);
+  if (!title || !summary) return null;
+  const rawDiagram = value.diagram && typeof value.diagram === 'object' ? value.diagram : null;
+  let diagram = null;
+  if (rawDiagram && ['flow', 'cycle', 'compare', 'outline'].includes(rawDiagram.type)) {
+    const key = rawDiagram.type === 'compare' ? 'items' : 'nodes';
+    const list = Array.isArray(rawDiagram[key]) ? rawDiagram[key].slice(0, 8) : [];
+    const items = list.map(item => ({
+      label: String(item?.label || '').slice(0, 90),
+      detail: String(item?.detail || '').slice(0, 320),
+    })).filter(item => item.label);
+    if (items.length) {
+      diagram = {
+        type: rawDiagram.type,
+        title: String(rawDiagram.title || 'Esquema visual').slice(0, 120),
+        [key]: items,
+      };
+    }
+  }
+  const rawQuiz = value.quiz && typeof value.quiz === 'object' ? value.quiz : null;
+  let quiz = null;
+  if (rawQuiz) {
+    const options = Array.isArray(rawQuiz.options) ? rawQuiz.options.slice(0, 5).map(option => String(option).slice(0, 300)) : [];
+    const answer = Number(rawQuiz.answer);
+    if (String(rawQuiz.prompt || '').trim() && options.length >= 2 && Number.isInteger(answer) && answer >= 0 && answer < options.length) {
+      const selectedIndex = Number.isInteger(rawQuiz.selectedIndex) && rawQuiz.selectedIndex >= 0 && rawQuiz.selectedIndex < options.length
+        ? rawQuiz.selectedIndex
+        : null;
+      quiz = {
+        id: String(rawQuiz.id || '').slice(0, 100),
+        prompt: String(rawQuiz.prompt).slice(0, 1400),
+        options,
+        answer,
+        explanation: String(rawQuiz.explanation || '').slice(0, 1400),
+        difficulty: String(rawQuiz.difficulty || '').slice(0, 32),
+        skill: String(rawQuiz.skill || '').slice(0, 180),
+        commonError: String(rawQuiz.commonError || '').slice(0, 400),
+        whyWrong: String(rawQuiz.whyWrong || '').slice(0, 600),
+        reviewHint: String(rawQuiz.reviewHint || '').slice(0, 400),
+        selectedIndex,
+        revealed: Boolean(rawQuiz.revealed) && selectedIndex !== null,
+      };
+    }
+  }
+  const reaction = ['helpful', 'unclear'].includes(value.reaction) ? value.reaction : null;
+  return {
+    id: String(value.id || ('study-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8))).slice(0, 100),
+    title,
+    question: String(value.question || '').slice(0, 500),
+    summary,
+    example: String(value.example || '').slice(0, 900),
+    detail: String(value.detail || '').slice(0, 900),
+    intent: String(value.intent || 'explain').slice(0, 30),
+    diagram,
+    source: String(value.source || 'Material local do Soso').slice(0, 120),
+    sourceUrl: sanitizeStudySourceUrl(value.sourceUrl),
+    relatedTopics: Array.isArray(value.relatedTopics) ? value.relatedTopics.slice(0, 5).map(item => String(item).slice(0, 90)).filter(Boolean) : [],
+    quiz,
+    author: ['Pietro', 'Emilly', 'Pietro e Emilly'].includes(value.author) ? value.author : 'Pietro',
+    createdAt: Number(value.createdAt) || Date.now(),
+    reaction,
+    questionSignals: value.questionSignals && typeof value.questionSignals === 'object'
+      ? Object.fromEntries(['carinho', 'brincadeira', 'conversa', 'historia', 'elogio', 'frustracao', 'quietude', 'curiosidade', 'descanso', 'voz'].map(key => [key, Math.max(0, Math.min(1, Number(value.questionSignals[key]) || 0))]))
+      : null,
+    questionTopics: Array.isArray(value.questionTopics) ? value.questionTopics.slice(0, 12).map(item => String(item).slice(0, 32)) : [],
+  };
+}
+
+function makeStudyTextBlock(parent, label, text, className = '') {
+  const value = String(text || '').trim();
+  if (!value) return;
+  const block = document.createElement('section');
+  block.className = 'nt-study-text-block' + (className ? ' ' + className : '');
+  const heading = document.createElement('strong');
+  heading.textContent = label;
+  const paragraph = document.createElement('p');
+  paragraph.textContent = value;
+  block.append(heading, paragraph);
+  parent.appendChild(block);
+}
+
+function createStudyQuizElement(board, compact = false) {
+  const quiz = board.quiz;
+  if (!quiz) return null;
+  const section = document.createElement('section');
+  section.className = 'nt-study-quiz';
+  const label = document.createElement('div');
+  label.className = 'nt-study-quiz-label';
+  label.textContent = 'QUESTÃO DE TREINO' + (quiz.difficulty ? ' · ' + quiz.difficulty.toUpperCase() : '');
+  const prompt = document.createElement('p');
+  prompt.className = 'nt-study-quiz-prompt';
+  prompt.textContent = quiz.prompt;
+  section.append(label, prompt);
+  if (quiz.skill) {
+    const skill = document.createElement('small');
+    skill.className = 'nt-study-quiz-skill';
+    skill.textContent = 'Habilidade: ' + quiz.skill;
+    section.appendChild(skill);
+  }
+
+  if (compact) {
+    const hint = document.createElement('small');
+    hint.className = 'nt-study-quiz-hint';
+    hint.textContent = quiz.revealed ? 'Questão já respondida no Mural.' : 'Abre o Mural de Estudos para escolher uma alternativa.';
+    section.appendChild(hint);
+    return section;
+  }
+
+  const choices = document.createElement('div');
+  choices.className = 'nt-study-quiz-options';
+  quiz.options.forEach((option, index) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'nt-study-quiz-option';
+    if (quiz.revealed && index === quiz.answer) button.classList.add('is-correct');
+    if (quiz.revealed && index === quiz.selectedIndex && index !== quiz.answer) button.classList.add('is-wrong');
+    button.dataset.action = 'study-quiz-answer';
+    button.dataset.studyId = board.id;
+    button.dataset.optionIndex = String(index);
+    button.textContent = String.fromCharCode(65 + index) + ') ' + option;
+    button.disabled = Boolean(quiz.revealed);
+    button.setAttribute('aria-pressed', String(index === quiz.selectedIndex));
+    choices.appendChild(button);
+  });
+  section.appendChild(choices);
+
+  if (quiz.revealed) {
+    const correct = quiz.selectedIndex === quiz.answer;
+    const result = document.createElement('strong');
+    result.className = 'nt-study-quiz-result ' + (correct ? 'is-correct' : 'is-wrong');
+    result.textContent = correct
+      ? 'Resposta correta! Boa resolução.'
+      : 'Ainda não. A alternativa correta é ' + String.fromCharCode(65 + quiz.answer) + '.';
+    section.appendChild(result);
+    makeStudyTextBlock(section, 'Resolução comentada', quiz.explanation, 'nt-study-quiz-explanation');
+    if (!correct && quiz.commonError) makeStudyTextBlock(section, 'Erro comum', quiz.commonError);
+    if (!correct && quiz.whyWrong) makeStudyTextBlock(section, 'Onde costuma acontecer o erro', quiz.whyWrong);
+    if (quiz.reviewHint) makeStudyTextBlock(section, 'Dica para revisar', quiz.reviewHint);
+  }
+  return section;
+}
+
+function createStudyCardElement(board, compact = false) {
+  const card = document.createElement('article');
+  card.className = 'nt-study-card' + (compact ? ' is-compact' : '');
+  card.dataset.studyId = board.id;
+
+  const meta = document.createElement('div');
+  meta.className = 'nt-study-card-meta';
+  meta.textContent = (board.intent === 'compare' ? 'COMPARAÇÃO' : 'MATERIAL DE ESTUDO') + ' · ' +
+    new Date(board.createdAt || Date.now()).toLocaleDateString('pt-BR');
+  const title = document.createElement('h3');
+  title.textContent = board.title;
+  card.append(meta, title);
+
+  makeStudyTextBlock(card, 'Explicação', board.summary);
+  const quizElement = createStudyQuizElement(board, compact);
+  if (quizElement) card.appendChild(quizElement);
+  if (board.diagram) {
+    const diagram = document.createElement('section');
+    diagram.className = 'nt-study-diagram is-' + board.diagram.type;
+    const heading = document.createElement('strong');
+    heading.className = 'nt-study-diagram-title';
+    heading.textContent = board.diagram.title || 'Esquema visual';
+    diagram.appendChild(heading);
+    const list = document.createElement('div');
+    list.className = board.diagram.type === 'compare' ? 'nt-study-compare-grid' : board.diagram.type === 'outline' ? 'nt-study-outline' : 'nt-study-flow';
+    const items = board.diagram.type === 'compare' ? board.diagram.items : board.diagram.nodes;
+    (items || []).forEach((entry, index) => {
+      const node = document.createElement('div');
+      node.className = 'nt-study-node';
+      const nodeTitle = document.createElement('strong');
+      nodeTitle.textContent = entry.label;
+      const detail = document.createElement('small');
+      detail.textContent = entry.detail;
+      node.append(nodeTitle, detail);
+      list.appendChild(node);
+      if (['flow', 'cycle'].includes(board.diagram.type) && index < items.length - 1) {
+        const arrow = document.createElement('span');
+        arrow.className = 'nt-study-arrow';
+        arrow.setAttribute('aria-hidden', 'true');
+        arrow.textContent = board.diagram.type === 'cycle' ? '↻' : '↓';
+        list.appendChild(arrow);
+      }
+    });
+    diagram.appendChild(list);
+    card.appendChild(diagram);
+  }
+  if (board.example) makeStudyTextBlock(card, 'Exemplo prático', board.example);
+  if (board.detail) makeStudyTextBlock(card, 'Um pouco mais a fundo', board.detail);
+
+  if (board.relatedTopics?.length) {
+    const related = document.createElement('section');
+    related.className = 'nt-study-related';
+    const heading = document.createElement('strong');
+    heading.textContent = 'Conexões para explorar';
+    related.appendChild(heading);
+    const links = document.createElement('div');
+    links.className = 'nt-study-related-links';
+    board.relatedTopics.forEach(topic => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.dataset.action = 'study-related';
+      button.dataset.studyId = board.id;
+      button.dataset.query = 'Me explica ' + String(topic).slice(0, 75);
+      button.textContent = topic;
+      links.appendChild(button);
+    });
+    related.appendChild(links);
+    card.appendChild(related);
+  }
+
+  const source = document.createElement('small');
+  source.className = 'nt-study-source';
+  source.textContent = board.source || 'Material local do Soso';
+  card.appendChild(source);
+  if (board.sourceUrl) {
+    const sourceLink = document.createElement('a');
+    sourceLink.className = 'nt-study-source-link';
+    sourceLink.href = board.sourceUrl;
+    sourceLink.target = '_blank';
+    sourceLink.rel = 'noopener noreferrer';
+    sourceLink.textContent = 'Abrir fonte original ↗';
+    card.appendChild(sourceLink);
+  }
+
+  const actions = document.createElement('div');
+  actions.className = 'nt-study-actions';
+  if (compact) {
+    const open = document.createElement('button');
+    open.type = 'button';
+    open.dataset.action = 'study-open';
+    open.dataset.studyId = board.id;
+    open.textContent = 'Ver no mural de estudos';
+    actions.appendChild(open);
+  } else {
+    if (board.quiz && !board.quiz.revealed) {
+      const waiting = document.createElement('small');
+      waiting.className = 'nt-study-quiz-hint';
+      waiting.textContent = 'Responde à questão para avaliar se a resolução ficou clara.';
+      actions.appendChild(waiting);
+    } else {
+      const helpful = document.createElement('button');
+      helpful.type = 'button';
+      helpful.dataset.action = 'study-reaction';
+      helpful.dataset.value = 'helpful';
+      helpful.dataset.studyId = board.id;
+      helpful.textContent = board.reaction === 'helpful' ? '✓ Ajudou' : '👍 Ajudou';
+      helpful.setAttribute('aria-pressed', String(board.reaction === 'helpful'));
+      helpful.disabled = Boolean(board.reaction);
+
+      const unclear = document.createElement('button');
+      unclear.type = 'button';
+      unclear.dataset.action = 'study-reaction';
+      unclear.dataset.value = 'unclear';
+      unclear.dataset.studyId = board.id;
+      unclear.textContent = board.reaction === 'unclear' ? '✓ Preciso de outra explicação' : '🤔 Não entendi';
+      unclear.setAttribute('aria-pressed', String(board.reaction === 'unclear'));
+      unclear.disabled = Boolean(board.reaction);
+      actions.append(helpful, unclear);
+    }
+
+    const search = document.createElement('button');
+    search.type = 'button';
+    search.dataset.action = 'study-search';
+    search.dataset.studyId = board.id;
+    search.textContent = '🔎 Pesquisar no Google';
+    actions.appendChild(search);
+  }
+  card.appendChild(actions);
+  return card;
+}
+
+function renderStudyTimer() {
+  const timer = createStudyTimerState(state.studyTimer);
+  state.studyTimer = timer;
+  const display = document.getElementById('nt-study-timer-display');
+  const mode = document.getElementById('nt-study-timer-mode');
+  const sessions = document.getElementById('nt-study-timer-sessions');
+  const toggle = document.querySelector('[data-action="study-timer-toggle"]');
+  if (display) display.textContent = formatStudyTimer(timer.remainingSeconds);
+  if (mode) mode.textContent = timer.mode === 'focus' ? 'Foco' : 'Pausa';
+  if (sessions) sessions.textContent = `${timer.completedSessions} bloco${timer.completedSessions === 1 ? '' : 's'} concluído${timer.completedSessions === 1 ? '' : 's'}`;
+  if (toggle) toggle.textContent = timer.running ? 'Pausar' : 'Começar';
+  if (toggle) toggle.setAttribute('aria-pressed', String(timer.running));
+  const focus = document.getElementById('nt-study-timer-focus');
+  const pause = document.getElementById('nt-study-timer-break');
+  if (focus && document.activeElement !== focus) focus.value = String(timer.focusMinutes);
+  if (pause && document.activeElement !== pause) pause.value = String(timer.breakMinutes);
+}
+
+function tickStudyTimerNow() {
+  const result = tickStudyTimer(state.studyTimer, Date.now());
+  state.studyTimer = result.state;
+  renderStudyTimer();
+  if (result.completed) {
+    const message = state.studyTimer.mode === 'break'
+      ? 'Bloco concluído. Hora de respirar um pouco antes de continuar. ☕'
+      : 'Pausa encerrada. Quando quiseres, começamos outro bloco de foco. 📚';
+    createMessage('assistant', message);
+    showReplyBubble(message);
+    if (state.speakResponses) speak(message);
+    scheduleSave();
+  }
+}
+
+function ensureStudyTimerTicker() {
+  if (studyTimerInterval) return;
+  studyTimerInterval = window.setInterval(tickStudyTimerNow, 1000);
+}
+
+function handleStudyTimerAction(button) {
+  const action = button.dataset.action;
+  if (action === 'study-timer-toggle') {
+    const focus = document.getElementById('nt-study-timer-focus');
+    const pause = document.getElementById('nt-study-timer-break');
+    state.studyTimer = setStudyTimerDurations(state.studyTimer, {
+      focusMinutes: focus?.value,
+      breakMinutes: pause?.value,
+    });
+    state.studyTimer = toggleStudyTimer(state.studyTimer, Date.now());
+  } else if (action === 'study-timer-reset') {
+    state.studyTimer = createStudyTimerState({ ...state.studyTimer, running: false, lastTickAt: null });
+    state.studyTimer.remainingSeconds = (state.studyTimer.mode === 'break' ? state.studyTimer.breakMinutes : state.studyTimer.focusMinutes) * 60;
+  }
+  ensureStudyTimerTicker();
+  renderStudyTimer();
+  scheduleSave();
+}
+
+function renderStudyBoards() {
+  const list = document.getElementById('nt-companion-study-board-list');
+  const count = document.getElementById('nt-companion-study-count');
+  if (!list) return;
+  renderStudyTimer();
+  if (count) count.textContent = String(state.studyBoards.length);
+  list.replaceChildren();
+  if (!state.studyBoards.length) {
+    const empty = document.createElement('p');
+    empty.className = 'nt-study-empty';
+    empty.textContent = 'Ainda não há materiais aqui. Peça ao Soso: “me explica fotossíntese”, “faz um esquema de mitose”, “compara mitose e meiose” ou “me passa uma questão de cinemática”.';
+    list.appendChild(empty);
+    return;
+  }
+  [...state.studyBoards].sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0))
+    .forEach(board => list.appendChild(createStudyCardElement(board, false)));
+}
+
+function handleStudyBoardAction(button) {
+  const board = state.studyBoards.find(item => item.id === button.dataset.studyId);
+  if (!board) return;
+  const action = button.dataset.action;
+
+  if (action === 'study-open') {
+    setTab('estudos');
+    return;
+  }
+
+  if (action === 'study-related') {
+    const query = String(button.dataset.query || '').trim().slice(0, 120);
+    if (query) void submitQuestion(query);
+    return;
+  }
+
+  if (action === 'study-quiz-answer') {
+    if (!board.quiz || board.quiz.revealed) return;
+    const optionIndex = Number(button.dataset.optionIndex);
+    if (!Number.isInteger(optionIndex) || optionIndex < 0 || optionIndex >= board.quiz.options.length) return;
+    board.quiz.selectedIndex = optionIndex;
+    board.quiz.revealed = true;
+    const correct = optionIndex === board.quiz.answer;
+    if (board.questionSignals) brain.reward(board.questionSignals, correct ? 0.65 : -0.4);
+    updateLearnedTopics(board.questionTopics || [], correct ? 0.6 : -0.2);
+    state.interactions++;
+    const answerLabel = String.fromCharCode(65 + board.quiz.answer);
+    const answerText = board.quiz.options[board.quiz.answer];
+    const feedback = correct
+      ? 'Acertou! A alternativa ' + answerLabel + ' está correta. 🧠'
+      : 'A alternativa correta é ' + answerLabel + ') ' + answerText + '. Vamos conferir o raciocínio.';
+    const explanation = board.quiz.explanation || 'Revê o enunciado e compara cada alternativa com o conceito estudado.';
+    const reply = feedback + '\\n\\n' + explanation + (!correct && board.quiz.reviewHint ? '\\n\\nDica: ' + board.quiz.reviewHint : '');
+    renderStudyBoards();
+    renderChat();
+    renderBrainStats();
+    scheduleSave();
+    createMessage('assistant', reply);
+    showReplyBubble(feedback);
+    if (state.speakResponses) speak(feedback);
+    return;
+  }
+
+  if (action === 'study-search') {
+    const query = String(board.title || '').trim().slice(0, 200);
+    if (!query) return;
+    setTab('conversa');
+    const reply = 'Preparei uma pesquisa complementar sobre "' + query + '". Os resultados abrem no Google para você conferir as fontes.';
+    createMessage('assistant', reply, { googleSearchQuery: query });
+    showReplyBubble(reply);
+    if (state.speakResponses) speak(reply);
+    return;
+  }
+
+  if (action !== 'study-reaction' || board.reaction) return;
+  const helpful = button.dataset.value === 'helpful';
+  board.reaction = helpful ? 'helpful' : 'unclear';
+  if (board.questionSignals) brain.reward(board.questionSignals, helpful ? 0.7 : -0.45);
+  updateLearnedTopics(board.questionTopics || [], helpful ? 0.45 : -0.15);
+  state.studyDifficulty = recordStudyDifficulty(state.studyDifficulty, board, helpful);
+  state.interactions++;
+  renderStudyBoards();
+  renderChat();
+  renderBrainStats();
+  scheduleSave();
+
+  if (!helpful) {
+    const adaptation = chooseStudyAdaptation(board);
+    const extra = `${adaptation.label} sobre ${board.title}: ${adaptation.text}\n\n${makeStudyVerification(board)}`;
+    createMessage('assistant', extra, {
+      studyId: board.id,
+      studyBoardId: board.id,
+      studyAdaptation: adaptation.strategy,
+    });
+    showReplyBubble(extra);
+    if (state.speakResponses) speak(extra);
+  }
 }
 
 function renderBrainStats() {
@@ -726,6 +1216,9 @@ function renderBrainStats() {
   const synapses = document.getElementById('nt-companion-synapses');
   const learned = document.getElementById('nt-companion-learned');
   const topics = document.getElementById('nt-companion-topics');
+  const behaviorInfo = document.getElementById('nt-companion-behavior-info');
+  const actionInfo = document.getElementById('nt-companion-action-info');
+  const studyIntentInfo = document.getElementById('nt-companion-study-intent-info');
   if (neurons) neurons.textContent = String(stats.neurons);
   if (synapses) synapses.textContent = stats.synapses.toLocaleString('pt-BR');
   if (learned) learned.textContent = String(stats.trainingEvents);
@@ -733,6 +1226,12 @@ function renderBrainStats() {
     const sorted = Object.entries(state.learnedTopics || {}).filter(([, value]) => value > 0.5).sort((a, b) => b[1] - a[1]).slice(0, 5);
     topics.textContent = sorted.length ? sorted.map(([key]) => key[0].toUpperCase() + key.slice(1)).join(' · ') : 'Ainda estou conhecendo os assuntos de vocês.';
   }
+  const behaviorStats = getBehaviorModelStats();
+  if (behaviorInfo) behaviorInfo.textContent = `${behaviorStats.examples} exemplos em português · ${behaviorStats.labels} categorias · classificação local`;
+  if (actionInfo) actionInfo.textContent = `${getSiteActionTargets().length} seções autorizadas · abas do Soso · ações de cuidado`;
+  const studyStats = getStudyIntentStats();
+  const radarStats = getRadarKnowledgeStats();
+  if (studyIntentInfo) studyIntentInfo.textContent = `${studyStats.examples} exemplos de intenção · ${studyStats.categories} categorias · ${radarStats.documents} docs + ${radarStats.authorialQuestions} questões do Radar EEAR · recuperação local + fontes abertas`;
 }
 
 function setTab(tab) {
@@ -743,6 +1242,7 @@ function setTab(tab) {
     view.hidden = view.dataset.companionView !== tab;
   });
   if (tab === 'memorias') renderMemories();
+  if (tab === 'estudos') renderStudyBoards();
   if (tab === 'cerebro') renderBrainStats();
 }
 
@@ -790,23 +1290,6 @@ function speak(text) {
   return true;
 }
 
-// Contribuição integrada da revisão do Claude: Escape interrompe apenas a
-// síntese atual; a chamada contínua continua ouvindo quando estiver ativa.
-function interruptSpeech() {
-  if (!isSpeaking) return false;
-  speechSequence += 1;
-  isSpeaking = false;
-  try { window.speechSynthesis?.cancel(); } catch (_) {}
-  lastSpokenAt = Date.now();
-  return true;
-}
-
-document.addEventListener('keydown', event => {
-  if (event.key === 'Escape' && !event.defaultPrevented && interruptSpeech()) {
-    event.preventDefault();
-  }
-}, { capture: true });
-
 function isLikelySpeechEcho(transcript) {
   return isSpeechEcho(transcript, lastSpokenText, lastSpokenAt, isSpeaking);
 }
@@ -818,8 +1301,7 @@ function stopListening() {
   const button = document.getElementById('nt-companion-mic');
   if (button) {
     button.classList.remove('is-listening');
-    button.setAttribute('aria-label', 'Falar com o Pestinha');
-    button.setAttribute('aria-pressed', 'false');
+    button.setAttribute('aria-label', 'Falar com o Soso');
   }
 }
 
@@ -840,7 +1322,6 @@ function startListening() {
     const button = document.getElementById('nt-companion-mic');
     button?.classList.add('is-listening');
     button?.setAttribute('aria-label', 'Parar de ouvir');
-    button?.setAttribute('aria-pressed', 'true');
     setMood('escutando', 'Estou ouvindo… 🎙️');
   };
   recognition.onresult = event => {
@@ -870,9 +1351,9 @@ function updateWakeButton() {
     button.textContent = wakeListeningEnabled ? '🔴 Desligar conversa por voz' : '🎧 Ligar conversa por voz';
   }
   if (status) {
-    if (!wakeListeningEnabled) status.textContent = 'Chamada por voz desligada. Ative aqui uma vez; nas próximas visitas, a escuta volta sozinha quando a permissão já estiver liberada.';
-    else if (wakeConversationActive) status.textContent = 'Conversa ativa: pode falar normalmente, sem repetir “Pestinha”. Se ficarmos 45 segundos sem conversar, volto a aguardar a chamada. “Agora não” ou “fica quietinho” desliga o microfone.';
-    else status.textContent = 'Estou aguardando “Pestinha”. Depois da chamada, podemos conversar sem repetir o nome em cada frase.';
+    if (!wakeListeningEnabled) status.textContent = 'Conversa por voz desligada. Só ligo quando você tocar no botão.';
+    else if (wakeConversationActive) status.textContent = 'Conversa por voz ativa: pode falar normalmente, sem repetir “Soso”. “Agora não” ou “fica quietinho” desliga o microfone.';
+    else status.textContent = 'Estou aguardando “Soso”. Depois da chamada, podemos conversar sem repetir o nome em cada frase.';
   }
 }
 
@@ -903,23 +1384,8 @@ function cancelActiveReply() {
   try { activeReplyController?.abort(); } catch (_) {}
   activeReplyController = null;
 }
-function setVoiceAutostartPreference(enabled) {
-  try {
-    if (enabled) localStorage.setItem(VOICE_AUTOSTART_KEY, 'true');
-    else localStorage.removeItem(VOICE_AUTOSTART_KEY);
-  } catch (_) {
-    // O recurso continua funcionando mesmo se o armazenamento estiver bloqueado.
-  }
-}
-
-function hasVoiceAutostartPreference() {
-  try { return localStorage.getItem(VOICE_AUTOSTART_KEY) === 'true'; }
-  catch (_) { return false; }
-}
-
-function stopWakeListening({ announce = false, forgetAutostart = false } = {}) {
+function stopWakeListening({ announce = false } = {}) {
   wakeListeningEnabled = false;
-  if (forgetAutostart) setVoiceAutostartPreference(false);
   voiceAlwaysOn = false;
   cancelActiveReply();
   if (isSpeaking) {
@@ -967,7 +1433,7 @@ function startWakeRecognition() {
       if (isLikelySpeechEcho(transcript)) continue;
       const turn = classifyWakeUtterance(transcript, wakeConversationActive);
       if (turn.type === 'stop') {
-        stopWakeListening({ announce: true, forgetAutostart: true });
+        stopWakeListening({ announce: true });
         return;
       }
       if (turn.type === 'ignore') continue;
@@ -1011,8 +1477,8 @@ function startWakeRecognition() {
 
 function toggleWakeListening() {
   if (wakeListeningEnabled) {
-    stopWakeListening({ forgetAutostart: true });
-    createMessage('assistant', 'Chamada por voz desligada. Não vou captar áudio até tu ativares de novo. 🐾');
+    stopWakeListening();
+    createMessage('assistant', 'Conversa por voz desligada. Não vou captar áudio até tu ativares de novo. 🐾');
     return;
   }
   enableWakeListening({ conversation: true });
@@ -1035,16 +1501,12 @@ async function enableWakeListening({ conversation = false } = {}) {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       stream.getTracks().forEach(track => track.stop());
     } catch (_) {
-      setVoiceAutostartPreference(false);
       wakeStartInFlight = false;
-      showReplyBubble('Para eu ouvir “Pestinha”, permita o microfone neste site. Depois disso, a escuta inicia sozinha quando você entrar.');
+      showReplyBubble('Para eu ouvir “Soso”, permita o microfone neste site. Depois, toque novamente no botão de voz para ligar quando quiser.');
       return;
     }
   }
   wakeListeningEnabled = true;
-  // A partir desta autorização/ação explícita, as próximas visitas podem
-  // restaurar a chamada sem pedir outro clique ou novo consentimento.
-  setVoiceAutostartPreference(true);
   wakeStartInFlight = false;
   voiceAlwaysOn = Boolean(conversation);
   if (conversation) keepWakeConversationAlive();
@@ -1052,27 +1514,6 @@ async function enableWakeListening({ conversation = false } = {}) {
   updateWakeButton();
   setMood('escutando', conversation ? 'Estou ouvindo. Pode falar comigo normalmente. 🎙️' : 'Estou aguardando a chamada. Depois podemos conversar normalmente, sem repetir meu nome. 🎙️');
   startWakeRecognition();
-}
-
-async function autoStartWakeListening() {
-  if (wakeListeningEnabled || wakeStartInFlight || document.hidden || !hasVoiceAutostartPreference()) return;
-  // Não abre um prompt durante o carregamento, pois alguns navegadores
-  // deixam a página parecendo travada enquanto o pedido está pendente.
-  try {
-    if (!navigator.permissions?.query) return;
-    const permission = await navigator.permissions.query({ name: 'microphone' });
-    if (permission.state === 'granted') void enableWakeListening();
-    else if (permission.state === 'denied') setVoiceAutostartPreference(false);
-  } catch (_) {
-    // Alguns navegadores bloqueiam o pedido automático; a primeira interação
-    // da página tenta novamente, sem exigir que a pessoa encontre o microfone.
-  }
-}
-function armVoiceOnFirstGesture() {
-  if (firstGestureVoiceAttempted || wakeListeningEnabled || document.hidden) return;
-  firstGestureVoiceAttempted = true;
-  // Fallback para navegadores que só aceitam getUserMedia após interação.
-  enableWakeListening({ conversation: true });
 }
 
 function showReplyBubble(text, thinking = false) {
@@ -1106,7 +1547,7 @@ function updatePendingReply(message, text, pending = false) {
     if (message.pending && !message.text && !typing) {
       const indicator = document.createElement('span');
       indicator.className = 'nt-chat-typing';
-      indicator.textContent = 'Pestinha está pensando';
+      indicator.textContent = 'Soso está pensando';
       item.appendChild(indicator);
     } else if ((!message.pending || message.text) && typing) typing.remove();
     list.scrollTop = list.scrollHeight;
@@ -1130,11 +1571,35 @@ async function submitQuestion(rawText, fromVoice = false) {
   // Uma nova fala encerra a janela de eco da resposta anterior.
   lastSpokenText = '';
   lastSpokenAt = 0;
-  const signals = buildSensoryInput({ action: 'conversa', text: question, voice: fromVoice }).signals;
   recordInteraction('conversa', question, fromVoice);
+  // Reutiliza no feedback os mesmos sinais já enriquecidos pelo classificador comportamental.
+  const signals = lastQuestionSignals || buildSensoryInput({ action: 'conversa', text: question, voice: fromVoice }).signals;
   createMessage('user', question, { author: state.activeSpeaker });
   const input = document.getElementById('nt-companion-input');
   if (input) input.value = '';
+
+  const watchInvite = parseWatchInviteRequest(question);
+  // O parser puro mantém a mesma intenção de vídeo (/v[ií]deo/) para o contrato legado.
+  const asksEmilyToWatch = watchInvite.isRequest;
+  if (asksEmilyToWatch) {
+    if (watchInvite.needsLink) {
+      const reply = 'Claro! Me manda o link do vídeo do YouTube que você quer compartilhar. Aí eu envio um convite para ela pelo Cinema em Dupla.';
+      createMessage('assistant', reply, { questionSignals: signals, questionText: question });
+      showReplyBubble(reply);
+      if (state.speakResponses) speak(reply);
+      return;
+    }
+    if (typeof window._wpInviteVideo === 'function') {
+      const sent = await window._wpInviteVideo({ url: watchInvite.youtubeUrl, title: watchInvite.title });
+      const reply = sent
+        ? 'Convite enviado! Quando ela entrar no Nosso-tempo, vai receber o aviso e poderá abrir o vídeo no Cinema em Dupla. 🎬'
+        : 'Não consegui enviar o convite agora. Confere se você está conectado à sua conta e tenta novamente.';
+      createMessage('assistant', reply, { questionSignals: signals, questionText: question });
+      showReplyBubble(reply);
+      if (state.speakResponses) speak(reply);
+      return;
+    }
+  }
 
   try {
     const musicResult = await handleMusicCommand(question);
@@ -1147,16 +1612,187 @@ async function submitQuestion(rawText, fromVoice = false) {
       return;
     }
   } catch (error) {
-    console.warn('[Pestinha] Falha no comando musical:', error);
+    console.warn('[Soso] Falha no comando musical:', error);
   }
 
-  const reply = responseFor(question);
-  createMessage('assistant', reply, { questionSignals: signals, questionTopics: classifyTopics(question), questionText: question });
+  let studyIntent = classifyStudyIntent(question);
+  // Continuação curta depois de uma ficha deve continuar sendo estudo.
+  // Só herdamos o assunto quando há uma ficha explícita na última resposta;
+  // assim “continua” não vira uma suposição sobre memórias pessoais.
+  const lastStudyMessage = [...chatMessages].reverse().find(message => message.role === 'assistant' && message.studyBoardId);
+  if (!studyIntent.isStudyRequest && lastStudyMessage) {
+    const followUp = normalizeText(question);
+    const followUpIntent = /^(continua|continue|fala mais|me conta mais|mais detalhes|detalha|aprofund[ae]|e depois|e antes)$/.test(followUp)
+      ? 'explain'
+      : '';
+    if (followUpIntent) studyIntent = { intent: followUpIntent, confidence: 0.96, isStudyRequest: true, inheritedFromStudy: true };
+  }
+  const siteAction = classifySiteAction(question);
+  if (siteAction) {
+    const result = performSiteAction(siteAction);
+    if (!result.alreadyResponded) {
+      createMessage('assistant', result.reply, { questionSignals: signals, questionTopics: classifyTopics(question), questionText: question, questionSpeaker: state.activeSpeaker });
+      showReplyBubble(result.reply);
+      if (state.speakResponses) speak(result.reply);
+    }
+    renderBrainStats();
+    renderStatus();
+    return;
+  }
+
+  let reply = responseFor(question);
+  let googleSearchQuery = '';
+  let studyBoardId = '';
+  if (studyIntent.isStudyRequest && !isPersonalMemoryQuestion(question)) {
+    const studyQuestion = buildContextualQuestion(chatMessages, question);
+    const practiceRequest = studyIntent.intent === 'practice';
+    let material = null;
+    if (practiceRequest) {
+      try {
+        const recentQuestionIds = state.studyBoards.map(item => item.quiz?.id).filter(Boolean).slice(-20);
+        material = await searchRadarPracticeQuestion(studyQuestion, state.learnedTopics, {
+          excludeQuestionIds: recentQuestionIds,
+        });
+      } catch (error) {
+        console.info('[Soso] O banco de exercícios não respondeu:', error);
+      }
+      if (!material) {
+        try {
+          material = await searchRadarKnowledge(studyQuestion, state.learnedTopics);
+        } catch (error) {
+          console.info('[Soso] A recuperação complementar não respondeu:', error);
+        }
+      }
+    } else {
+      material = getStudyMaterial(studyQuestion, reply);
+    }
+    if (!material && !practiceRequest && reply.startsWith('Entendi:')) {
+      try {
+        material = await searchRadarKnowledge(studyQuestion, state.learnedTopics);
+      } catch (error) {
+        console.info('[Soso] A recuperação complementar não respondeu:', error);
+      }
+    }
+    if (material) {
+      if (material.quiz) {
+        reply = 'Separei uma questão autoral/similar do banco de estudos do Radar EEAR. Ela não é uma questão oficial da FAB. Abre o Mural de Estudos para responder e ver a resolução depois. ✍️';
+      } else if (practiceRequest) {
+        reply = 'Não encontrei uma questão específica para esse tópico no banco. Encontrei este material de estudo como apoio; também podes pedir outro assunto para treinar. 📚';
+      } else if (reply.startsWith('Entendi:')) {
+        reply = 'Encontrei material em ' + (material.source || 'uma fonte de estudo') + '. Separei um trecho, a referência e assuntos relacionados no Mural de Estudos. 📚';
+      }
+      const board = sanitizeStudyBoard({
+        ...material,
+        id: 'study-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8),
+        question,
+        intent: studyIntent.intent,
+        author: state.activeSpeaker,
+        createdAt: Date.now(),
+        questionSignals: signals,
+        questionTopics: Array.isArray(material.topicIds) && material.topicIds.length ? material.topicIds : classifyTopics(question),
+        relatedTopics: material.relatedTopics || [],
+      });
+      if (board) {
+        state.studyBoards = [...state.studyBoards, board].slice(-MAX_STUDY_BOARDS);
+        studyBoardId = board.id;
+        renderStudyBoards();
+      }
+    } else if (reply.startsWith('Entendi:')) {
+      const topic = extractStudyTopic(question);
+      const normalizedTopic = normalizeText(topic);
+      const genericTopics = new Set(['isso', 'algo', 'alguma coisa', 'uma coisa', 'coisa', 'assunto', 'tema', 'conteudo', 'materia', 'tudo', 'essa parte']);
+      if (topic.length >= 4 && !genericTopics.has(normalizedTopic)) {
+        reply = 'Ainda não encontrei uma explicação local confiável sobre "' + topic + '". Preparei uma pesquisa complementar no Google para você conferir outras fontes.';
+        googleSearchQuery = topic;
+      }
+    }
+  }
+  createMessage('assistant', reply, {
+    questionSignals: signals,
+    questionTopics: classifyTopics(question),
+    questionText: question,
+    questionSpeaker: state.activeSpeaker,
+    studyBoardId,
+    googleSearchQuery,
+  });
   showReplyBubble(reply);
   if (state.speakResponses) speak(reply);
 
   renderBrainStats();
   renderStatus();
+}
+
+function performSiteAction(action) {
+  if (action.type === 'google_search_blocked') {
+    return { reply: 'Não vou abrir uma pesquisa para localizar armas, drogas, substâncias perigosas, apostas ou conteúdo impróprio. Posso ajudar com informação geral de segurança, prevenção ou contexto educativo.' };
+  }
+  if (action.type === 'google_search') {
+    const query = String(action.query || '').trim().slice(0, 200);
+    if (query.length < 2) return { reply: 'Claro! Qual assunto queres pesquisar no Google?' };
+    const reply = `Preparei a pesquisa por “${query}”. Abre os resultados no Google pelo link aqui embaixo. 🔎`;
+    createMessage('assistant', reply, { googleSearchQuery: query });
+    showReplyBubble(reply);
+    if (state.speakResponses) speak(reply);
+    return { alreadyResponded: true };
+  }
+  if (action.type === 'navigate') {
+    const target = document.getElementById(action.id);
+    if (!target) return { reply: `Não encontrei a seção ${action.label} nesta versão do site; não alterei nada.` };
+    try { target.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    catch (_) { target.scrollIntoView(); }
+    try {
+      const nextUrl = new URL(window.location.href);
+      nextUrl.hash = action.id;
+      window.history.replaceState(window.history.state, '', nextUrl);
+    } catch (_) {
+      try { window.location.hash = action.id; } catch (_) {}
+    }
+    return { reply: `Pronto! Estou abrindo ${action.label} no Nosso Tempo. ✨` };
+  }
+  if (action.type === 'companion_tab') {
+    setTab(action.tab);
+    const labels = { memorias: 'meu caderno de memórias', cerebro: 'meu painel de aprendizado', conversa: 'nossa conversa' };
+    return { reply: `Abri ${labels[action.tab] || 'essa aba'}. 🐾` };
+  }
+  if (action.type === 'cinema_tab') {
+    const section = document.getElementById('sec-cinema');
+    if (!section || typeof window._cinemaSwitchTab !== 'function') {
+      return { reply: 'A aba do Cinema não está disponível nesta página agora; não alterei nada.' };
+    }
+    try { section.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    catch (_) { section.scrollIntoView(); }
+    window._cinemaSwitchTab(action.tab);
+    return { reply: `Abri ${action.label} no Cinema. 🍿` };
+  }
+  if (action.type === 'home_tab') {
+    const section = document.getElementById('sec-casinha');
+    if (!section || typeof window._homeTab !== 'function') {
+      return { reply: 'As abas da Casinha não estão disponíveis nesta página agora; não alterei nada.' };
+    }
+    try { section.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    catch (_) { section.scrollIntoView(); }
+    window._homeTab(action.tab);
+    return { reply: `Abri ${action.label}. 🏡` };
+  }
+  if (action.type === 'pet') {
+    petAction(action.action);
+    const replies = {
+      carinho: 'Oba, recebi carinho! 💗',
+      brincar: 'Vamos brincar! 🎾',
+      descansar: 'Vou descansar um pouquinho. 💤',
+    };
+    return { reply: replies[action.action] || 'Prontinho!' };
+  }
+  if (action.type === 'save_previous_message') {
+    const userMessages = chatMessages.filter(message => message.role === 'user');
+    const previous = userMessages.length >= 2 ? userMessages[userMessages.length - 2] : null;
+    if (!previous) return { reply: 'Manda primeiro a frase ou história que queres guardar. Depois diz “guarda isso na memória”.' };
+    if (previous.savedMemoryId) return { reply: 'Essa mensagem já está guardada no meu caderno. 📖' };
+    if (String(previous.text || '').trim().length < 12) return { reply: 'Essa mensagem ficou curta demais para virar uma lembrança. Podes me contar um pouco mais?' };
+    saveMessageAsMemory(previous.id);
+    return { alreadyResponded: true };
+  }
+  return { reply: 'Ainda não sei executar esse comando dentro do site.' };
 }
 
 function petAction(action) {
@@ -1231,7 +1867,7 @@ function memoriesFromSite() {
       });
     }
   } catch (error) {
-    console.info('[Pestinha] Love City ainda não disponibilizou as memórias:', error);
+    console.info('[Soso] Love City ainda não disponibilizou as memórias:', error);
   }
 
   return imported.filter(memory => String(memory.text || '').trim());
@@ -1292,6 +1928,7 @@ function addManualMemory() {
   if (textInput) textInput.value = '';
   recordInteraction('historia', `${title} ${text}`);
   renderMemories();
+  renderStudyBoards();
   renderBrainStats();
   scheduleSave();
 }
@@ -1338,13 +1975,29 @@ function handleFeedback(button) {
   if (!message?.questionSignals || message.feedbackGiven) return;
   message.feedbackGiven = true;
   const good = button.dataset.value === 'good';
+  let correctionSaved = false;
+  if (!good && message.questionText) {
+    const proposed = window.prompt('Qual seria a resposta correta para esta pergunta? Se não quiser ensinar uma resposta específica, deixe em branco.');
+    if (proposed && proposed.trim().length >= 3) {
+      const next = rememberCorrection(state.corrections, {
+        question: message.questionText,
+        answer: proposed,
+        speaker: message.questionSpeaker || message.author || state.activeSpeaker,
+      });
+      correctionSaved = next !== state.corrections;
+      if (correctionSaved) state.corrections = next;
+    }
+  }
   brain.reward(message.questionSignals, good ? 0.85 : -0.55);
   updateLearnedTopics(message.questionTopics || [], good ? 1.5 : -0.35);
-  recordFeedback(message.questionTopics || [], good);
   state.bond = clampNumber(state.bond + (good ? 1 : 0), 0, 100);
   state.interactions++;
   button.parentElement.querySelectorAll('button').forEach(item => { item.disabled = true; });
-  const feedbackText = good ? 'Obrigado por me ensinar! Vou reforçar esse caminho. 💛' : 'Obrigado por avisar. Vou ajustar essa associação e continuar aprendendo.';
+  const feedbackText = good
+    ? 'Obrigado pelo feedback! Vou reforçar esse caminho. 💛'
+    : correctionSaved
+      ? 'Correção guardada. Vou reutilizá-la quando reconhecer esta mesma pergunta no mesmo perfil. 💛'
+      : 'Obrigado por avisar. Ajustei o feedback, mas não vou inventar uma resposta nova sem uma correção explícita.';
   const note = document.createElement('small');
   note.className = 'nt-feedback-note';
   note.textContent = feedbackText;
@@ -1361,7 +2014,8 @@ function exportCompanionBackup() {
     activeSpeaker: state.activeSpeaker,
     memories: state.memories.slice(-MAX_MEMORIES),
     learnedTopics: state.learnedTopics,
-    feedbackStats: state.feedbackStats,
+    corrections: state.corrections,
+    studyBoards: state.studyBoards.slice(-MAX_STUDY_BOARDS),
     interactions: state.interactions,
     speakResponses: state.speakResponses,
     brainWeights: brain.exportWeights(),
@@ -1382,10 +2036,10 @@ function exportCompanionBackup() {
 
 async function importCompanionBackup(file) {
   if (!file) return;
-  if (file.size > 1_500_000) throw new Error('Esse arquivo é grande demais para um backup do Pestinha.');
+  if (file.size > 1_500_000) throw new Error('Esse arquivo é grande demais para um backup do Soso.');
   const backup = JSON.parse(await file.text());
   if (!['nosso-tempo-companion-backup-v1', 'nosso-tempo-companion-backup-v2'].includes(backup?.format) || !Array.isArray(backup.memories)) {
-    throw new Error('O arquivo não parece ser um backup válido do Pestinha.');
+    throw new Error('O arquivo não parece ser um backup válido do Soso.');
   }
   const imported = backup.memories.slice(-MAX_MEMORIES).map(memory => ({
     id: String(memory?.id || `import-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`).slice(0, 140),
@@ -1409,16 +2063,16 @@ async function importCompanionBackup(file) {
     existingContent.add(fingerprint);
   }
   state.memories = [...state.memories, ...fresh].slice(-MAX_MEMORIES);
+  if (Array.isArray(backup.corrections)) {
+    state.corrections = backup.corrections.slice(-100).filter(item => item && ['Pietro', 'Emilly', 'Pietro e Emilly'].includes(item.speaker) && typeof item.question === 'string' && typeof item.answer === 'string');
+  }
+  if (Array.isArray(backup.studyBoards)) {
+    const restoredBoards = backup.studyBoards.slice(-MAX_STUDY_BOARDS).map(sanitizeStudyBoard).filter(Boolean);
+    const knownBoardIds = new Set(state.studyBoards.map(item => item.id));
+    state.studyBoards = [...state.studyBoards, ...restoredBoards.filter(item => !knownBoardIds.has(item.id))].slice(-MAX_STUDY_BOARDS);
+  }
   if (backup.learnedTopics && typeof backup.learnedTopics === 'object' && !Array.isArray(backup.learnedTopics)) {
     state.learnedTopics = { ...state.learnedTopics, ...Object.fromEntries(Object.entries(backup.learnedTopics).slice(0, 40).map(([key, value]) => [String(key).slice(0, 40), Math.max(0, Math.min(10000, Number(value) || 0))])) };
-  }
-  if (backup.feedbackStats && typeof backup.feedbackStats === 'object' && !Array.isArray(backup.feedbackStats)) {
-    state.feedbackStats = {
-      positive: Math.max(0, Math.min(1_000_000, Number(backup.feedbackStats.positive) || 0)),
-      negative: Math.max(0, Math.min(1_000_000, Number(backup.feedbackStats.negative) || 0)),
-      byTopic: backup.feedbackStats.byTopic && typeof backup.feedbackStats.byTopic === 'object' && !Array.isArray(backup.feedbackStats.byTopic)
-        ? backup.feedbackStats.byTopic : {},
-    };
   }
   if (backup.format === 'nosso-tempo-companion-backup-v2' && Array.isArray(backup.brainWeights) && backup.brainWeights.length === SYNAPSE_COUNT && backup.brainWeights.every(value => Number.isFinite(Number(value)))) {
     const seed = Number(backup.brainSeed) >>> 0 || createBrainSeed();
@@ -1446,6 +2100,7 @@ async function importCompanionBackup(file) {
     if (speakerSelect) speakerSelect.value = state.activeSpeaker;
   }
   renderMemories();
+  renderStudyBoards();
   renderBrainStats();
   scheduleSave();
   createMessage('assistant', `Backup importado. Acrescentei ${fresh.length} lembranças novas; os registros repetidos foram ignorados. 📚`);
@@ -1457,15 +2112,15 @@ function createWidget() {
   widget.id = 'nt-companion-widget';
   widget.innerHTML = `
     <div class="nt-companion-bubble" id="nt-companion-bubble" role="status" aria-live="polite"></div>
-    <button class="nt-companion-launcher" id="nt-companion-launcher" type="button" aria-label="Abrir o Pestinha" aria-expanded="false">
+    <button class="nt-companion-launcher" id="nt-companion-launcher" type="button" aria-label="Abrir o Soso" aria-expanded="false">
       <span class="nt-companion-launcher-pet" aria-hidden="true">${petSVG()}</span>
       <span class="nt-companion-launcher-dot" aria-hidden="true"></span>
     </button>
-    <section class="nt-companion-panel" id="nt-companion-panel" aria-label="Pestinha, companheiro virtual" hidden>
+    <section class="nt-companion-panel" id="nt-companion-panel" aria-label="Soso, companheiro virtual" hidden>
       <header class="nt-companion-header">
         <div class="nt-companion-avatar" aria-hidden="true">${petSVG()}</div>
         <div class="nt-companion-heading">
-          <strong>Pestinha <span>✦</span></strong>
+          <strong>Soso <span>✦</span></strong>
           <small>companheiro das memórias</small>
           <div class="nt-companion-presence"><i></i> conhecimento local · ${getKnowledgeStats().topics} temas · ${NEURON_COUNT} neurônios</div>
         </div>
@@ -1474,6 +2129,7 @@ function createWidget() {
       <nav class="nt-companion-tabs" aria-label="Seções do companheiro">
         <button type="button" data-companion-tab="conversa" class="is-active">💬 Conversa</button>
         <button type="button" data-companion-tab="memorias">📖 Memórias</button>
+        <button type="button" data-companion-tab="estudos">🗂️ Estudos</button>
         <button type="button" data-companion-tab="cerebro">🧠 Cérebro</button>
       </nav>
       <div class="nt-companion-view" data-companion-view="conversa">
@@ -1481,7 +2137,7 @@ function createWidget() {
           <label class="nt-companion-speaker-label">Falando como <select id="nt-companion-speaker"><option value="Pietro">Pietro</option><option value="Emilly">Emilly</option><option value="Pietro e Emilly">Nós dois</option></select></label>
           <label><input type="checkbox" id="nt-companion-speak-enabled"> 🔊 Voz</label>
           <button type="button" data-action="clear-chat">Apagar conversa</button>
-          <button type="button" class="nt-companion-wake-toggle" data-action="toggle-wake-listening" aria-pressed="false">🎧 Chamar “Pestinha”</button>
+          <button type="button" class="nt-companion-wake-toggle" data-action="toggle-wake-listening" aria-pressed="false">🎧 Chamar “Soso”</button>
         </div>
         <small class="nt-companion-wake-status" id="nt-companion-wake-status">Vou tentar ligar a conversa por voz ao entrar. Na primeira visita, permita o microfone no aviso do navegador.</small>
         <div class="nt-companion-local-note">
@@ -1490,9 +2146,9 @@ function createWidget() {
         </div>
         <div class="nt-companion-messages" id="nt-companion-messages" aria-live="polite" aria-relevant="additions"></div>
         <form class="nt-companion-composer" id="nt-companion-form">
-          <label class="nt-sr-only" for="nt-companion-input">Escreva para o Pestinha</label>
+          <label class="nt-sr-only" for="nt-companion-input">Escreva para o Soso</label>
           <input id="nt-companion-input" name="message" maxlength="500" placeholder="Converse comigo sobre qualquer assunto…" autocomplete="off">
-          <button type="button" id="nt-companion-mic" aria-label="Falar com o Pestinha" aria-pressed="false" title="Falar">🎙️</button>
+          <button type="button" id="nt-companion-mic" aria-label="Falar com o Soso" title="Falar">🎙️</button>
           <button type="submit" aria-label="Enviar mensagem">➤</button>
         </form>
         <div class="nt-companion-prompts" aria-label="Perguntas sugeridas">
@@ -1500,12 +2156,36 @@ function createWidget() {
           <button type="button" data-action="quick-question" data-question="O que temos guardado sobre música e piano?">Música e piano</button>
           <button type="button" data-action="quick-question" data-question="O que está registrado sobre taekwondo e campeonatos?">Taekwondo</button>
         </div>
-        <p class="nt-companion-privacy-note">Mensagens, contexto e lembranças ficam neste aparelho. O Pestinha tenta iniciar a escuta ao entrar; o navegador sempre controla a permissão e “Agora não” desliga o microfone.</p>
+        <p class="nt-companion-privacy-note">Mensagens, contexto e lembranças ficam neste aparelho. O Soso tenta iniciar a escuta ao entrar; o navegador sempre controla a permissão e “Agora não” desliga o microfone.</p>
+      </div>
+      <div class="nt-companion-view" data-companion-view="estudos" hidden>
+        <div class="nt-study-intro">
+          <strong>Seu mural de estudos</strong>
+          <p>Explicações, exemplos e esquemas que o Soso montou com o conhecimento local. As reações ajudam a ajustar as próximas explicações.</p>
+          <div><span id="nt-companion-study-count">0</span> materiais guardados</div>
+        </div>
+        <section class="nt-study-timer" aria-labelledby="nt-study-timer-title">
+          <div class="nt-study-timer-heading">
+            <div><strong id="nt-study-timer-title">Estúdio de foco</strong><small id="nt-study-timer-mode">Foco</small></div>
+            <span id="nt-study-timer-sessions">0 blocos concluídos</span>
+          </div>
+          <div class="nt-study-timer-display" id="nt-study-timer-display" role="timer" aria-live="polite">25:00</div>
+          <div class="nt-study-timer-settings">
+            <label>Foco <input id="nt-study-timer-focus" type="number" min="1" max="180" inputmode="numeric" value="25"> min</label>
+            <label>Pausa <input id="nt-study-timer-break" type="number" min="1" max="180" inputmode="numeric" value="5"> min</label>
+          </div>
+          <div class="nt-study-timer-actions">
+            <button type="button" data-action="study-timer-toggle" aria-pressed="false">Começar</button>
+            <button type="button" data-action="study-timer-reset">Recomeçar</button>
+          </div>
+          <small class="nt-study-timer-note">O timer é local: não envia seus horários nem seu histórico para fora do aparelho.</small>
+        </section>
+        <div id="nt-companion-study-board-list" class="nt-companion-study-board-list"></div>
       </div>
       <div class="nt-companion-view" data-companion-view="memorias" hidden>
         <div class="nt-memory-intro">
           <strong>O caderno de vocês</strong>
-          <p>Escolham o que o Pestinha pode guardar. Nada é importado sem vocês pedirem.</p>
+          <p>Escolham o que o Soso pode guardar. Nada é importado sem vocês pedirem.</p>
           <button class="nt-companion-primary" type="button" data-action="import-memories">Importar histórias já escritas no site</button>
           <small>Inclui diálogos da Casinha, Memória do Dia e registros do Love City. Não importa fotos, mural privado nem conversas do navegador.</small>
         </div>
@@ -1513,7 +2193,7 @@ function createWidget() {
           <strong>Levar as lembranças para outro aparelho</strong>
           <p>Exporte um arquivo privado e importe-o no outro navegador. O site não sincroniza esses dados automaticamente.</p>
           <div><button type="button" data-action="export-backup">Exportar backup completo</button><button type="button" data-action="export-readable">Exportar histórias em texto</button><button type="button" data-action="pick-backup">Importar backup</button></div>
-          <button class="nt-memory-danger" type="button" data-action="clear-memories">Apagar todas as memórias do Pestinha</button>
+          <button class="nt-memory-danger" type="button" data-action="clear-memories">Apagar todas as memórias do Soso</button>
           <input type="file" id="nt-companion-backup-file" accept="application/json,.json" hidden>
         </div>
         <div class="nt-memory-create">
@@ -1552,6 +2232,9 @@ function createWidget() {
           <div><strong id="nt-companion-learned">0</strong><small>reforços neurais</small></div>
         </div>
         <div class="nt-brain-topics"><span>Assuntos reconhecidos</span><p id="nt-companion-topics">Ainda estou conhecendo os assuntos de vocês.</p></div>
+        <div class="nt-brain-topics"><span>Aprendizado de comportamento</span><p id="nt-companion-behavior-info">Carregando classificador local…</p><small>Modelo pequeno treinado com exemplos escritos para o Soso; não é uma IA generativa nem foi treinado com todo o dataset público.</small></div>
+        <div class="nt-brain-topics"><span>Ações permitidas no site</span><p id="nt-companion-action-info">Carregando comandos disponíveis…</p></div>
+        <div class="nt-brain-topics"><span>Entendimento de perguntas e estudos</span><p id="nt-companion-study-intent-info">Carregando classificador de estudos…</p><small>Identifica se você pediu explicação, resumo, exemplo, desenho, comparação ou pesquisa. A resposta continua limitada ao conhecimento local disponível.</small></div>
         <p class="nt-brain-explanation">A rede neural controla tendências de reação. A conversa não é premiada automaticamente: os pesos mudam com avaliações de vocês e interações de cuidado. As respostas em português, por enquanto, são construídas consultando as histórias guardadas; este módulo não é um modelo de linguagem generativo como o ChatGPT.</p>
         <button class="nt-companion-secondary" type="button" data-action="reset-brain">Reiniciar aprendizado neural</button>
       </div>
@@ -1573,7 +2256,7 @@ function createWidget() {
 
 function petSVG() {
   const prefix = `nt-pet-${++petSvgSequence}`;
-  return `<svg viewBox="0 0 120 120" class="nt-pet-svg" role="img" aria-label="Pestinha, uma criaturinha virtual rosa e azul">
+  return `<svg viewBox="0 0 120 120" class="nt-pet-svg" role="img" aria-label="Soso, uma criaturinha virtual rosa e azul">
     <defs>
       <linearGradient id="${prefix}-body" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd9e3"/><stop offset="1" stop-color="#ef82a4"/></linearGradient>
       <linearGradient id="${prefix}-belly" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff8fa"/><stop offset="1" stop-color="#ffe6ee"/></linearGradient>
@@ -1625,12 +2308,14 @@ function bindEvents() {
     else if (action === 'play') petAction('brincar');
     else if (action === 'nap') petAction('descansar');
     else if (action === 'import-memories') {
-      if (window.confirm('Importar os diálogos narrativos da Casinha, as memórias do dia e os registros do Love City para o Pestinha?')) importSiteMemories();
+      if (window.confirm('Importar os diálogos narrativos da Casinha, as memórias do dia e os registros do Love City para o Soso?')) importSiteMemories();
     } else if (action === 'save-memory') addManualMemory();
     else if (action === 'remove-memory') {
       const id = button.dataset.memory;
-      if (window.confirm('Remover esta lembrança do Pestinha?')) removeMemory(id);
+      if (window.confirm('Remover esta lembrança do Soso?')) removeMemory(id);
     } else if (action === 'feedback') handleFeedback(button);
+    else if (action === 'study-reaction' || action === 'study-search' || action === 'study-open' || action === 'study-related' || action === 'study-quiz-answer') handleStudyBoardAction(button);
+    else if (action === 'study-timer-toggle' || action === 'study-timer-reset') handleStudyTimerAction(button);
     else if (action === 'clear-chat') {
       if (window.confirm('Apagar o histórico de conversa salvo neste aparelho?')) {
         activeReplyController?.abort();
@@ -1815,17 +2500,30 @@ export async function initCompanion() {
   await loadState();
   createWidget();
   bindEvents();
+  window.addEventListener('pestinha:watch-invite', event => {
+    const from = event.detail?.from === 'pietro' ? 'Pietro' : 'Emilly';
+    const content = String(event.detail?.content || 'um vídeo').slice(0, 120);
+    const message = `${from} pediu para você assistir: ${content}. O convite está aqui no Cinema em Dupla. 🎬`;
+    createMessage('assistant', message, { welcome: true, source: 'watchparty-invite' });
+    showReplyBubble(message);
+    if (state.speakResponses) speak(message);
+    setMood('surpreso', 'Chegou um convite de cinema! 🎬');
+  });
   renderChat();
   renderMemories();
+  renderStudyBoards();
+  ensureStudyTimerTicker();
   renderBrainStats();
   renderStatus();
   startNeedsClock();
   updateWakeButton();
+  // O microfone só inicia por ação explícita no botão de voz.
+  // Ao voltar para a aba, não reativa sozinho: a pessoa decide quando ouvir.
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { stopWakeListening(); stopListening(); }
-    else void autoStartWakeListening();
+    else updateWakeButton();
   });
-  window.addEventListener('pagehide', () => { stopWakeListening(); stopListening(); clearTimeout(remoteSaveTimer); void pushRemoteMemory(true); }, { once: true });
+  window.addEventListener('pagehide', () => { stopWakeListening(); stopListening(); clearInterval(studyTimerInterval); studyTimerInterval = null; clearTimeout(remoteSaveTimer); void pushRemoteMemory(true); }, { once: true });
   document.getElementById('nt-companion-memory-search')?.addEventListener('input', event => {
     memorySearchQuery = event.target.value.slice(0, 100);
     renderMemories();
@@ -1846,10 +2544,7 @@ export async function initCompanion() {
   if (remember) remember.checked = state.rememberConversation;
   const speakEnabled = document.getElementById('nt-companion-speak-enabled');
   if (speakEnabled) speakEnabled.checked = state.speakResponses;
-  setMood('curioso', 'Oi! Sou o Pestinha. 🐾');
+  setMood('curioso', 'Oi! Sou o Soso. 🐾');
   startIdleBehavior();
-  // Só restaura a escuta se o usuário já a ativou explicitamente antes e o
-  // navegador ainda mantiver a permissão. Na primeira visita, não há prompt.
-  void autoStartWakeListening();
-  console.info(`[Pestinha] ativo: ${NEURON_COUNT} neurônios, ${SYNAPSE_COUNT} conexões esparsas; conversa local sem API externa`);
+  console.info(`[Soso] ativo: ${NEURON_COUNT} neurônios, ${SYNAPSE_COUNT} conexões esparsas; conversa local sem API externa`);
 }

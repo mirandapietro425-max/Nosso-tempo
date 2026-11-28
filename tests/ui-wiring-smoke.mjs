@@ -30,10 +30,10 @@ assert.match(source, /stopWakeListening/, 'a escuta por palavra-chave deve poder
 assert.match(source, /SpeechRecognition/, 'o modo de chamada deve usar a API de fala do navegador');
 assert.match(source, /classifyWakeUtterance/, 'o microfone deve encaminhar turnos sem repetir a palavra-chave');
 assert.match(source, /VOICE_CONVERSATION_IDLE_MS/, 'a conversa por voz deve ter tempo de inatividade definido');
-assert.match(source, /isLikelySpeechEcho/, 'a fala do Pestinha não deve virar uma nova mensagem por eco');
+assert.match(source, /isLikelySpeechEcho/, 'a fala do Soso não deve virar uma nova mensagem por eco');
 assert.match(source, /if \(isSpeaking\)[\s\S]*speechSynthesis\?\.cancel/, 'uma nova fala da pessoa deve interromper a resposta atual');
 assert.match(source, /data-action="toggle-wake-listening"/, 'o controle de chamada por voz deve estar na interface');
-assert.match(appSource, /initCompanion/, 'o módulo do Pestinha deve continuar inicializado pelo app');
+assert.match(appSource, /initCompanion/, 'o módulo do Soso deve continuar inicializado pelo app');
 
 assert.match(source, /lastSpokenAt = Date\.now\(\)/, 'o filtro de eco deve manter uma janela após a síntese');
 assert.match(source, /lastSpokenText = '';[\s\S]*lastSpokenAt = 0/, 'a janela de eco deve ser limpa ao parar ou iniciar outro turno');
@@ -45,4 +45,4 @@ assert.match(appSource, /sessionStorage\.getItem\('pe_welcome_shown'\)/, 'a cart
 assert.doesNotMatch(appSource, /localStorage\.setItem\('pe_welcome_dismissed'/, 'a cartinha não deve ser escondida permanentemente');
 assert.doesNotMatch(indexSource, /id="sw-update-bar"|Atualizar<\/button>/, 'o aviso técnico de atualização não deve aparecer na entrada');
 assert.match(unlockSource, /autoUnlockEvents\(\{ silent: true \}\)/, 'desbloqueios automáticos devem ser silenciosos na entrada');
-console.log('OK — Pestinha, cartinha por sessão e entrada sem spam verificados.');
+console.log('OK — Soso, cartinha por sessão e entrada sem spam verificados.');
