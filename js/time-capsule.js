@@ -6,7 +6,12 @@ const $ = (root, selector) => root.querySelector(selector);
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const localDate = date => `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
 const formatDate = value => new Date(`${value}T12:00:00`).toLocaleDateString('pt-BR', { day:'2-digit', month:'long', year:'numeric' });
-const validItem = item => item && typeof item === 'object' && ['pietro','emilly','ambos'].includes(item.author) && typeof item.message === 'string' && item.message.length <= 3000 && /^\d{4}-\d{2}-\d{2}$/.test(item.unlockAt) && typeof item.id === 'string';
+const validDate = value => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T12:00:00`);
+  return !Number.isNaN(date.getTime()) && localDate(date) === value;
+};
+const validItem = item => item && typeof item === 'object' && ['pietro','emilly','ambos'].includes(item.author) && typeof item.message === 'string' && item.message.length <= 3000 && validDate(item.unlockAt) && typeof item.id === 'string';
 
 export function initTimeCapsule() {
   if (document.getElementById('nt-time-capsule')) return;
@@ -49,6 +54,13 @@ export function initTimeCapsule() {
   const dateInput = $(form, '[name="unlockAt"]');
   const messageInput = $(form, '[name="message"]');
   const feedback = $(host, '.nt-capsule-feedback');
+  let invalidItems = [];
+  let mutationQueue = Promise.resolve();
+  const withWriteLock = operation => {
+    const next = mutationQueue.then(operation, operation);
+    mutationQueue = next.catch(() => undefined);
+    return next;
+  };
   dateInput.min = localDate(new Date());
 
   // Falhas de leitura não são convertidas em lista vazia: isso evita sobrescrever dados existentes.
@@ -56,9 +68,11 @@ export function initTimeCapsule() {
     const snap = await getDoc(REF);
     const items = snap.exists() ? snap.data().items : [];
     if (!Array.isArray(items)) throw new Error('Formato de armazenamento inválido.');
+    invalidItems = items.filter(item => !validItem(item));
+    if (invalidItems.length) feedback.textContent = `${invalidItems.length} registro(s) antigo(s) não puderam ser exibidos e foram preservados no armazenamento. Faça um backup antes de editar.`;
     return items.filter(validItem);
   };
-  const write = async items => setDoc(REF, { items, updatedAt: new Date().toISOString(), schemaVersion: 2 });
+  const write = async items => setDoc(REF, { items: [...invalidItems, ...items], updatedAt: new Date().toISOString(), schemaVersion: 2 });
   const authorName = author => author === 'ambos' ? 'Pietro & Emilly' : author === 'pietro' ? 'Pietro' : 'Emilly';
   const render = async () => {
     const items = await read();
@@ -76,6 +90,7 @@ export function initTimeCapsule() {
   };
   const open = async () => {
     dialog.hidden = false; document.body.classList.add('nt-capsule-open');
+    feedback.textContent = 'Carregando suas cartas…';
     try { await render(); } catch (error) { console.error('[Cápsula] leitura:', error); feedback.textContent = 'Não foi possível carregar as cartas. Nenhum dado foi alterado.'; }
     $(host, '.nt-capsule-close').focus();
   };
@@ -103,10 +118,12 @@ export function initTimeCapsule() {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(unlockAt) || unlockAt < localDate(new Date())) { feedback.textContent = 'Escolha hoje ou uma data futura.'; return; }
     const save = $(form, '.nt-capsule-save'); save.disabled = true; feedback.textContent = 'Guardando sua carta…';
     try {
+      await withWriteLock(async () => {
       const items = await read();
       items.push({ id: globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`, author: String(data.get('author')), message, unlockAt, createdAt: new Date().toISOString() });
       await write(items); form.reset(); dateInput.min = localDate(new Date()); $(form, '.nt-capsule-counter').textContent = '0 / 3000';
       feedback.textContent = 'Carta guardada. Ela estará aqui quando chegar a data. 💗'; await render();
+      });
     } catch (error) { console.error('[Cápsula] gravação:', error); feedback.textContent = 'Não foi possível guardar. Seus dados anteriores foram preservados.'; }
     finally { save.disabled = false; }
   });
@@ -114,13 +131,14 @@ export function initTimeCapsule() {
     const button = event.target.closest('[data-delete]'); if (!button) return;
     if (!confirm('Excluir esta carta permanentemente?')) return;
     button.disabled = true;
-    try { const items = await read(); await write(items.filter(item => item.id !== button.dataset.delete)); feedback.textContent = 'Carta excluída.'; await render(); }
+    try { await withWriteLock(async () => { const items = await read(); await write(items.filter(item => item.id !== button.dataset.delete)); feedback.textContent = 'Carta excluída.'; await render(); }); }
     catch (error) { console.error('[Cápsula] exclusão:', error); feedback.textContent = 'Não foi possível excluir a carta.'; button.disabled = false; }
   });
   $(host, '.nt-capsule-export').addEventListener('click', async () => {
     const button = $(host, '.nt-capsule-export'); button.disabled = true;
     try {
-      const backup = { app: 'Nosso-tempo', type: 'time-capsule-backup', version: 2, exportedAt: new Date().toISOString(), items: await read() };
+      const validItems = await read();
+      const backup = { app: 'Nosso-tempo', type: 'time-capsule-backup', version: 2, exportedAt: new Date().toISOString(), items: [...invalidItems, ...validItems] };
       const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob); const link = document.createElement('a');
       link.href = url; link.download = `nosso-tempo-capsula-${localDate(new Date())}.json`; link.click(); URL.revokeObjectURL(url);

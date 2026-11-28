@@ -2554,6 +2554,17 @@ export async function initCompanion() {
   const speakEnabled = document.getElementById('nt-companion-speak-enabled');
   if (speakEnabled) speakEnabled.checked = state.speakResponses;
   setMood('curioso', 'Oi! Sou o Soso. 🐾');
+  // A saudação textual funciona sempre. A fala é tentada ao entrar, mas o navegador
+  // pode bloquear áudio sem gesto; nesse caso, o primeiro toque permitido a retoma.
+  const entryGreeting = 'Oi! Sou o Soso. Que bom te ver por aqui. 💛';
+  let entryVoiceStarted = false;
+  const tryEntryVoice = () => {
+    if (entryVoiceStarted || !state.speakResponses) return;
+    const started = speak(entryGreeting);
+    if (started && window.speechSynthesis?.speaking) entryVoiceStarted = true;
+  };
+  window.setTimeout(tryEntryVoice, 450);
+  document.addEventListener('pointerdown', tryEntryVoice, { once: true, capture: true });
   startIdleBehavior();
   console.info(`[Soso] ativo: ${NEURON_COUNT} neurônios, ${SYNAPSE_COUNT} conexões esparsas; conversa local sem API externa`);
 }

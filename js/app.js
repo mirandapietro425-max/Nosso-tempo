@@ -72,37 +72,67 @@ window.addEventListener('load', () => {
 });
 
 
-// ── Home (casinha + pet + quiz) ──
+// ── Núcleo pequeno (fica no caminho inicial) ──
 import { initHome, awardCoins as _awardCoins } from './home.js';
-import { initCompanion } from './companion/companion.js';
-
-// ── Biblioteca ──
-import { initLibrary } from './library.js';
-
-// ── Cinema ──
-import { initCinema } from './cinema.js';
-import { initWatchParty } from './watchparty.js';
-
-// ── Jogos / Arcade ──
-import { initGames } from './games.js';
-
-// ── Love City Core ──
+// Love City continua leve e integra a home; os módulos grandes abaixo usam import() sob demanda.
 import { initLoveCity } from './love-city-core.js';
-
-// ── Museu de Memórias ──
-import { initMuseum } from './museum.js';
-import { initMemoryAlbum } from './memory-album.js';
-import { initRetrospectiva } from './retrospectiva.js';
-
-// ── Memória do Dia ──
-import { initMemoryOfDay } from './memory-of-day.js';
-import { initEventUnlock } from './event-unlock.js';
-import { initEmotionalState } from './emotional-state.js';
-import { initLivingMoments } from './living-moments.js';
-import { initMemoryAnniversaries } from './memory-anniversaries.js';
-import { initTimeCapsule } from './time-capsule.js';
-import { initDatePassport } from './date-passport.js';
 window.awardCoins = _awardCoins;
+
+/* ════════════════════════════════════════════
+   CARREGAMENTO SOB DEMANDA
+   Cada Promise é cacheada para impedir downloads e inicializações duplicadas.
+   ════════════════════════════════════════════ */
+const deferredFeatures = new Map();
+const featureDefinitions = {
+  companion: { load: () => import('./companion/companion.js'), init: m => m.initCompanion() },
+  capsule: { load: () => import('./time-capsule.js'), init: m => m.initTimeCapsule() },
+  library: { load: () => import('./library.js'), init: m => m.initLibrary(db, () => { try { return localStorage.getItem('pe_active_player'); } catch { return null; } }) },
+  games: { load: () => import('./games.js'), init: m => m.initGames(db) },
+  cinema: { load: () => import('./cinema.js'), init: m => m.initCinema(db) },
+  watchparty: { load: () => import('./watchparty.js'), init: m => m.initWatchParty(db, (() => { try { return localStorage.getItem('pe_active_player') || null; } catch { return null; } })()) },
+  museum: { load: () => import('./museum.js'), init: m => m.initMuseum() },
+  album: { load: () => import('./memory-album.js'), init: m => m.initMemoryAlbum() },
+  retrospectiva: { load: () => import('./retrospectiva.js'), init: m => m.initRetrospectiva() },
+  memoryDay: { load: () => import('./memory-of-day.js'), init: m => m.initMemoryOfDay() },
+  eventUnlock: { load: () => import('./event-unlock.js'), init: m => m.initEventUnlock() },
+  emotionalState: { load: () => import('./emotional-state.js'), init: m => m.initEmotionalState() },
+  livingMoments: { load: () => import('./living-moments.js'), init: m => m.initLivingMoments() },
+  anniversaries: { load: () => import('./memory-anniversaries.js'), init: m => m.initMemoryAnniversaries() },
+  passport: { load: () => import('./date-passport.js'), init: m => m.initDatePassport(db) },
+};
+
+function loadFeature(name) {
+  if (deferredFeatures.has(name)) return deferredFeatures.get(name);
+  const definition = featureDefinitions[name];
+  if (!definition) return Promise.reject(new Error(`Módulo desconhecido: ${name}`));
+  const promise = definition.load().then(module => Promise.resolve(definition.init(module)).then(() => module)).catch(error => {
+    deferredFeatures.delete(name);
+    console.error(`[lazy:${name}]`, error);
+    return null;
+  });
+  deferredFeatures.set(name, promise);
+  return promise;
+}
+
+function observeFeature(selector, name, { rootMargin = '240px' } = {}) {
+  const target = document.querySelector(selector);
+  if (!target) return;
+  if (!('IntersectionObserver' in window)) { void loadFeature(name); return; }
+  const observer = new IntersectionObserver(entries => {
+    if (!entries.some(entry => entry.isIntersecting)) return;
+    observer.disconnect();
+    void loadFeature(name);
+  }, { rootMargin });
+  observer.observe(target);
+}
+
+function scheduleIdleFeature(name, delay = 900) {
+  window.setTimeout(() => {
+    const run = () => void loadFeature(name);
+    if ('requestIdleCallback' in window) window.requestIdleCallback(run, { timeout: 1800 });
+    else run();
+  }, delay);
+}
 
 /* ════════════════════════════════════════════
    BANCO LOCAL — IndexedDB, sem serviço externo
@@ -191,26 +221,26 @@ function _isDiaDossPais(d){ const s=_nthWeekday(d.getFullYear(),7,0,2); return d
 
 // ── Casinha + Pet + Quiz ──
 try { initHome(db); } catch(e) { console.error('initHome:', e); }
-try { initGames(db); } catch(e) { console.error('initGames:', e); }
 try { initLoveCity(); } catch(e) { console.error('initLoveCity:', e); }
-try { initMuseum(); } catch(e) { console.error('initMuseum:', e); }
-try { initMemoryAlbum(); } catch(e) { console.error('initMemoryAlbum:', e); }
-try { initRetrospectiva(); } catch(e) { console.error('initRetrospectiva:', e); }
-try { initMemoryOfDay(); } catch(e) { console.error('initMemoryOfDay:', e); }
-try { initEventUnlock(); } catch(e) { console.error('initEventUnlock:', e); }
-try { initEmotionalState(); } catch(e) { console.error('initEmotionalState:', e); }
-try { initLivingMoments(); } catch(e) { console.error('initLivingMoments:', e); }
-try { initMemoryAnniversaries(); } catch(e) { console.error('initMemoryAnniversaries:', e); }
-try { initCompanion().catch(e => console.error('initCompanion:', e)); } catch(e) { console.error('initCompanion:', e); }
-try { initTimeCapsule(); } catch(e) { console.error('initTimeCapsule:', e); }
-try { initDatePassport(db); } catch(e) { console.error('initDatePassport:', e); }
-try { initLibrary(db, () => { try { return localStorage.getItem('pe_active_player'); } catch { return null; } }); } catch(e) { console.error('initLibrary:', e); }
-try { initCinema(db); } catch(e) { console.error('initCinema:', e); }
-try {
-  // Detecta jogador ativo para o watch party (usa localStorage da casinha)
-  const _wpPlayer = (() => { try { return localStorage.getItem('pe_active_player') || null; } catch { return null; } })();
-  initWatchParty(db, _wpPlayer);
-} catch(e) { console.error('initWatchParty:', e); }
+
+// A Soso é parte da entrada, mas seu chunk pesado não bloqueia a primeira pintura.
+scheduleIdleFeature('companion', 250);
+// A cápsula cria o botão quando o navegador está livre; seus dados só são lidos ao abrir.
+scheduleIdleFeature('capsule', 1400);
+
+observeFeature('#sec-biblioteca', 'library');
+observeFeature('#sec-jogos', 'games');
+observeFeature('#sec-cinema', 'cinema');
+observeFeature('#sec-filmes', 'watchparty');
+observeFeature('#sec-museu', 'museum');
+observeFeature('#sec-album-memorias', 'album');
+observeFeature('#retrospectiva-wrap', 'retrospectiva');
+observeFeature('#sec-memory-day', 'memoryDay');
+observeFeature('#sec-encontros', 'passport');
+scheduleIdleFeature('eventUnlock', 2400);
+scheduleIdleFeature('emotionalState', 2600);
+scheduleIdleFeature('livingMoments', 2800);
+scheduleIdleFeature('anniversaries', 3000);
 
 /* ════════════════════════════════════════════
    MUSIC
