@@ -1178,6 +1178,26 @@ function performSiteAction(action) {
     const labels = { memorias: 'meu caderno de memórias', cerebro: 'meu painel de aprendizado', conversa: 'nossa conversa' };
     return { reply: `Abri ${labels[action.tab] || 'essa aba'}. 🐾` };
   }
+  if (action.type === 'cinema_tab') {
+    const section = document.getElementById('sec-cinema');
+    if (!section || typeof window._cinemaSwitchTab !== 'function') {
+      return { reply: 'A aba do Cinema não está disponível nesta página agora; não alterei nada.' };
+    }
+    try { section.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    catch (_) { section.scrollIntoView(); }
+    window._cinemaSwitchTab(action.tab);
+    return { reply: `Abri ${action.label} no Cinema. 🍿` };
+  }
+  if (action.type === 'home_tab') {
+    const section = document.getElementById('sec-casinha');
+    if (!section || typeof window._homeTab !== 'function') {
+      return { reply: 'As abas da Casinha não estão disponíveis nesta página agora; não alterei nada.' };
+    }
+    try { section.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    catch (_) { section.scrollIntoView(); }
+    window._homeTab(action.tab);
+    return { reply: `Abri ${action.label}. 🏡` };
+  }
   if (action.type === 'pet') {
     petAction(action.action);
     const replies = {
