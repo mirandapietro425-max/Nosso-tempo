@@ -24,7 +24,7 @@ O módulo `js/companion/study-intent.js` contém um classificador Naive Bayes lo
 
 Quando a intenção é estudar e a base de conhecimento reconhece um tópico, `getStudyMaterial` monta um objeto estruturado. O painel usa DOM e `textContent` para apresentar título, explicação, exemplo, detalhes e diagrama. O conteúdo nunca é tratado como HTML executável. Há esquemas específicos e revisados para fotossíntese, ciclo da água, cadeia alimentar, algoritmo, mitose, meiose, isomeria de função e indução eletromagnética. Para outros conceitos reconhecidos, o painel cria um mapa simples em blocos de conceito, ideia central e aplicação, sem apresentar esses blocos como uma sequência causal.
 
-Cada material pode receber as reações “Ajudou” ou “Não entendi”. O feedback é vinculado aos sinais da pergunta original e ajusta os pesos da rede LIF e os tópicos locais. “Não entendi” também apresenta uma nova explicação usando o exemplo disponível. O botão de pesquisa abre uma consulta independente no Google.
+Cada material pode receber as reações “Ajudou” ou “Não entendi”. O feedback é vinculado aos sinais da pergunta original e ajusta os pesos da rede LIF e os tópicos locais. “Não entendi” também tenta explicar novamente: prioriza um exemplo, depois os detalhes disponíveis e, se não houver nenhum dos dois, divide a resposta em partes menores e pergunta qual ponto ficou confuso. O botão de pesquisa abre uma consulta independente no Google.
 
 Os materiais ficam em `state.studyBoards`, separados de memórias pessoais, limitados aos 40 mais recentes e incluídos no backup do Pestinha. O armazenamento continua sendo local/remoto conforme a configuração privada existente e usa o mesmo perfil autenticado do usuário.
 
