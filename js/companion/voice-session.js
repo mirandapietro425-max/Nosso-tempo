@@ -1,4 +1,4 @@
-/* Interpreta turnos de voz e comandos de parada do Pestinha. */
+/* Interpreta turnos de voz e comandos de parada do Soso. */
 export const VOICE_CONVERSATION_IDLE_MS = 45_000;
 export const SPEECH_ECHO_GRACE_MS = 4_500;
 
@@ -12,14 +12,14 @@ export function classifyWakeUtterance(input, conversationActive = false) {
   const normalized = normalize(original);
   if (!normalized) return { type: 'ignore', text: '' };
 
-  const withoutWake = normalized.replace(/^(?:ei\s+)?pestinha\b\s*/, '').trim();
-  const stopText = withoutWake.replace(/\s+pestinha$/, '').trim();
+  const withoutWake = normalized.replace(/^(?:ei\s+)?soso\b\s*/, '').trim();
+  const stopText = withoutWake.replace(/\s+soso$/, '').trim();
   const stopCommand = /^(?:agora nao|fica quiet(?:o|a|inho|inha)|pode parar(?: de ouvir)?|para(?: de ouvir)?|pare(?: de ouvir)?|silencio|chega|desliga (?:o )?microfone|nao escuta mais|nao me ouca mais)$/;
   if (stopCommand.test(stopText)) return { type: 'stop', text: '' };
 
-  const wakeMatch = normalized.match(/^(?:ei\s+)?pestinha\b/);
+  const wakeMatch = normalized.match(/^(?:ei\s+)?soso\b/);
   if (wakeMatch) {
-    const text = original.replace(/^\s*(?:ei\s+)?pestinha\b[\s,:;.-]*/i, '').trim();
+    const text = original.replace(/^\s*(?:ei\s+)?soso\b[\s,:;.-]*/i, '').trim();
     return { type: 'wake', text };
   }
 

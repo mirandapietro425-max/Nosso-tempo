@@ -1,7 +1,8 @@
 import { GENERATED_KNOWLEDGE } from './generated-knowledge.js';
+import { CURATED_CORPUS, searchCorpus } from './educational-corpus.js';
 
 /*
- * Biblioteca inicial de conhecimento geral do Pestinha.
+ * Biblioteca inicial de conhecimento geral do Soso.
  * Conteúdo autoral, local e editável. Não depende de chave, servidor ou API.
  * O mecanismo recupera conceitos por palavras-chave e sinônimos; não é um LLM.
  */
@@ -493,17 +494,34 @@ export function getStudyMaterial(question, answerText = '') {
   if (!q || /\b(nossa historia|meu namoro|minha namorada|nossas memorias|o que eu fiz|o que aconteceu comigo)\b/.test(q)) return null;
   const ranked = rankKnowledge(question);
   const best = ranked[0];
-  if (!best || best.score < 0.58) return null;
+  if (!best || best.score < 0.58) {
+    if (/\b(uma coisa|algo|alguma coisa|isso|essa parte|esse assunto|um assunto|tudo)\b/.test(q)) return null;
+    const corpusEntry = searchCorpus(question, CURATED_CORPUS, 1)[0];
+    if (!corpusEntry) return null;
+    return {
+      intent: 'explain', title: corpusEntry.title,
+      summary: corpusEntry.explanation, example: corpusEntry.example,
+      detail: `Erro comum: ${corpusEntry.commonError}\n\nPergunta de verificação: ${corpusEntry.verification}`,
+      diagram: { type: 'outline', title: 'Ficha estruturada do corpus', nodes: [
+        { label: 'Objetivo', detail: corpusEntry.objectives.join(' · ') },
+        { label: 'Pré-requisitos', detail: corpusEntry.prerequisites.join(' · ') },
+        { label: 'Próxima conexão', detail: corpusEntry.related.join(' · ') },
+      ]},
+      source: `${corpusEntry.source.name} · ${corpusEntry.source.license}`,
+      sourceUrl: corpusEntry.source.url,
+      topicIds: [corpusEntry.id], relatedTopics: corpusEntry.related,
+    };
+  }
   if (best.matchedWords < Math.min(2, ranked.length) && !best.titleMatched) return null;
 
-  const direct = KNOWLEDGE
+  const direct = [...new Map(KNOWLEDGE
     .filter(([title]) => q.includes(norm(title)))
-    .map(([title, , answer, example = '']) => ({ title, answer, example }));
+    .map(([title, , answer, example = '']) => [norm(title), { title, answer, example }])).values()];
   const pair = direct.length >= 2
     ? direct.slice(0, 2)
     : ranked.filter(item => item.titleMatched && item.score >= 0.52).slice(0, 2);
 
-  if (/\b(diferenca|compare|comparar|comparacao|versus|vs|relacao entre)\b/.test(q) && pair.length === 2 && pair[0].title !== pair[1].title) {
+  if (/\b(diferenca|compara|compare|comparar|comparacao|versus|vs|relacao entre)\b/.test(q) && pair.length === 2 && pair[0].title !== pair[1].title) {
     return {
       intent: 'compare',
       title: titleCase(pair[0].title) + ' × ' + titleCase(pair[1].title),
@@ -515,7 +533,7 @@ export function getStudyMaterial(question, answerText = '') {
       },
       example: '',
       detail: '',
-      source: 'Base local de conhecimento do Pestinha',
+      source: 'Base local de conhecimento do Soso',
     };
   }
 
@@ -536,7 +554,7 @@ export function getStudyMaterial(question, answerText = '') {
         { label: 'Exemplo ou aplicação', detail: example || 'Observe em qual situação esse conceito aparece e quais condições precisam ser consideradas.' },
       ],
     },
-    source: 'Base local de conhecimento do Pestinha',
+    source: 'Base local de conhecimento do Soso',
   };
 }
 

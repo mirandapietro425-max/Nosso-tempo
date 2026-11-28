@@ -39,11 +39,11 @@ function containsPhrase(text, phrase) {
 }
 
 export function classifySiteAction(rawText) {
-  const text = normalize(rawText).replace(/^(?:pestinha|por favor)\s+/, '').trim();
+  const text = normalize(rawText).replace(/^(?:soso|pestinha|por favor)\s+/, '').trim();
   if (!text) return null;
 
   const googleSearchPrefix = rawText => {
-    const source = String(rawText ?? '').trim().replace(/^(?:pestinha)[,\s:.-]*/i, '');
+    const source = String(rawText ?? '').trim().replace(/^(?:soso|pestinha)[,\s:.-]*/i, '');
     const prefixes = [
       /^(?:pesquisa|pesquisar|pesquise|procura|procurar|procure|busca|buscar|busque)\s+(?:no|na)\s+google(?:\s+(?:por|sobre|para))?(?:\s*[:,-]\s*|\s+)?(.*)$/i,
       /^(?:pesquisa|pesquisar|pesquise|procura|procurar|procure|busca|buscar|busque)\s+(.+?)\s+(?:no|na)\s+google$/i,
@@ -89,13 +89,13 @@ export function classifySiteAction(rawText) {
     if (/\b(?:quiz|perguntas)\b/.test(text)) return { type: 'home_tab', tab: 'quiz', label: 'quiz da Casinha' };
     if (/\b(?:pet da casinha|aba pet)\b/.test(text)) return { type: 'home_tab', tab: 'pet', label: 'pet da Casinha' };
     if (/\b(?:rpg da casinha|aba nossa casa|jogo da casinha)\b/.test(text)) return { type: 'home_tab', tab: 'rpg', label: 'Nossa Casa' };
-    if (/\b(?:caderno do pestinha|memorias do pestinha|minhas memorias do pestinha)\b/.test(text)) {
+    if (/\b(?:caderno do (?:soso|pestinha)|memorias do (?:soso|pestinha)|minhas memorias do (?:soso|pestinha))\b/.test(text)) {
       return { type: 'companion_tab', tab: 'memorias' };
     }
     if (/\b(?:cerebro|estatisticas do cerebro|aprendizado neural)\b/.test(text)) {
       return { type: 'companion_tab', tab: 'cerebro' };
     }
-    if (/\b(?:conversa|chat do pestinha)\b/.test(text)) {
+    if (/\b(?:conversa|chat do (?:soso|pestinha))\b/.test(text)) {
       return { type: 'companion_tab', tab: 'conversa' };
     }
   }

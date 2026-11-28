@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { classifyBehavior, getBehaviorModelStats } from '../js/companion/behavior-model.js';
 
 const cases = [
-  ['Oi Pestinha, tudo bem?', 'greeting'],
+  ['Oi Soso, tudo bem?', 'greeting'],
   ['Valeu pela ajuda', 'gratitude'],
   ['Não entendi, como assim?', 'confusion'],
   ['Isso não funcionou de novo', 'frustration'],

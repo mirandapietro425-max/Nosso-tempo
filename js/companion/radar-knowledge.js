@@ -1,3 +1,5 @@
+import { makeSourceTrailMaterial } from './educational-sources.js';
+
 /*
  * Recuperação de conhecimento do Radar EEAR + fontes Wikimedia abertas.
  * Não treina pesos de LLM: recupera fontes, seleciona trechos e usa o feedback
@@ -57,8 +59,11 @@ function tokens(value) {
   return normalize(value).split(' ').filter(word => word.length > 1 && !STOP.has(word));
 }
 function topicFromQuestion(question) {
-  return String(question || '')
-    .replace(/^(?:me\s+)?(?:passa|passe|da|de|faca|faz|monta|monte|cria|prepare)\s+(?:(?:uma|um)\s+)?(?:questao|exercicio|problema|simulado|teste|quiz)\s+(?:de|da|do|das|dos|sobre)?\s*/i, '')
+  // O prefixo de comando precisa casar com e sem acento ("questão"/"questao"): sem isso o
+  // comando inteiro vira "tópico" e palavras como "passa" pontuam em enunciados que não têm
+  // relação com o assunto. A saída continua acentuada para não alterar a consulta à Wikimedia.
+  return String(question || '').normalize('NFC')
+    .replace(/^(?:me\s+)?(?:passa|passe|d[aá]|de|fa[cç]a|faz|monta|monte|cria|prepare)\s+(?:(?:uma|um)\s+)?(?:quest(?:ao|ão)|exerc[ií]cio|problema|simulado|teste|quiz)\s+(?:de|da|do|das|dos|sobre)?\s*/i, '')
     .replace(/^(?:me\s+)?(?:explica|explique|ensina|ensine|fala|fale|conta|conte|mostra|mostre|resume|resuma|pesquisa|pesquise|quero\s+aprender|me\s+ensina)\s+/i, '')
     .replace(/[?!.,]+$/g, '').trim().slice(0, MAX_QUERY);
 }
@@ -239,7 +244,7 @@ export async function searchRadarPracticeQuestion(question, preferences = {}, op
         const score = qTokens.reduce((sum, token) => sum + (searchable.includes(token) ? 1 : 0), 0);
         return { item, index, score };
       }).filter(entry => !excluded.has(String(entry.item.id || '')))
-        .sort((a,b) => b.score-a.score);
+        .sort((a,b) => b.score-a.score || a.index-b.index);
       const pool = ranked.length ? ranked : pack.map((item,index) => ({ item,index,score:0 }));
       const bestScore = pool[0]?.score || 0;
       const tied = pool.filter(entry => entry.score === bestScore);
@@ -293,7 +298,7 @@ async function findLibraryMaterial(question, doc, fetcher) {
   const linked = findLinkedUrl(best.row);
   const isProtected = /protegido/i.test(best.clean);
   const licenseNote = isProtected
-    ? 'O catálogo classifica esta obra como protegida. O Pestinha não copia nem redistribui o texto; apresenta apenas a referência bibliográfica.'
+    ? 'O catálogo classifica esta obra como protegida. O Soso não copia nem redistribui o texto; apresenta apenas a referência bibliográfica.'
     : 'O Radar EEAR indica domínio público para a obra original; a tradução, a edição e a digitalização específicas ainda precisam ser conferidas.';
   const title = cells[2] ? cleanMarkdown(cells[2]) : doc.title;
   return {
@@ -393,7 +398,7 @@ async function searchOpenKnowledge(question, fetcher) {
       };
     } catch (_) {}
   }
-  return null;
+  return makeSourceTrailMaterial(question);
 }
 export async function searchRadarKnowledge(question, preferences = {}, options = {}) {
   const fetcher = typeof options.fetch === 'function' ? options.fetch : globalThis.fetch;

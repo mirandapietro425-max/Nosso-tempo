@@ -24,9 +24,9 @@ export default async function handler(req,res){
   const url=new URL('https://www.googleapis.com/youtube/v3/search');
   url.search=new URLSearchParams({part:'snippet',type:'video',maxResults:'5',safeSearch:'moderate',q:query,key}).toString();
   const upstream=await fetchWithTimeout(url,{headers:{Accept:'application/json'}});
-  if(!upstream.ok){console.error('[Pestinha YouTube] status',upstream.status);return send(res,502,{error:'O YouTube não conseguiu concluir a busca agora.',fallbackUrl});}
+  if(!upstream.ok){console.error('[Soso YouTube] status',upstream.status);return send(res,502,{error:'O YouTube não conseguiu concluir a busca agora.',fallbackUrl});}
   const result=await upstream.json();
   const items=(Array.isArray(result.items)?result.items:[]).map(item=>({ytId:String(item.id?.videoId||''),name:String(item.snippet?.title||'Vídeo do YouTube').slice(0,120),artist:String(item.snippet?.channelTitle||'Canal do YouTube').slice(0,80),url:'https://www.youtube.com/watch?v='+encodeURIComponent(String(item.id?.videoId||''))})).filter(item=>/^[a-zA-Z0-9_-]{11}$/.test(item.ytId));
   return send(res,200,{items,fallbackUrl});
- }catch(error){console.error('[Pestinha YouTube]',error?.message||error);return send(res,502,{error:'Não consegui falar com o YouTube agora.',fallbackUrl});}finally{activeRequests=Math.max(0,activeRequests-1);}
+ }catch(error){console.error('[Soso YouTube]',error?.message||error);return send(res,502,{error:'Não consegui falar com o YouTube agora.',fallbackUrl});}finally{activeRequests=Math.max(0,activeRequests-1);}
 }

@@ -1,4 +1,4 @@
-/* Pestinha do Nosso-tempo — estilos isolados do restante do site */
+/* Soso do Nosso-tempo — estilos isolados do restante do site */
 #nt-companion-widget {
   --nt-ink: #4a1830;
   --nt-muted: #946b7d;
@@ -275,6 +275,19 @@
 .nt-study-intro strong { color: #793d59; font-family: 'Playfair Display', Georgia, serif; font-size: .94rem; }
 .nt-study-intro p { margin: 0; color: #896d7d; font-size: .68rem; line-height: 1.45; }
 .nt-study-intro > div { color: #95647a; font-size: .62rem; font-weight: 700; }
+.nt-study-timer { display: grid; gap: .55rem; margin: .75rem; padding: .8rem; border: 1px solid #dce6f4; border-radius: 17px; background: radial-gradient(circle at 85% 0%, #eef5ff, #fff 65%); }
+.nt-study-timer-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: .5rem; }
+.nt-study-timer-heading div { display: grid; gap: .12rem; }
+.nt-study-timer-heading strong { color: #4e668f; font-family: 'Playfair Display', Georgia, serif; font-size: .92rem; }
+.nt-study-timer-heading small, .nt-study-timer-heading > span, .nt-study-timer-note { color: #8292ad; font-size: .59rem; }
+.nt-study-timer-display { color: #4b628e; font-variant-numeric: tabular-nums; font-size: 2.35rem; font-weight: 800; letter-spacing: .05em; line-height: 1; text-align: center; }
+.nt-study-timer-settings { display: grid; grid-template-columns: 1fr 1fr; gap: .45rem; }
+.nt-study-timer-settings label { display: flex; align-items: center; gap: .25rem; color: #71819d; font-size: .61rem; }
+.nt-study-timer-settings input { width: 3.2rem; border: 1px solid #d9e3f1; border-radius: 8px; padding: .3rem; color: #4b628e; background: #fff; font-size: .66rem; text-align: center; }
+.nt-study-timer-actions { display: flex; gap: .4rem; }
+.nt-study-timer-actions button { flex: 1; min-height: 31px; border: 1px solid #c8d7ec; border-radius: 20px; color: #526b96; background: #fff; font-size: .62rem; font-weight: 700; cursor: pointer; }
+.nt-study-timer-actions button:first-child { color: #fff; border-color: #7399cb; background: linear-gradient(115deg, #6f92c6, #9ab8e0); }
+.nt-study-timer-actions button:hover { filter: brightness(1.04); }
 .nt-companion-study-board-list { display: grid; gap: .7rem; padding: .1rem .7rem .8rem; }
 .nt-study-empty { margin: .3rem .1rem; padding: 1rem; border: 1px dashed #e5c5d4; border-radius: 14px; color: #96798a; background: #fffafd; font-size: .72rem; line-height: 1.5; }
 .nt-study-card { display: grid; gap: .55rem; width: 100%; min-width: 0; padding: .8rem; border: 1px solid #ecd4df; border-radius: 15px; color: #63354b; background: #fff; box-shadow: 0 3px 12px rgba(96,35,61,.045); }
@@ -332,7 +345,7 @@
 .nt-companion-prompts button:focus-visible { outline: 2px solid #86aedd; outline-offset: 2px; }
 
 
-/* Pestinha Plus — ferramentas do caderno */
+/* Soso Plus — ferramentas do caderno */
 #nt-companion-widget .nt-memory-tools {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
@@ -492,7 +505,7 @@
 }
 
 
-/* Chamada por palavra-chave do Pestinha — opt-in explícito */
+/* Chamada por palavra-chave do Soso — opt-in explícito */
 .nt-companion-wake-status {
   display: block;
   margin: .4rem .9rem .7rem;

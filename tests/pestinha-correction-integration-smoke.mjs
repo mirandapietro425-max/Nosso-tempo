@@ -10,4 +10,4 @@ assert.match(source, /window\.prompt\('Qual seria a resposta correta/);
 assert.match(source, /mesma pergunta no mesmo perfil/);
 assert.match(source, /não vou inventar uma resposta nova sem uma correção explícita/i);
 assert.match(source, /function handleFeedback\(button\)/);
-console.log('OK — feedback explícito integrado à conversa e persistência do Pestinha.');
+console.log('OK — feedback explícito integrado à conversa e persistência do Soso.');

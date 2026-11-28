@@ -1,5 +1,5 @@
 /*
- * Classificador comportamental leve e offline do Pestinha.
+ * Classificador comportamental leve e offline do Soso.
  *
  * Referência de taxonomia: SID — Synthetic Intent Dataset, Luigicfilho,
  * licença MIT. O SID reúne intenções multilíngues, inclusive português,
