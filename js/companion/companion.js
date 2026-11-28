@@ -15,6 +15,7 @@ import { findLearnedCorrection, rememberCorrection } from './correction-learning
 import { classifyBehavior, getBehaviorModelStats } from './behavior-model.js';
 import { classifySiteAction, getSiteActionTargets } from './site-actions.js';
 import { classifyStudyIntent, extractStudyTopic, getStudyIntentStats } from './study-intent.js';
+import { searchRadarKnowledge, getRadarKnowledgeStats } from './radar-knowledge.js';
 import { handleMusicCommand } from './music-assistant.js';
 import { classifyWakeUtterance, isLikelySpeechEcho as isSpeechEcho, VOICE_CONVERSATION_IDLE_MS } from './voice-session.js';
 
@@ -755,6 +756,20 @@ function clearAllMemories() {
   createMessage('assistant', 'O caderno do Pestinha foi esvaziado neste aparelho. Isso não apaga as memórias originais da Casinha, do Love City ou de outras áreas do site.');
 }
 
+function sanitizeStudySourceUrl(value) {
+  try {
+    const url = new URL(String(value || ''));
+    const allowedHosts = [
+      'github.com', 'pt.wikipedia.org', 'pt.wikibooks.org',
+      'pt.wikisource.org', 'en.wikisource.org', 'www.gutenberg.org', 'gutenberg.org',
+    ];
+    if (url.protocol !== 'https:' || !allowedHosts.includes(url.hostname)) return '';
+    return url.href.slice(0, 700);
+  } catch (_) {
+    return '';
+  }
+}
+
 function sanitizeStudyBoard(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
   const title = String(value.title || '').trim().slice(0, 120);
@@ -788,6 +803,8 @@ function sanitizeStudyBoard(value) {
     intent: String(value.intent || 'explain').slice(0, 30),
     diagram,
     source: String(value.source || 'Material local do Pestinha').slice(0, 120),
+    sourceUrl: sanitizeStudySourceUrl(value.sourceUrl),
+    relatedTopics: Array.isArray(value.relatedTopics) ? value.relatedTopics.slice(0, 5).map(item => String(item).slice(0, 90)).filter(Boolean) : [],
     author: ['Pietro', 'Emilly', 'Pietro e Emilly'].includes(value.author) ? value.author : 'Pietro',
     createdAt: Number(value.createdAt) || Date.now(),
     reaction,
@@ -858,10 +875,40 @@ function createStudyCardElement(board, compact = false) {
   if (board.example) makeStudyTextBlock(card, 'Exemplo prático', board.example);
   if (board.detail) makeStudyTextBlock(card, 'Um pouco mais a fundo', board.detail);
 
+  if (board.relatedTopics?.length) {
+    const related = document.createElement('section');
+    related.className = 'nt-study-related';
+    const heading = document.createElement('strong');
+    heading.textContent = 'Conexões para explorar';
+    related.appendChild(heading);
+    const links = document.createElement('div');
+    links.className = 'nt-study-related-links';
+    board.relatedTopics.forEach(topic => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.dataset.action = 'study-related';
+      button.dataset.studyId = board.id;
+      button.dataset.query = 'Me explica ' + String(topic).slice(0, 75);
+      button.textContent = topic;
+      links.appendChild(button);
+    });
+    related.appendChild(links);
+    card.appendChild(related);
+  }
+
   const source = document.createElement('small');
   source.className = 'nt-study-source';
   source.textContent = board.source || 'Material local do Pestinha';
   card.appendChild(source);
+  if (board.sourceUrl) {
+    const sourceLink = document.createElement('a');
+    sourceLink.className = 'nt-study-source-link';
+    sourceLink.href = board.sourceUrl;
+    sourceLink.target = '_blank';
+    sourceLink.rel = 'noopener noreferrer';
+    sourceLink.textContent = 'Abrir fonte original ↗';
+    card.appendChild(sourceLink);
+  }
 
   const actions = document.createElement('div');
   actions.className = 'nt-study-actions';
@@ -930,6 +977,12 @@ function handleStudyBoardAction(button) {
     return;
   }
 
+  if (action === 'study-related') {
+    const query = String(button.dataset.query || '').trim().slice(0, 120);
+    if (query) void submitQuestion(query);
+    return;
+  }
+
   if (action === 'study-search') {
     const query = String(board.title || '').trim().slice(0, 200);
     if (!query) return;
@@ -991,7 +1044,8 @@ function renderBrainStats() {
   if (behaviorInfo) behaviorInfo.textContent = `${behaviorStats.examples} exemplos em português · ${behaviorStats.labels} categorias · classificação local`;
   if (actionInfo) actionInfo.textContent = `${getSiteActionTargets().length} seções autorizadas · abas do Pestinha · ações de cuidado`;
   const studyStats = getStudyIntentStats();
-  if (studyIntentInfo) studyIntentInfo.textContent = `${studyStats.examples} exemplos de intenção · ${studyStats.categories} categorias · classificador local em português`;
+  const radarStats = getRadarKnowledgeStats();
+  if (studyIntentInfo) studyIntentInfo.textContent = `${studyStats.examples} exemplos de intenção · ${studyStats.categories} categorias · ${radarStats.documents} documentos do Radar EEAR · recuperação local + fontes abertas`;
 }
 
 function setTab(tab) {
@@ -1394,8 +1448,18 @@ async function submitQuestion(rawText, fromVoice = false) {
   let studyBoardId = '';
   if (studyIntent.isStudyRequest && !isPersonalMemoryQuestion(question)) {
     const studyQuestion = buildContextualQuestion(chatMessages, question);
-    const material = getStudyMaterial(studyQuestion, reply);
+    let material = getStudyMaterial(studyQuestion, reply);
+    if (!material && reply.startsWith('Entendi:')) {
+      try {
+        material = await searchRadarKnowledge(studyQuestion, state.learnedTopics);
+      } catch (error) {
+        console.info('[Pestinha] A recuperação complementar não respondeu:', error);
+      }
+    }
     if (material) {
+      if (reply.startsWith('Entendi:')) {
+        reply = 'Encontrei material em ' + (material.source || 'uma fonte de estudo') + '. Separei um trecho, a referência e assuntos relacionados no Mural de Estudos. 📚';
+      }
       const board = sanitizeStudyBoard({
         ...material,
         id: 'study-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8),
@@ -1404,7 +1468,8 @@ async function submitQuestion(rawText, fromVoice = false) {
         author: state.activeSpeaker,
         createdAt: Date.now(),
         questionSignals: signals,
-        questionTopics: classifyTopics(question),
+        questionTopics: Array.isArray(material.topicIds) && material.topicIds.length ? material.topicIds : classifyTopics(question),
+        relatedTopics: material.relatedTopics || [],
       });
       if (board) {
         state.studyBoards = [...state.studyBoards, board].slice(-MAX_STUDY_BOARDS);
