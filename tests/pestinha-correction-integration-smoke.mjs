@@ -8,6 +8,6 @@ assert.match(source, /corrections: Array\.isArray\(loaded\.corrections\)/);
 assert.match(source, /corrections: state\.corrections/);
 assert.match(source, /window\.prompt\('Qual seria a resposta correta/);
 assert.match(source, /mesma pergunta no mesmo perfil/);
-assert.match(source, /Não vou inventar uma resposta nova sem uma correção explícita/);
+assert.match(source, /não vou inventar uma resposta nova sem uma correção explícita/i);
 assert.match(source, /function handleFeedback\(button\)/);
 console.log('OK — feedback explícito integrado à conversa e persistência do Pestinha.');
