@@ -139,8 +139,8 @@ export function answerFromProjectKnowledge(question) {
   for (const token of queryTokens) {
    if ([...hay].some(candidate => closeToken(candidate, token))) overlap++;
   }
-  const title = norm(item[0]);
-  const titleHit = q.includes(title) || (title.split(' ').length > 1 && title.split(' ').every(part => q.includes(part)));
+  const titleTokens = tokens(item[0]);
+  const titleHit = titleTokens.length > 1 && titleTokens.every(part => [...queryTokens].some(token => closeToken(part, token)));
   const score = overlap / Math.max(2, Math.min(queryTokens.size, 5)) + (titleHit ? 0.9 : 0);
   if (!best || score > best.score) best = { item, score, overlap, titleHit };
  }
