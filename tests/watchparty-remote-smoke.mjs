@@ -9,6 +9,7 @@ assert.match(api, /\['pietro', 'emilly'\]/);
 assert.match(api, /GITHUB_DATA_REPO/);
 assert.match(api, /VAPID_PUBLIC_KEY/);
 assert.match(api, /body\.data\?\.to/);
+assert.match(api, /id === 'all' \\? state\\.docs/);
 assert.match(sw, /addEventListener\('push'/);
 assert.match(sw, /addEventListener\('notificationclick'/);
 console.log('OK — watch party remoto, escopo de duas contas e notificação push conectados.');
