@@ -1160,7 +1160,7 @@ function renderBrainStats() {
   if (actionInfo) actionInfo.textContent = `${getSiteActionTargets().length} seções autorizadas · abas do Pestinha · ações de cuidado`;
   const studyStats = getStudyIntentStats();
   const radarStats = getRadarKnowledgeStats();
-  if (studyIntentInfo) studyIntentInfo.textContent = `${studyStats.examples} exemplos de intenção · ${studyStats.categories} categorias · ${radarStats.documents} documentos do Radar EEAR · recuperação local + fontes abertas`;
+  if (studyIntentInfo) studyIntentInfo.textContent = `${studyStats.examples} exemplos de intenção · ${studyStats.categories} categorias · ${radarStats.documents} docs + ${radarStats.authorialQuestions} questões do Radar EEAR · recuperação local + fontes abertas`;
 }
 
 function setTab(tab) {
