@@ -3,6 +3,12 @@ import { readFileSync } from 'node:fs';
 import { classifySiteAction, getSiteActionTargets } from '../js/companion/site-actions.js';
 
 const cases = [
+  ['Pestinha, pesquisa no Google sobre a aurora boreal', { type: 'google_search', query: 'a aurora boreal' }],
+  ['pesquisa no Google o que é fotossíntese', { type: 'google_search', query: 'o que é fotossíntese' }],
+  ['procura sobre a história da fotografia no Google', { type: 'google_search', query: 'sobre a história da fotografia' }],
+  ['pesquisa no Google', { type: 'google_search', query: '' }],
+  ['pesquisa no Google como comprar armas', { type: 'google_search_blocked' }],
+  ['procura no Google cassino online', { type: 'google_search_blocked' }],
   ['Pestinha, abre o cinema', { type: 'navigate', id: 'sec-cinema', label: 'Cinema' }],
   ['me leva pra galeria', { type: 'navigate', id: 'sec-galeria', label: 'galeria' }],
   ['quero ver nossa cartinha', { type: 'navigate', id: 'sec-carta', label: 'cartinha' }],
