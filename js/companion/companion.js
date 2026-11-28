@@ -13,6 +13,7 @@ import { answerBasicQuestion } from './basic-answers.js';
 import { answerFromProjectKnowledge } from './project-knowledge.js';
 import { handleMusicCommand } from './music-assistant.js';
 import { classifyWakeUtterance, isLikelySpeechEcho as isSpeechEcho, VOICE_CONVERSATION_IDLE_MS } from './voice-session.js';
+import { createVoiceInput, voiceRecognitionConstructor } from './voice-input.js';
 
 const LEGACY_STORAGE_REF = doc(getFirestore(), 'companion', 'pestinha-v1');
 let STORAGE_REF = LEGACY_STORAGE_REF;
@@ -76,7 +77,6 @@ let activeReplyController = null;
 let replyGeneration = 0;
 let saveTimer = null;
 let saveQueue = Promise.resolve();
-let recognition = null;
 let isListening = false;
 let wakeRecognition = null;
 let wakeListeningEnabled = false;
@@ -815,22 +815,6 @@ function isLikelySpeechEcho(transcript) {
   return isSpeechEcho(transcript, lastSpokenText, lastSpokenAt, isSpeaking);
 }
 
-function stopListening() {
-  try { recognition?.stop(); } catch (_) {}
-  recognition = null;
-  isListening = false;
-  const button = document.getElementById('nt-companion-mic');
-  if (button) {
-    button.classList.remove('is-listening');
-    button.setAttribute('aria-label', 'Falar com o Pestinha');
-    button.setAttribute('aria-pressed', 'false');
-  }
-}
-
-function voiceRecognitionConstructor() {
-  return window.SpeechRecognition || window.webkitSpeechRecognition || null;
-}
-
 function setVoiceStatus(message = '') {
   const status = document.getElementById('nt-companion-voice-status');
   if (!status) return;
@@ -838,72 +822,26 @@ function setVoiceStatus(message = '') {
   status.hidden = !message;
 }
 
-function describeVoiceError(error) {
-  const messages = {
-    'not-allowed': 'O microfone foi bloqueado. Permita o acesso ao microfone nas configurações do navegador e tente novamente.',
-    'service-not-allowed': 'O navegador não autorizou o serviço de reconhecimento. Verifique a permissão do microfone ou digite sua mensagem.',
-    'audio-capture': 'Não encontrei um microfone disponível. Verifique o aparelho ou digite sua mensagem.',
-    network: 'O reconhecimento de voz está indisponível pela rede neste momento. Você ainda pode digitar sua mensagem.',
-    'no-speech': 'Não detectei fala. Toque no microfone e tente falar novamente, ou digite sua mensagem.',
-    aborted: 'A escuta foi encerrada. Você pode tentar de novo ou digitar sua mensagem.',
-    'language-not-supported': 'Este navegador não oferece reconhecimento em português. Você pode digitar sua mensagem.',
-  };
-  return messages[error] || 'Não consegui iniciar ou concluir a escuta. Tente novamente ou digite sua mensagem.';
-}
-
-function startListening() {
-  const Recognition = voiceRecognitionConstructor();
-  if (!Recognition) {
-    setVoiceStatus('Este navegador não oferece reconhecimento de voz. Digite sua mensagem no campo abaixo.');
-    return;
-  }
-  if (isListening) { stopListening(); return; }
-  if (!window.isSecureContext) {
-    setVoiceStatus('Para usar o microfone, abra o site por uma conexão segura (HTTPS). Você pode digitar sua mensagem abaixo.');
-    return;
-  }
-
-  setVoiceStatus('Preparando o microfone…');
-  try { recognition = new Recognition(); }
-  catch (_) {
-    recognition = null;
-    setVoiceStatus('Não consegui preparar o reconhecimento de voz. Você pode digitar sua mensagem abaixo.');
-    return;
-  }
-  recognition.lang = 'pt-BR';
-  recognition.interimResults = false;
-  recognition.continuous = false;
-  let errorReported = false;
-  recognition.onstart = () => {
-    isListening = true;
+const manualVoiceInput = createVoiceInput({
+  scope: window,
+  onStatus: setVoiceStatus,
+  onListeningChange: listening => {
+    isListening = listening;
     const button = document.getElementById('nt-companion-mic');
-    button?.classList.add('is-listening');
-    button?.setAttribute('aria-label', 'Parar de ouvir');
-    button?.setAttribute('aria-pressed', 'true');
-    setVoiceStatus('Estou ouvindo. Fale agora; se preferir, você também pode digitar.');
-    setMood('escutando', 'Estou ouvindo… 🎙️');
-  };
-  recognition.onresult = event => {
-    const transcript = event.results?.[0]?.[0]?.transcript || '';
+    button?.classList.toggle('is-listening', listening);
+    button?.setAttribute('aria-label', listening ? 'Parar de ouvir' : 'Falar com o Pestinha');
+    button?.setAttribute('aria-pressed', String(listening));
+  },
+  onTranscript: transcript => {
     const input = document.getElementById('nt-companion-input');
     if (input) input.value = transcript;
     submitQuestion(transcript, true);
-  };
-  recognition.onerror = event => {
-    errorReported = true;
-    setVoiceStatus(describeVoiceError(event.error));
-  };
-  recognition.onend = () => {
-    const hadBeenListening = isListening;
-    stopListening();
-    if (hadBeenListening && !errorReported) setVoiceStatus('A escuta terminou. Toque no microfone para tentar de novo ou digite sua mensagem.');
-  };
-  try { recognition.start(); }
-  catch (error) {
-    stopListening();
-    setVoiceStatus(describeVoiceError(error?.name === 'NotAllowedError' ? 'not-allowed' : error?.name === 'NotSupportedError' ? 'language-not-supported' : ''));
-  }
-}
+  },
+  onStart: () => setMood('escutando', 'Estou ouvindo… 🎙️'),
+});
+
+function stopListening() { manualVoiceInput.stop(); }
+function startListening() { manualVoiceInput.start(); }
 
 
 function updateWakeButton() {
@@ -1861,7 +1799,7 @@ export async function initCompanion() {
   if (document.getElementById('nt-companion-widget')) return;
   await loadState();
   createWidget();
-  if (!voiceRecognitionConstructor()) {
+  if (!voiceRecognitionConstructor(window)) {
     const mic = document.getElementById('nt-companion-mic');
     if (mic) mic.hidden = true;
     setVoiceStatus('Reconhecimento de voz não está disponível neste navegador. Digite sua mensagem para conversar.');

@@ -48,6 +48,7 @@ assert.equal(classifyMusicIntent('Pestinha, pode tocar Photograph?'), null);
 
 
 const companion = readFileSync(new URL('../js/companion/companion.js', import.meta.url), 'utf8');
+const voiceInput = readFileSync(new URL('../js/companion/voice-input.js', import.meta.url), 'utf8');
 const music = readFileSync(new URL('../js/music.js', import.meta.url), 'utf8');
 assert.match(companion, /speakResponses: true/);
 assert.match(companion, /loaded\.speakResponses === undefined \? true/);
@@ -55,7 +56,8 @@ assert.match(companion, /if \(isSpeaking\)[\s\S]*speechSynthesis\?\.cancel/);
 assert.match(companion, /function interruptSpeech\(\)/, 'A fala deve ter uma rotina explícita de interrupção.');
 assert.match(companion, /event\.key === 'Escape'[\s\S]*interruptSpeech\(\)/, 'Escape deve interromper a síntese atual.');
 assert.match(companion, /id="nt-companion-mic"[\s\S]*aria-pressed="false"/, 'O botão de voz deve expor seu estado acessível.');
-assert.match(companion, /button\?\.setAttribute\('aria-pressed', 'true'\)/, 'O botão de voz deve marcar quando está ouvindo.');
+assert.match(companion, /button\?\.setAttribute\('aria-pressed', String\(listening\)\)/, 'O botão de voz deve refletir o estado recebido do módulo.');
+assert.match(voiceInput, /onListeningChange\(listening\)/, 'O módulo de voz deve propagar seu estado à interface.');
 assert.match(companion, /handleMusicCommand\(question\)/);
 assert.match(companion, /aiMemoryConsent/);
 assert.match(music, /export function addTrackToPlaylist/);

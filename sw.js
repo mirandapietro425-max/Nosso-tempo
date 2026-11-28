@@ -29,7 +29,7 @@
    BUG-R:  todos os domínios de streaming PT-BR em externalHosts.
    ═══════════════════════════════════════════════ */
 
-const CACHE_VERSION = 'v104'; // Mural visual e renderização gradual
+const CACHE_VERSION = 'v105'; // Captura de voz do Pestinha em módulo dedicado
 const CACHE_STATIC  = `pe-static-${CACHE_VERSION}`;
 const CACHE_DYNAMIC = `pe-dynamic-${CACHE_VERSION}`;
 const CACHE_IMAGES  = `pe-images-${CACHE_VERSION}`;
@@ -87,6 +87,7 @@ const STATIC_ASSETS = [
   '/js/companion/music-intents.js',
   '/js/companion/music-assistant.js',
   '/js/companion/voice-session.js',
+  '/js/companion/voice-input.js',
   '/js/companion/neural-brain.js',
   '/js/companion/memory-search.js',
   '/js/companion/generated-knowledge.js',

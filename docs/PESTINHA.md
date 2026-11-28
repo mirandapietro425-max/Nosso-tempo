@@ -2,6 +2,12 @@
 
 O Pestinha conversa localmente no navegador, usando a base de conhecimento, o cérebro LIF, o contexto curto, o caderno de memórias e o player que já existe no Nosso-tempo. A base combina conteúdo curado do projeto com 69 tópicos em português gerados com GPT no Sandbox e incorporados como JavaScript estático. O site publicado não depende de chave, crédito ou serviço de IA pago para responder.
 
+## Organização dos módulos
+
+As responsabilidades já têm módulos separados: `neural-brain.js` (rede LIF), `memory-search.js` (recuperação de lembranças), `knowledge-base.js` e `basic-answers.js` (respostas locais), `project-knowledge.js` (conhecimento do projeto), `music-assistant.js`/`music-intents.js` (comandos de música), `voice-session.js` (palavra de ativação e eco) e `voice-input.js` (captura manual, estados e erros da Web Speech API). `companion.js` continua sendo o módulo central grande, responsável pelo widget, conversa, persistência e integração entre essas funções; a separação ainda é parcial.
+
+Essa modularização organiza e testa responsabilidades, mas **não é carregamento sob demanda**: hoje `app.js` importa e inicializa o Pestinha durante a inicialização do site, e os módulos estáticos são baixados quando o navegador resolve esses imports. A extração de `voice-input.js` não reduz sozinha o volume transferido nem prova funcionamento de microfone em aparelho real. Carregamento dinâmico seria uma etapa separada, que exige preservar o botão de abertura e o estado da conversa.
+
 ## Chamada por palavra-chave
 
 1. Ao entrar no site, o Pestinha fica pronto para conversar por texto. No primeiro toque/clique explícito em qualquer parte da página, o navegador pode pedir permissão para o microfone e, se for concedida, a escuta é ativada automaticamente. Também é possível abrir o painel e escolher **Chamar “Pestinha”**.
