@@ -525,9 +525,9 @@ function responseFor(question) {
 
   // A base de conhecimento precisa receber primeiro as continuações curtas
   // ("exemplo", "resume", "por quê?") para manter o conceito anterior.
-  const projectAnswer = answerFromProjectKnowledge(question);
+  const projectAnswer = answerFromProjectKnowledge(contextualQuestion);
   if (projectAnswer) return projectAnswer;
-  const generalAnswer = answerFromKnowledge(question);
+  const generalAnswer = answerFromKnowledge(contextualQuestion);
   if (generalAnswer) return generalAnswer;
 
   const behavior = classifyBehavior(question);
@@ -1382,7 +1382,8 @@ async function submitQuestion(rawText, fromVoice = false) {
   let googleSearchQuery = '';
   let studyBoardId = '';
   if (studyIntent.isStudyRequest && !isPersonalMemoryQuestion(question)) {
-    const material = getStudyMaterial(question, reply);
+    const studyQuestion = buildContextualQuestion(chatMessages, question);
+    const material = getStudyMaterial(studyQuestion, reply);
     if (material) {
       const board = sanitizeStudyBoard({
         ...material,
