@@ -1055,7 +1055,7 @@ function renderStudyBoards() {
   if (!state.studyBoards.length) {
     const empty = document.createElement('p');
     empty.className = 'nt-study-empty';
-    empty.textContent = 'Ainda não há materiais aqui. Peça ao Pestinha: “me explica fotossíntese”, “faz um esquema de mitose” ou “compara mitose e meiose”.';
+    empty.textContent = 'Ainda não há materiais aqui. Peça ao Pestinha: “me explica fotossíntese”, “faz um esquema de mitose”, “compara mitose e meiose” ou “me passa uma questão de cinemática”.';
     list.appendChild(empty);
     return;
   }
