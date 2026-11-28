@@ -25,6 +25,10 @@ jobs:
         run: node --experimental-default-type=module tests/companion-neural-smoke.mjs
       - name: Busca de memórias
         run: node --experimental-default-type=module tests/memory-search-smoke.mjs
+      - name: Conhecimento e diálogo do Pestinha
+        run: node --experimental-default-type=module tests/pestinha-knowledge-smoke.mjs
+      - name: Conhecimento dos projetos do Pestinha
+        run: node --experimental-default-type=module tests/project-knowledge-smoke.mjs
       - name: Integração real do Pestinha com music.js
         run: node --experimental-default-type=module tests/pestinha-music-integration.mjs
       - name: Voz e interpretação musical
@@ -40,6 +44,7 @@ jobs:
       - name: Sintaxe do Pestinha e do player
         run: |
           node --experimental-default-type=module --check js/companion/companion.js
+          node --experimental-default-type=module --check js/companion/knowledge-base.js
           node --experimental-default-type=module --check js/companion/music-assistant.js
           node --experimental-default-type=module --check js/companion/music-intents.js
           node --experimental-default-type=module --check js/companion/project-knowledge.js
