@@ -47,6 +47,7 @@ export function classifySiteAction(rawText) {
     const prefixes = [
       /^(?:pesquisa|pesquisar|pesquise|procura|procurar|procure|busca|buscar|busque)\s+(?:no|na)\s+google(?:\s+(?:por|sobre|para))?(?:\s*[:,-]\s*|\s+)?(.*)$/i,
       /^(?:pesquisa|pesquisar|pesquise|procura|procurar|procure|busca|buscar|busque)\s+(.+?)\s+(?:no|na)\s+google$/i,
+      /^(?:pesquisa|pesquisar|pesquise|procura|procurar|procure|busca|buscar|busque)\s+(?:sobre|a respeito de|acerca de|por)\s+(.+)$/i,
     ];
     for (const pattern of prefixes) {
       const match = source.match(pattern);
