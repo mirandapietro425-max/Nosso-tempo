@@ -24,4 +24,8 @@ assert.equal(extractStudyTopic('Desenha um mapa mental de biologia'), 'biologia'
 const stats = getStudyIntentStats();
 assert(stats.examples >= 100);
 assert(stats.categories >= 7);
+const practice = classifyStudyIntent('Me passa uma questão de cinemática');
+assert.equal(practice.intent, 'practice');
+assert.equal(practice.isStudyRequest, true);
+
 console.log('OK — intents de estudo, extração do tema e abstenção para conversa comum.');
