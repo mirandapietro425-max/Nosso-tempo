@@ -959,10 +959,10 @@ function handleStudyBoardAction(button) {
     } else if (board.detail) {
       extra = 'Vou acrescentar uma explicação: ' + board.detail;
     } else {
-      const parts = board.summary.split(/[.!?]+\\s*/).map(part => part.trim()).filter(Boolean).slice(0, 3);
-      const numbered = parts.map((part, index) => (index + 1) + '. ' + part).join('\\n');
+      const parts = board.summary.split(/[.!?]+\s*).map(part => part.trim()).filter(Boolean).slice(0, 3);
+      const numbered = parts.map((part, index) => (index + 1) + '. ' + part).join('\n');
       extra = numbered
-        ? 'Vamos por partes:\\n' + numbered + '\\nQual desses pontos ficou mais difícil de entender?'
+        ? 'Vamos por partes:\n' + numbered + '\nQual desses pontos ficou mais difícil de entender?'
         : 'Posso tentar de outro jeito. Qual parte ficou confusa?';
     }
     createMessage('assistant', extra);
