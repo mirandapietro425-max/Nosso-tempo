@@ -1,39 +1,74 @@
-# Acesso privado, passkeys e Correio do Pestinha
+# Acesso privado e memória do Pestinha sem banco de dados
 
-## Estado desta implementação
+## Arquitetura implementada na branch
 
-Este repositório usa páginas e arquivos estáticos na Vercel. A autenticação do Supabase e as políticas RLS protegem os dados do banco, mas **não tornam arquivos estáticos privados por si só**. Não ative uma falsa sensação de segurança: a página principal, imagens e scripts continuam públicos até existir uma camada server-side/edge que valide a sessão antes de servir qualquer rota protegida.
+- `proxy.js` usa Vercel Routing Middleware para exigir uma sessão válida antes de entregar páginas HTML.
+- `api/auth/login.js` valida dois usuários configurados no servidor e cria sessão assinada.
+- O cookie é `HttpOnly`, `Secure` e `SameSite=Strict`; o segredo de assinatura nunca vai ao navegador.
+- `api/pestinha-memory.js` salva um arquivo JSON separado por usuário em um repositório GitHub privado.
+- A memória é criptografada no servidor com AES-256-GCM antes de ser enviada ao GitHub.
+- O cérebro e os arquivos estáticos do Pestinha continuam independentes do armazenamento remoto.
 
-A migração `supabase/migrations/202611280001_private_site.sql` prepara a base segura para:
-- perfis autorizados (novas contas começam bloqueadas);
-- registro/revogação de dispositivos associados às passkeys;
-- recados privados entre os dois perfis;
-- Row Level Security em todas as tabelas.
+## Configuração necessária na Vercel
 
-## Configuração do projeto gratuito
+Configure estas variáveis em **Project → Settings → Environment Variables** para Preview primeiro:
 
-1. Crie um projeto no Supabase e escolha a região mais próxima disponível.
-2. No SQL Editor, execute a migração desta pasta.
-3. Em Authentication → Providers, mantenha habilitado somente o método de entrada que vocês realmente vão usar. Crie/invite as duas contas pelo Dashboard; não habilite cadastro público.
-4. Em Authentication → Passkeys, habilite Passkey authentication. O suporte atual está marcado como experimental pelo Supabase.
-5. Configure o RP ID com o domínio definitivo (sem https, caminho ou porta) e os origins HTTPS exatos do site. Não altere o RP ID depois de cadastrar passkeys, pois isso invalida as chaves existentes.
-6. Em Table Editor → site_profiles, defina os nomes de exibição e marque `is_authorized = true` somente para as duas contas pretendidas.
-7. Configure a URL do projeto e a chave publicável no ambiente do front-end. Nunca use a chave `secret/service_role` no navegador, no Git ou em arquivos públicos.
+- `SESSION_SECRET`: segredo aleatório com pelo menos 32 caracteres.
+- `SITE_USERS_JSON`: array com exatamente os dois usuários autorizados, com `username`, `displayName`, `passwordHash` e `enabled`.
+- `GITHUB_DATA_REPO`: repositório privado separado, no formato `proprietario/repositorio`.
+- `GITHUB_DATA_TOKEN`: token Fine-grained restrito a esse repositório e com Contents: Read and write.
+- `GITHUB_DATA_BRANCH`: branch de dados, normalmente `main`.
+- `MEMORY_ENCRYPTION_KEY`: segredo aleatório independente para criptografia AES-256-GCM.
 
-## Passkeys e identificação do aparelho
+Não coloque segredos em arquivos do projeto, no navegador ou neste chat. Não use token pessoal com permissões amplas. O token deve ter acesso apenas ao repositório privado de dados.
 
-Uma passkey comprova posse de uma credencial criptográfica aprovada pelo autenticador; o site não deve confiar no texto do modelo ("Moto G84") ou em um user-agent como prova de identidade. O nome do aparelho é apenas um rótulo que o usuário confirma ao cadastrar a passkey. Algumas passkeys podem ser sincronizadas pelo gerenciador do sistema, então isso não garante que a chave exista fisicamente em um único aparelho.
+### Gerar hash de senha
 
-O Supabase documenta `auth.registerPasskey()`, `auth.signInWithPasskey()` e gerenciamento de passkeys. A API de passkeys está experimental e requer versão recente do SDK (v2.105.0+), além da ativação explícita no cliente.
+Com Node.js local:
 
-## O que ainda falta antes de tornar o site realmente privado
+```sh
+node scripts/hash-password.mjs
+```
 
-- Implementar sessão Supabase no cliente e fluxo de primeiro acesso (conta confirmada → cadastrar passkey → entrar com passkey).
-- Implementar uma camada de proteção server-side/edge para todas as rotas e arquivos privados. Não basta esconder `#page-wrap` com JavaScript.
-- Fazer o Pestinha carregar/salvar memórias por usuário, em vez de misturar os dados locais de um navegador.
-- Ligar a interface do Correio do Pestinha às tabelas protegidas e testar com duas contas reais.
-- Testar em HTTPS no Android e desktop, incluindo revogação de dispositivo, sessão expirada e acesso não autorizado.
+Passe uma senha com pelo menos 12 caracteres como argumento. Gere um hash diferente para cada usuário e coloque os hashes no valor de `SITE_USERS_JSON` na Vercel. Não coloque senhas em texto puro nessa variável.
 
-## Custos e segredos
+Exemplo estrutural (substitua os hashes):
 
-A migração SQL e o padrão WebAuthn não cobram por si só. O Supabase tem um plano gratuito com limites e condições que podem mudar. A Vercel também tem limites do plano usado. Não habilite billing sem autorização explícita. As chaves publicáveis podem ficar no front-end; chaves secret/service-role e tokens administrativos devem permanecer somente no servidor.
+```json
+[
+  {"username":"pietro","displayName":"Pietro","passwordHash":"scrypt$...","enabled":true},
+  {"username":"emilly","displayName":"Emily","passwordHash":"scrypt$...","enabled":true}
+]
+```
+
+### Repositório de memória
+
+Crie um segundo repositório privado no GitHub, separado do código do site e não conectado à Vercel. Crie a branch configurada em `GITHUB_DATA_BRANCH`. Crie um token Fine-grained com acesso Contents: Read and write somente nesse repositório.
+
+Cada pessoa terá seu próprio arquivo `data/pestinha-memory/{usuario}.json`. O conteúdo é criptografado antes da gravação. O histórico do GitHub preserva versões antigas, mas elas também contêm apenas o envelope criptografado.
+
+## Rotas criadas
+
+- `POST /api/auth/login`: autenticação.
+- `POST /api/auth/logout`: encerra a sessão.
+- `GET /api/auth/me`: consulta a sessão atual.
+- `GET /api/pestinha-memory`: carrega a memória do usuário autenticado.
+- `PUT /api/pestinha-memory`: atualiza a memória do usuário autenticado (máximo 64 KB).
+
+Conflitos de gravação retornam HTTP 409 em vez de sobrescrever silenciosamente uma versão concorrente.
+
+## Limitações e testes obrigatórios
+
+- Esta solução não usa Supabase nem banco SQL.
+- A autenticação ainda não está ativa no domínio de produção: faltam configurar as variáveis e testar o deployment Preview.
+- Recursos estáticos (JS, CSS, imagens e fontes) continuam públicos. O conteúdo HTML é bloqueado pela camada de roteamento. Não coloque segredos ou dados pessoais em arquivos estáticos.
+- O login protege o site, mas o front-end ainda precisa integrar o endpoint de memória ao ciclo de conversa do Pestinha; a API de armazenamento está pronta como base, não significa que a memória já esteja automaticamente ligada ao personagem.
+- O GitHub pode ficar indisponível ou limitar requisições; nesse caso, o Pestinha deve continuar usando seu conhecimento local e não pode perder a conversa atual.
+- O repositório de dados deve ficar separado para evitar que cada gravação dispare build do site.
+- Faça exportações periódicas do repositório e guarde a chave de criptografia fora do GitHub. Se a chave for perdida, as memórias criptografadas não poderão ser recuperadas.
+- Teste em Preview: visitante anônimo, login válido, senha incorreta, logout, sessão expirada, acesso direto a `/index.html`, leitura/gravação isolada por usuário e GitHub indisponível.
+- Só depois dos testes, configure as variáveis em Production. Não ativar proteção na produção antes de confirmar que as duas pessoas conseguem entrar.
+
+## Segurança
+
+As sessões são assinadas no servidor e o cookie não é acessível ao JavaScript. O middleware valida a assinatura antes de servir HTML. O endpoint de memória valida novamente a sessão, separa os arquivos por usuário e cifra os dados. Use HTTPS e mantenha o painel da Vercel e o repositório de dados com acesso restrito.
