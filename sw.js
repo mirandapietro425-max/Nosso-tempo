@@ -184,8 +184,8 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // CSS / JSON: stale-while-revalidate (rápido + atualiza em background)
-  if (['css', 'json'].includes(ext)) {
+  // CSS e manifesto público podem usar cache; JSON de dados não.
+  if (ext === 'css' || path === '/manifest.json') {
     event.respondWith(staleWhileRevalidate(request));
     return;
   }
@@ -200,8 +200,8 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Outros recursos continuam com suas estratégias normais.
-  event.respondWith(networkFirst(request));
+  // Qualquer outro arquivo pode conter dados privados: rede obrigatória, sem cache.
+  event.respondWith(fetchWithTimeout(request, 8000).catch(() => new Response('', { status: 503, statusText: 'Conexão necessária' })));
 });
 
 // ── cache-first ──
