@@ -293,6 +293,8 @@
 .nt-study-arrow { align-self: center; color: #9aabc9; font-size: .88rem; line-height: 1; }
 .nt-study-diagram.is-cycle .nt-study-node { border-left: 3px solid #9ab5d8; }
 .nt-study-compare-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .42rem; }
+.nt-study-outline { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .42rem; }
+.nt-study-outline .nt-study-node:first-child { grid-column: 1 / -1; border-color: #d8c6e7; background: #fff; }
 .nt-study-compare-grid .nt-study-node { align-content: start; }
 .nt-study-source { color: #aa8998; font-size: .55rem; }
 .nt-study-actions { display: flex; flex-wrap: wrap; gap: .35rem; }
