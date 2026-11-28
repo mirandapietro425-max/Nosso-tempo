@@ -1401,7 +1401,9 @@ async function submitQuestion(rawText, fromVoice = false) {
       }
     } else if (reply.startsWith('Entendi:')) {
       const topic = extractStudyTopic(question);
-      if (topic.length >= 3) {
+      const normalizedTopic = normalizeText(topic);
+      const genericTopics = new Set(['isso', 'algo', 'alguma coisa', 'uma coisa', 'coisa', 'assunto', 'tema', 'conteudo', 'materia', 'tudo', 'essa parte']);
+      if (topic.length >= 4 && !genericTopics.has(normalizedTopic)) {
         reply = 'Ainda não encontrei uma explicação local confiável sobre "' + topic + '". Preparei uma pesquisa complementar no Google para você conferir outras fontes.';
         googleSearchQuery = topic;
       }
