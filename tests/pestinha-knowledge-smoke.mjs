@@ -36,4 +36,14 @@ assert.match(answerBasicQuestion('quanto é 12,5 + 2,5?') || '', /15/);
 assert.match(answerBasicQuestion('converta 2 km para metros') || '', /2000/);
 assert.match(answerBasicQuestion('quantos minutos tem uma hora?') || '', /60/);
 
+// A busca temática continua tolerante a erros e mantém contexto de continuação.
+const typoAnswer = answerFromKnowledge('o que é fotossintesse?');
+assert.match(typoAnswer || '', /Fotossíntese/i);
+const gravityAnswer = answerFromKnowledge('o que é gravidade?');
+assert.match(gravityAnswer || '', /Gravidade/i);
+const whyAnswer = answerFromKnowledge('por que isso acontece?');
+assert.match(whyAnswer || '', /gravidade|massa|curvatura/i);
+const exampleAnswer = answerFromKnowledge('me dá um exemplo');
+assert.match(exampleAnswer || '', /bola|Lua/i);
+
 console.log(`OK — ${cases.length} perguntas naturais e continuações respondidas pela base local.`);

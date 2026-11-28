@@ -14,7 +14,11 @@ import { answerFromProjectKnowledge } from './project-knowledge.js';
 import { handleMusicCommand } from './music-assistant.js';
 import { classifyWakeUtterance, isLikelySpeechEcho as isSpeechEcho, VOICE_CONVERSATION_IDLE_MS } from './voice-session.js';
 
-const STORAGE_REF = doc(getFirestore(), 'companion', 'pestinha-v1');
+const LEGACY_STORAGE_REF = doc(getFirestore(), 'companion', 'pestinha-v1');
+let STORAGE_REF = LEGACY_STORAGE_REF;
+let remoteUserId = null;
+let remoteSaveTimer = null;
+let remoteSaveQueue = Promise.resolve();
 const MAX_MEMORIES = 240;
 const MAX_SAVED_MESSAGES = 70;
 const SAVE_DELAY = 450;
@@ -80,6 +84,7 @@ let wakeStartInFlight = false;
 let wakeRestartTimer = null;
 let wakeConversationActive = false;
 let wakeConversationTimer = null;
+let voiceAlwaysOn = false;
 let isSpeaking = false;
 let lastSpokenText = '';
 let lastSpokenAt = 0;
@@ -150,26 +155,40 @@ function applyElapsedNeeds() {
   state.lastNeedsAt = now;
 }
 
-async function loadState() {
+async function connectRemoteMemory() {
   try {
-    const snapshot = await getDoc(STORAGE_REF);
-    if (snapshot.exists()) {
-      const loaded = snapshot.data() || {};
+    const identityResponse = await fetch('/api/auth/me', { credentials: 'same-origin', cache: 'no-store' });
+    if (!identityResponse.ok) return null;
+    const identity = await identityResponse.json();
+    const id = identity.user?.id;
+    if (!['pietro', 'emilly'].includes(id)) return null;
+    remoteUserId = id;
+    STORAGE_REF = doc(getFirestore(), 'companion', 'pestinha-v1-' + id);
+    const response = await fetch('/api/pestinha-memory', { credentials: 'same-origin', cache: 'no-store' });
+    if (!response.ok) throw new Error('Não foi possível carregar a memória remota: HTTP ' + response.status);
+    const result = await response.json();
+    return result.updated && result.memory && typeof result.memory === 'object' ? result.memory : null;
+  } catch (error) {
+    console.warn('[Pestinha] Memória remota indisponível; usando armazenamento local:', error);
+    return null;
+  }
+}
+
+async function loadState() {
+  const remoteState = await connectRemoteMemory();
+  try {
+    let snapshot = await getDoc(STORAGE_REF);
+    if (!snapshot.exists() && !remoteState && remoteUserId === 'pietro') snapshot = await getDoc(LEGACY_STORAGE_REF);
+    const loadedState = remoteState || (snapshot.exists() ? snapshot.data() : null);
+    if (loadedState) {
+      const loaded = loadedState || {};
       const compatibleBrain = Number(loaded.version) === 2;
-      const seed = compatibleBrain
-        ? ((Number(loaded.brainSeed) >>> 0) || createBrainSeed())
-        : createBrainSeed();
+      const seed = compatibleBrain ? ((Number(loaded.brainSeed) >>> 0) || createBrainSeed()) : createBrainSeed();
       state = {
-        ...DEFAULT_STATE,
-        ...loaded,
-        version: 2,
-        activeSpeaker: ['Pietro', 'Emilly', 'Pietro e Emilly'].includes(loaded.activeSpeaker) ? loaded.activeSpeaker : 'Pietro',
-        // Falar é o comportamento padrão solicitado para o Pestinha; uma
-        // preferência explicitamente salva como false continua respeitada.
+        ...DEFAULT_STATE, ...loaded, version: 2,
+        activeSpeaker: ['Pietro', 'Emilly', 'Pietro e Emilly'].includes(loaded.activeSpeaker) ? loaded.activeSpeaker : (remoteUserId === 'emilly' ? 'Emilly' : 'Pietro'),
         speakResponses: loaded.speakResponses === undefined ? true : Boolean(loaded.speakResponses),
-        // Cada carregamento exige uma nova ativação antes de enviar mensagens ao serviço externo.
-        aiEnabled: false,
-        aiMemoryConsent: true,
+        aiEnabled: false, aiMemoryConsent: true,
         rememberConversation: Boolean(loaded.rememberConversation),
         energy: clampNumber(loaded.energy ?? DEFAULT_STATE.energy, 24, 100),
         joy: clampNumber(loaded.joy ?? DEFAULT_STATE.joy, 30, 100),
@@ -192,6 +211,7 @@ async function loadState() {
       brain = new SpikingBrain(compatibleBrain ? loaded.brainWeights : null, state.brainTrainingEvents, seed);
     } else {
       state.brainSeed = createBrainSeed();
+      if (remoteUserId === 'emilly') state.activeSpeaker = 'Emilly';
       brain = new SpikingBrain(null, 0, state.brainSeed);
     }
   } catch (error) {
@@ -205,6 +225,7 @@ async function loadState() {
     ? state.messages.slice(-40)
     : [defaultWelcome()];
   sessionReady = true;
+  if (remoteUserId && !remoteState) scheduleRemoteSave();
 }
 
 function serializableState() {
@@ -219,13 +240,37 @@ function serializableState() {
   };
 }
 
+async function pushRemoteMemory(keepalive = false) {
+  if (!remoteUserId || !sessionReady) return;
+  const payload = serializableState();
+  remoteSaveQueue = remoteSaveQueue.catch(() => {}).then(async () => {
+    const response = await fetch('/api/pestinha-memory', {
+      method: 'PUT', credentials: 'same-origin', keepalive,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!response.ok) {
+      const result = await response.json().catch(() => ({}));
+      throw new Error(result.error || ('HTTP ' + response.status));
+    }
+  }).catch(error => console.warn('[Pestinha] Não foi possível sincronizar a memória com o GitHub:', error));
+  return remoteSaveQueue;
+}
+
+function scheduleRemoteSave() {
+  if (!remoteUserId || !sessionReady) return;
+  clearTimeout(remoteSaveTimer);
+  remoteSaveTimer = setTimeout(() => { void pushRemoteMemory(); }, 15000);
+}
+
 function saveStateNow() {
   if (!sessionReady) return Promise.resolve();
   const payload = serializableState();
   saveQueue = saveQueue
     .catch(() => {})
     .then(() => setDoc(STORAGE_REF, payload))
-    .catch(error => console.warn('[Pestinha] Falha ao salvar no banco local:', error));
+    .catch(error => console.warn('[Pestinha] Falha ao salvar no armazenamento local:', error));
+  scheduleRemoteSave();
   return saveQueue;
 }
 
@@ -403,6 +448,10 @@ function localConversationalReply(question) {
   const q = normalizeText(question);
   const previous = previousTurn();
   const previousText = normalizeText(previous?.text || '');
+  if (/^(oi|ola|e ai|bom dia|boa tarde|boa noite)(?:\s+(cara|gente|pessoal|pestinha))?(?:\s+.*)?$/.test(q)) {
+    const who = state.activeSpeaker === 'Pietro e Emilly' ? 'vocês dois' : state.activeSpeaker;
+    return `E aí, ${who}! Tudo bem por aqui. Estou pronto para conversar contigo — pode falar sem chamar meu nome de novo. 🐾`;
+  }
   if (/^(obrigad|valeu|brigad|show|perfeito|entendi|beleza|blz|ta bom)/.test(q)) {
     return 'De nada! Estou aqui contigo. Se quiser, pode mudar de assunto sem cerimônia. 🐾';
   }
@@ -432,8 +481,6 @@ function localConversationalReply(question) {
 
 function responseFor(question) {
   const q = normalizeText(question);
-  const conversational = localConversationalReply(question);
-  if (conversational) return conversational;
   if (/^(oi|ola|e ai|bom dia|boa tarde|boa noite|oi pestinha)/.test(q)) {
     const who = state.activeSpeaker === 'Pietro e Emilly' ? 'vocês dois' : state.activeSpeaker;
     return `Oiii, ${who}! 🐾 Que bom ter vocês por aqui. Quer conversar sobre alguma lembrança ou me contar uma história nova?`;
@@ -463,13 +510,20 @@ function responseFor(question) {
     const titles = top.map(memory => `“${memory.title || memory.sourceLabel || 'uma lembrança'}”`).join(', ');
     return `Tenho ${state.memories.length} lembranças guardadas. Entre as histórias do meu caderno estão ${titles}. Perguntem por uma delas que eu procuro os detalhes. 📚`;
   }
+  // As lembranças pessoais têm prioridade sobre definições genéricas.
+  if (isPersonalMemoryQuestion(question)) return answerFromMemories(question);
+
+  // A base de conhecimento precisa receber primeiro as continuações curtas
+  // ("exemplo", "resume", "por quê?") para manter o conceito anterior.
   const projectAnswer = answerFromProjectKnowledge(question);
   if (projectAnswer) return projectAnswer;
   const basicAnswer = answerBasicQuestion(question);
   if (basicAnswer) return basicAnswer;
   const generalAnswer = answerFromKnowledge(question);
   if (generalAnswer) return generalAnswer;
-  if (isPersonalMemoryQuestion(question)) return answerFromMemories(question);
+
+  const conversational = localConversationalReply(question);
+  if (conversational) return conversational;
   return localUnknownReply(question);
 }
 
@@ -812,7 +866,7 @@ function updateWakeButton() {
     button.classList.toggle('is-listening', wakeListeningEnabled);
     button.classList.toggle('is-conversation-active', wakeConversationActive);
     button.setAttribute('aria-pressed', String(wakeListeningEnabled));
-    button.textContent = wakeListeningEnabled ? '🔴 Desligar chamada por voz' : '🎧 Chamar “Pestinha”';
+    button.textContent = wakeListeningEnabled ? '🔴 Desligar conversa por voz' : '🎧 Ligar conversa por voz';
   }
   if (status) {
     if (!wakeListeningEnabled) status.textContent = 'Chamada por voz desligada. Ative aqui uma vez; nas próximas visitas, a escuta volta sozinha quando a permissão já estiver liberada.';
@@ -823,6 +877,12 @@ function updateWakeButton() {
 
 function keepWakeConversationAlive() {
   wakeConversationActive = true;
+  if (voiceAlwaysOn) {
+    if (wakeConversationTimer) window.clearTimeout(wakeConversationTimer);
+    wakeConversationTimer = null;
+    updateWakeButton();
+    return;
+  }
   if (wakeConversationTimer) window.clearTimeout(wakeConversationTimer);
   wakeConversationTimer = window.setTimeout(() => {
     wakeConversationActive = false;
@@ -859,6 +919,7 @@ function hasVoiceAutostartPreference() {
 function stopWakeListening({ announce = false, forgetAutostart = false } = {}) {
   wakeListeningEnabled = false;
   if (forgetAutostart) setVoiceAutostartPreference(false);
+  voiceAlwaysOn = false;
   cancelActiveReply();
   if (isSpeaking) {
     speechSequence++;
@@ -953,10 +1014,10 @@ function toggleWakeListening() {
     createMessage('assistant', 'Chamada por voz desligada. Não vou captar áudio até tu ativares de novo. 🐾');
     return;
   }
-  enableWakeListening();
+  enableWakeListening({ conversation: true });
 }
 
-async function enableWakeListening() {
+async function enableWakeListening({ conversation = false } = {}) {
   if (wakeListeningEnabled || wakeStartInFlight) return;
   const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!Recognition) {
@@ -984,9 +1045,11 @@ async function enableWakeListening() {
   // restaurar a chamada sem pedir outro clique ou novo consentimento.
   setVoiceAutostartPreference(true);
   wakeStartInFlight = false;
-  endWakeConversation();
+  voiceAlwaysOn = Boolean(conversation);
+  if (conversation) keepWakeConversationAlive();
+  else endWakeConversation();
   updateWakeButton();
-  setMood('escutando', 'Estou aguardando a chamada. Depois podemos conversar normalmente, sem repetir meu nome. 🎙️');
+  setMood('escutando', conversation ? 'Estou ouvindo. Pode falar comigo normalmente. 🎙️' : 'Estou aguardando a chamada. Depois podemos conversar normalmente, sem repetir meu nome. 🎙️');
   startWakeRecognition();
 }
 
@@ -1000,16 +1063,15 @@ async function autoStartWakeListening() {
     if (permission.state === 'granted') void enableWakeListening();
     else if (permission.state === 'denied') setVoiceAutostartPreference(false);
   } catch (_) {
-    // Se o navegador não expõe o estado, o site continua funcionando sem voz.
+    // Alguns navegadores bloqueiam o pedido automático; a primeira interação
+    // da página tenta novamente, sem exigir que a pessoa encontre o microfone.
   }
 }
 function armVoiceOnFirstGesture() {
   if (firstGestureVoiceAttempted || wakeListeningEnabled || document.hidden) return;
   firstGestureVoiceAttempted = true;
-  // getUserMedia só pode pedir permissão durante uma ação explícita do usuário.
-  // O primeiro toque de entrada já prepara a conversa sem exigir que a pessoa
-  // encontre um controle escondido dentro do painel.
-  enableWakeListening();
+  // Fallback para navegadores que só aceitam getUserMedia após interação.
+  enableWakeListening({ conversation: true });
 }
 
 function showReplyBubble(text, thinking = false) {
@@ -1420,7 +1482,7 @@ function createWidget() {
           <button type="button" data-action="clear-chat">Apagar conversa</button>
           <button type="button" class="nt-companion-wake-toggle" data-action="toggle-wake-listening" aria-pressed="false">🎧 Chamar “Pestinha”</button>
         </div>
-        <small class="nt-companion-wake-status" id="nt-companion-wake-status">Chamada por voz desligada. Ative aqui e depois diga “Pestinha” para chamar.</small>
+        <small class="nt-companion-wake-status" id="nt-companion-wake-status">Vou tentar ligar a conversa por voz ao entrar. Na primeira visita, permita o microfone no aviso do navegador.</small>
         <div class="nt-companion-local-note">
           <strong>🧠 Cérebro local ativo</strong>
           <small>Converso sem API paga, guardo o contexto neste aparelho e consulto as memórias relacionadas automaticamente.</small>
@@ -1437,7 +1499,7 @@ function createWidget() {
           <button type="button" data-action="quick-question" data-question="O que temos guardado sobre música e piano?">Música e piano</button>
           <button type="button" data-action="quick-question" data-question="O que está registrado sobre taekwondo e campeonatos?">Taekwondo</button>
         </div>
-        <p class="nt-companion-privacy-note">Mensagens, contexto e lembranças ficam neste aparelho. O Pestinha não envia a conversa para uma IA externa. A voz só funciona quando tu ativares o microfone.</p>
+        <p class="nt-companion-privacy-note">Mensagens, contexto e lembranças ficam neste aparelho. O Pestinha tenta iniciar a escuta ao entrar; o navegador sempre controla a permissão e “Agora não” desliga o microfone.</p>
       </div>
       <div class="nt-companion-view" data-companion-view="memorias" hidden>
         <div class="nt-memory-intro">
@@ -1760,8 +1822,9 @@ export async function initCompanion() {
   updateWakeButton();
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { stopWakeListening(); stopListening(); }
+    else void autoStartWakeListening();
   });
-  window.addEventListener('pagehide', () => { stopWakeListening(); stopListening(); }, { once: true });
+  window.addEventListener('pagehide', () => { stopWakeListening(); stopListening(); clearTimeout(remoteSaveTimer); void pushRemoteMemory(true); }, { once: true });
   document.getElementById('nt-companion-memory-search')?.addEventListener('input', event => {
     memorySearchQuery = event.target.value.slice(0, 100);
     renderMemories();

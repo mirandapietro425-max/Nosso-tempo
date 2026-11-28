@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════
-   PIETRO & EMILLY — sw.js v92
+   PIETRO & EMILLY — sw.js v100
    Service Worker · Cache · Offline Support
 
    BUGS CORRIGIDOS nesta versão (v57):
@@ -29,7 +29,7 @@
    BUG-R:  todos os domínios de streaming PT-BR em externalHosts.
    ═══════════════════════════════════════════════ */
 
-const CACHE_VERSION = 'v94'; // Libera notas e estados do piano ao perder foco
+const CACHE_VERSION = 'v101'; // Proteção privada, sincronização remota e Pestinha básico
 const CACHE_STATIC  = `pe-static-${CACHE_VERSION}`;
 const CACHE_DYNAMIC = `pe-dynamic-${CACHE_VERSION}`;
 const CACHE_IMAGES  = `pe-images-${CACHE_VERSION}`;
@@ -39,9 +39,6 @@ const MAX_IMAGE_CACHE = 120;
 const STATIC_ASSETS = [
   '/css/retrospectiva.css',
   '/js/retrospectiva.js',
-  '/',
-  '/index.html',
-  '/piano-3d.html',
   '/css/piano-3d-touch.css',
   '/manifest.json',
   '/css/main.css',
@@ -96,86 +93,8 @@ const STATIC_ASSETS = [
   '/css/memory-album.css',
   '/js/progress.js',
   '/js/watchparty.js',
-  '/assets/favicon.png',
-  '/assets/icon-192.png',
-  '/assets/icon-512.png',
-  '/assets/piano-kittens.png',
-  '/assets/hero-romantico.webp',
-  '/assets/hero-nosso-tempo.webp',
-  '/assets/storybook-memories.webp',
-  '/assets/time-capsule-vignette.webp',
-  '/assets/memory-album-vignette.webp',
-  '/assets/cinema-noite.webp',
-  '/assets/fantasia-luar-1.webp',
-  '/assets/fantasia-luar-2.webp',
-  '/assets/memorias/casal-paz.webp',
-  '/assets/memorias/casal-sorriso.webp',
-  '/assets/memorias/selfie-casal.webp',
-  '/assets/memorias/emilly-infancia.webp',
-  '/assets/memorias/presente-de-aniversario.webp',
-  '/emojis/Ariel/Ariel_Happy.png',
-  '/emojis/Ariel/Ariel_Sad.png',
-  '/emojis/Ariel/Ariel_Scared.png',
-  '/emojis/Bela/Bela_Angry.png',
-  '/emojis/Bela/Bela_Happy.png',
-  '/emojis/Bela/Bela_Sad.png',
-  '/emojis/Cinderela/Cinderela_Happy.png',
-  '/emojis/Cinderela/Cinderela_Sad.png',
-  '/emojis/Cinderela/Cinderela_Scared.png',
-  '/emojis/Crepusculo/Alice_Happy.png',
-  '/emojis/Crepusculo/Bella_Angry.png',
-  '/emojis/Crepusculo/Bella_Happy.png',
-  '/emojis/Crepusculo/Bella_Sad.png',
-  '/emojis/Crepusculo/Edward_Angry.png',
-  '/emojis/Crepusculo/Edward_Happy.png',
-  '/emojis/Crepusculo/Edward_Sad.png',
-  '/emojis/Crepusculo/Emmett_Happy.png',
-  '/emojis/Crepusculo/Jacob_Angry.png',
-  '/emojis/Crepusculo/Jacob_Happy.png',
-  '/emojis/Crepusculo/Jacob_Sad.png',
-  '/emojis/Crepusculo/Rosalie_Angry.png',
-  '/emojis/Marvel/Spider-Man_Angry.png',
-  '/emojis/Marvel/Spider-Man_Happy.png',
-  '/emojis/Marvel/Spider-Man_Sad.png',
-  '/emojis/Merida/Merida_Angry.png',
-  '/emojis/Merida/Merida_Happy.png',
-  '/emojis/Merida/Merida_Scared.png',
-  '/emojis/Princes/Hercules_Angry.png',
-  '/emojis/Princes/Hercules_Happy.png',
-  '/emojis/Princes/Hercules_Sad.png',
-  '/emojis/Princes/Jim_Angry.png',
-  '/emojis/Princes/Jim_Happy.png',
-  '/emojis/Princes/Jim_Sad.png',
-  '/emojis/Princes/Milo_Angry.png',
-  '/emojis/Princes/Milo_Happy.png',
-  '/emojis/Princes/Quasimodo_Angry.png',
-  '/emojis/Princes/Quasimodo_Happy.png',
-  '/emojis/Princes/Quasimodo_Sad.png',
-  '/emojis/Princes/Tarzan_Angry.png',
-  '/emojis/Princes/Tarzan_Happy.png',
-  '/emojis/Princes/Tarzan_Sad.png',
-  '/emojis/Princesas/Anna_Angry.png',
-  '/emojis/Princesas/Anna_Happy.png',
-  '/emojis/Princesas/Anna_Sad.png',
-  '/emojis/Princesas/Elsa_Angry.png',
-  '/emojis/Princesas/Elsa_Happy.png',
-  '/emojis/Princesas/Elsa_Sad.png',
-  '/emojis/Princesas/Merida_Happy.png',
-  '/emojis/Princesas/Merida_Sad.png',
-  '/emojis/Princesas/Moana_Angry.png',
-  '/emojis/Princesas/Moana_Happy.png',
-  '/emojis/Princesas/Moana_Sad.png',
-  '/emojis/Princesas/Rapunzel_Angry.png',
-  '/emojis/Princesas/Rapunzel_Happy.png',
-  '/emojis/Princesas/Rapunzel_Sad.png',
-  '/emojis/Princesas/Raya_Angry.png',
-  '/emojis/Princesas/Raya_Happy.png',
-  '/emojis/Princesas/Raya_Sad.png',
-  '/emojis/Princesas/Tiana_Happy.png',
-  '/emojis/Princesas/Tiana_Happy_2.png',
-  '/emojis/Princesas/Tiana_Sad.png',
-  '/emojis/Rapunzel/Rapunzel_Scared.png',
   '/js/companion/knowledge-base.js',
+  '/js/companion/basic-answers.js',
 ];
 
 // ── INSTALL ──
@@ -251,9 +170,10 @@ self.addEventListener('fetch', (event) => {
   const path = url.pathname;
   const ext  = path.split('.').pop().toLowerCase();
 
-  // Imagens: cache-first (instantâneo, funciona offline)
-  if (['png','jpg','jpeg','gif','webp','svg','ico'].includes(ext)) {
-    event.respondWith(cacheFirst(request));
+  // Imagens e mídias do site são privadas: nunca usar cache offline.
+  // A requisição de rede passa pelo middleware de autenticação da Vercel.
+  if (['png','jpg','jpeg','gif','webp','svg','ico','mp4','webm','mp3','m4a','wav','pdf'].includes(ext)) {
+    event.respondWith(fetchWithTimeout(request, 8000).catch(() => new Response('', { status: 503, statusText: 'Conexão necessária' })));
     return;
   }
 
@@ -265,14 +185,24 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // CSS / JSON: stale-while-revalidate (rápido + atualiza em background)
-  if (['css', 'json'].includes(ext)) {
+  // CSS e manifesto público podem usar cache; JSON de dados não.
+  if (ext === 'css' || path === '/manifest.json') {
     event.respondWith(staleWhileRevalidate(request));
     return;
   }
 
-  // HTML e navegação: network-first (garante conteúdo fresco)
-  event.respondWith(networkFirst(request));
+  // Páginas HTML privadas nunca entram no cache offline do service worker.
+  // A autenticação precisa ser validada pela Vercel em cada navegação.
+  if (request.mode === 'navigate' || ext === 'html' || path === '/') {
+    event.respondWith(fetchWithTimeout(request, 8000).catch(() => new Response(
+      '<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Conexão necessária</title><body><p>Conecte-se à internet para validar seu acesso ao Nosso-tempo.</p></body></html>',
+      { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } }
+    )));
+    return;
+  }
+
+  // Qualquer outro arquivo pode conter dados privados: rede obrigatória, sem cache.
+  event.respondWith(fetchWithTimeout(request, 8000).catch(() => new Response('', { status: 503, statusText: 'Conexão necessária' })));
 });
 
 // ── cache-first ──
