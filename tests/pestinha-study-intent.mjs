@@ -22,6 +22,6 @@ assert.equal(extractStudyTopic('Me explica a fotossíntese'), 'fotossintese');
 assert.equal(extractStudyTopic('Faz um resumo da Segunda Guerra Mundial'), 'segunda guerra mundial');
 assert.equal(extractStudyTopic('Desenha um mapa mental de biologia'), 'biologia');
 const stats = getStudyIntentStats();
-assert(stats.examples >= 70);
+assert(stats.examples >= 100);
 assert(stats.categories >= 7);
 console.log('OK — intents de estudo, extração do tema e abstenção para conversa comum.');
