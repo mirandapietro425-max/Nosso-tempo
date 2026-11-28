@@ -1,4 +1,4 @@
-# Acesso privado e memória do Pestinha sem banco de dados
+# Acesso privado e memória do Soso sem banco de dados
 
 ## Arquitetura implementada na branch
 
@@ -7,7 +7,7 @@
 - O cookie é `HttpOnly`, `Secure` e `SameSite=Strict`; o segredo de assinatura nunca vai ao navegador.
 - `api/pestinha-memory.js` salva um arquivo JSON separado por usuário em um repositório GitHub privado.
 - A memória é criptografada no servidor com AES-256-GCM antes de ser enviada ao GitHub.
-- O cérebro e os arquivos estáticos do Pestinha continuam independentes do armazenamento remoto.
+- O cérebro e os arquivos estáticos do Soso continuam independentes do armazenamento remoto.
 
 ## Dependência do servidor
 
@@ -68,8 +68,8 @@ Conflitos de gravação retornam HTTP 409 em vez de sobrescrever silenciosamente
 - Esta solução não usa Supabase nem banco SQL.
 - A autenticação ainda não está ativa no domínio de produção: faltam configurar as variáveis e testar o deployment Preview. Não habilite `PRIVATE_ACCESS_ENABLED=true` em Production antes de Pietro e Emily validarem o acesso individual.
 - JS, CSS, fontes e o manifesto PWA continuam públicos porque não contêm dados pessoais. Com a proteção habilitada, páginas HTML, imagens, vídeos, áudios e demais arquivos privados passam pelo middleware e recebem `Cache-Control: private, no-store`. `/api/auth/me` continua acessível ao handler para responder JSON 401/200; APIs privadas sem sessão respondem JSON 401. O service worker não armazena páginas nem mídias privadas em cache/offline.
-- O módulo `js/companion/companion.js` consulta a identidade autenticada e carrega a memória individual antes de sincronizar. Snapshots JSON são criptografados no servidor com AES-256-GCM e enviados ao repositório GitHub privado. O IndexedDB continua como cópia/fallback local; se a leitura remota falhar, o Pestinha segue localmente e não envia esse estado para sobrescrever o remoto até nova leitura remota bem-sucedida.
-- O GitHub pode ficar indisponível ou limitar requisições; nesse caso, o Pestinha deve continuar usando seu conhecimento local e não pode perder a conversa atual.
+- O módulo `js/companion/companion.js` consulta a identidade autenticada e carrega a memória individual antes de sincronizar. Snapshots JSON são criptografados no servidor com AES-256-GCM e enviados ao repositório GitHub privado. O IndexedDB continua como cópia/fallback local; se a leitura remota falhar, o Soso segue localmente e não envia esse estado para sobrescrever o remoto até nova leitura remota bem-sucedida.
+- O GitHub pode ficar indisponível ou limitar requisições; nesse caso, o Soso deve continuar usando seu conhecimento local e não pode perder a conversa atual.
 - O repositório de dados deve ficar separado para evitar que cada gravação dispare build do site.
 - Faça exportações periódicas do repositório e guarde a chave de criptografia fora do GitHub. Se a chave for perdida, as memórias criptografadas não poderão ser recuperadas.
 - Teste em Preview: visitante anônimo, login válido, senha incorreta, logout, sessão expirada, acesso direto a `/index.html`, leitura/gravação isolada por usuário e GitHub indisponível.
@@ -79,7 +79,7 @@ Conflitos de gravação retornam HTTP 409 em vez de sobrescrever silenciosamente
 
 As sessões são assinadas no servidor e o cookie não é acessível ao JavaScript. O middleware valida a assinatura antes de servir HTML. O endpoint de memória valida novamente a sessão, separa os arquivos por usuário e cifra os dados. Use HTTPS e mantenha o painel da Vercel e o repositório de dados com acesso restrito.
 
-## Cinema em Dupla e convites do Pestinha
+## Cinema em Dupla e convites do Soso
 
 O Cinema em Dupla usa o mesmo repositório privado de dados, no arquivo `data/watchparty/state.json`. O endpoint `/api/watchparty` valida a sessão assinada e só aceita as contas `pietro` e `emilly`. O cliente consulta o estado a cada 2,5 segundos; convites, mensagens e reações ficam no servidor, não no IndexedDB local.
 
@@ -90,7 +90,7 @@ Para notificações mesmo com o site em segundo plano, configure Web Push:
 3. Cada pessoa deve entrar no site no aparelho que usa e tocar no sino 🔔 do painel Cinema em Dupla para autorizar notificações nesse aparelho.
 4. Em iPhone/iPad, notificações web push dependem de versão compatível do iOS e, em geral, do site estar instalado na Tela de Início. A permissão pode ser recusada pelo usuário.
 
-O envio de convites do Pestinha aceita links válidos de vídeos do YouTube. O vídeo é incorporado pelo player oficial do YouTube; a reprodução, pausa e posição são sincronizadas por eventos do player e atualizações periódicas. Alguns vídeos desativam incorporação ou têm restrições regionais/etárias; nesses casos, use o link para abrir no YouTube. Filmes de serviços externos só podem ser sincronizados se o provedor permitir incorporação e controle pelo navegador.
+O envio de convites do Soso aceita links válidos de vídeos do YouTube. O vídeo é incorporado pelo player oficial do YouTube; a reprodução, pausa e posição são sincronizadas por eventos do player e atualizações periódicas. Alguns vídeos desativam incorporação ou têm restrições regionais/etárias; nesses casos, use o link para abrir no YouTube. Filmes de serviços externos só podem ser sincronizados se o provedor permitir incorporação e controle pelo navegador.
 
 A notificação push avisa que existe um convite; ao abrir o site, a pessoa ainda precisa aceitar o convite. Não inicia áudio ou câmera automaticamente. O painel antigo de câmera/microfone não constitui uma chamada WebRTC funcional; chamada de voz/vídeo e compartilhamento de tela são uma etapa separada e não devem ser anunciados como prontos.
 

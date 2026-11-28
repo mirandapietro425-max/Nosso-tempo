@@ -1,0 +1,44 @@
+name: Soso module tests
+
+on:
+  pull_request:
+    branches:
+      - melhoria/pestinha-inteligencia
+    paths:
+      - 'js/companion/**'
+      - 'tests/pestinha-*.mjs'
+      - '.github/workflows/pestinha-tests.yml'
+  push:
+    branches:
+      - feature/pestinha-feedback-learning
+
+permissions:
+  contents: read
+
+jobs:
+  pestinha-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Run Soso module tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          test_files=(tests/pestinha-*.mjs)
+          if (("${#test_files[@]}" == 0)); then
+            echo "No Soso test files found."
+            exit 1
+          fi
+          for test_file in "${test_files[@]}"; do
+            echo "::group::${test_file}"
+            node "${test_file}"
+            echo "::endgroup::"
+          done
