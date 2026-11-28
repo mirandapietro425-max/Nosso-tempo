@@ -8,10 +8,10 @@ export const MAX_LEARNED_CORRECTIONS = 100;
 export function normalizeCorrectionQuestion(value) {
   return String(value ?? '')
     .normalize('NFD')
-    .replace(/[\\u0300-\\u036f]/g, '')
+    .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
-    .replace(/[^a-z0-9\\s]/g, ' ')
-    .replace(/\\s+/g, ' ')
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
     .trim();
 }
 
@@ -40,7 +40,7 @@ export function rememberCorrection(corrections, { question, answer, speaker, cre
     !(item?.speaker === speaker && normalizeCorrectionQuestion(item.question) === normalized)
   );
   retained.push({
-    id: `correction-${Number(createdAt) || Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    id: \`correction-\${Number(createdAt) || Date.now()}-\${Math.random().toString(36).slice(2, 8)}\`,
     question: cleanQuestion,
     answer: cleanAnswer,
     speaker,
