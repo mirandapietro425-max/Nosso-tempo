@@ -588,6 +588,10 @@ function renderChat() {
       searchLink.textContent = 'Abrir resultados no Google ↗';
       item.appendChild(searchLink);
     }
+    if (message.role === 'assistant' && message.studyBoardId) {
+      const studyBoard = state.studyBoards.find(board => board.id === message.studyBoardId);
+      if (studyBoard) item.appendChild(createStudyCardElement(studyBoard, true));
+    }
     if (message.pending && !message.text) {
       const typing = document.createElement('span');
       typing.className = 'nt-chat-typing';
@@ -920,6 +924,7 @@ function renderBrainStats() {
   const topics = document.getElementById('nt-companion-topics');
   const behaviorInfo = document.getElementById('nt-companion-behavior-info');
   const actionInfo = document.getElementById('nt-companion-action-info');
+  const studyIntentInfo = document.getElementById('nt-companion-study-intent-info');
   if (neurons) neurons.textContent = String(stats.neurons);
   if (synapses) synapses.textContent = stats.synapses.toLocaleString('pt-BR');
   if (learned) learned.textContent = String(stats.trainingEvents);
@@ -930,6 +935,8 @@ function renderBrainStats() {
   const behaviorStats = getBehaviorModelStats();
   if (behaviorInfo) behaviorInfo.textContent = `${behaviorStats.examples} exemplos em português · ${behaviorStats.labels} categorias · classificação local`;
   if (actionInfo) actionInfo.textContent = `${getSiteActionTargets().length} seções autorizadas · abas do Pestinha · ações de cuidado`;
+  const studyStats = getStudyIntentStats();
+  if (studyIntentInfo) studyIntentInfo.textContent = `${studyStats.examples} exemplos de intenção · ${studyStats.categories} categorias · classificador local em português`;
 }
 
 function setTab(tab) {
@@ -940,6 +947,7 @@ function setTab(tab) {
     view.hidden = view.dataset.companionView !== tab;
   });
   if (tab === 'memorias') renderMemories();
+  if (tab === 'estudos') renderStudyBoards();
   if (tab === 'cerebro') renderBrainStats();
 }
 
@@ -1740,6 +1748,7 @@ function createWidget() {
       <nav class="nt-companion-tabs" aria-label="Seções do companheiro">
         <button type="button" data-companion-tab="conversa" class="is-active">💬 Conversa</button>
         <button type="button" data-companion-tab="memorias">📖 Memórias</button>
+        <button type="button" data-companion-tab="estudos">🗂️ Estudos</button>
         <button type="button" data-companion-tab="cerebro">🧠 Cérebro</button>
       </nav>
       <div class="nt-companion-view" data-companion-view="conversa">
@@ -1767,6 +1776,14 @@ function createWidget() {
           <button type="button" data-action="quick-question" data-question="O que está registrado sobre taekwondo e campeonatos?">Taekwondo</button>
         </div>
         <p class="nt-companion-privacy-note">Mensagens, contexto e lembranças ficam neste aparelho. O Pestinha tenta iniciar a escuta ao entrar; o navegador sempre controla a permissão e “Agora não” desliga o microfone.</p>
+      </div>
+      <div class="nt-companion-view" data-companion-view="estudos" hidden>
+        <div class="nt-study-intro">
+          <strong>Seu mural de estudos</strong>
+          <p>Explicações, exemplos e esquemas que o Pestinha montou com o conhecimento local. As reações ajudam a ajustar as próximas explicações.</p>
+          <div><span id="nt-companion-study-count">0</span> materiais guardados</div>
+        </div>
+        <div id="nt-companion-study-board-list" class="nt-companion-study-board-list"></div>
       </div>
       <div class="nt-companion-view" data-companion-view="memorias" hidden>
         <div class="nt-memory-intro">
@@ -1820,6 +1837,7 @@ function createWidget() {
         <div class="nt-brain-topics"><span>Assuntos reconhecidos</span><p id="nt-companion-topics">Ainda estou conhecendo os assuntos de vocês.</p></div>
         <div class="nt-brain-topics"><span>Aprendizado de comportamento</span><p id="nt-companion-behavior-info">Carregando classificador local…</p><small>Modelo pequeno treinado com exemplos escritos para o Pestinha; não é uma IA generativa nem foi treinado com todo o dataset público.</small></div>
         <div class="nt-brain-topics"><span>Ações permitidas no site</span><p id="nt-companion-action-info">Carregando comandos disponíveis…</p></div>
+        <div class="nt-brain-topics"><span>Entendimento de perguntas e estudos</span><p id="nt-companion-study-intent-info">Carregando classificador de estudos…</p><small>Identifica se você pediu explicação, resumo, exemplo, desenho, comparação ou pesquisa. A resposta continua limitada ao conhecimento local disponível.</small></div>
         <p class="nt-brain-explanation">A rede neural controla tendências de reação. A conversa não é premiada automaticamente: os pesos mudam com avaliações de vocês e interações de cuidado. As respostas em português, por enquanto, são construídas consultando as histórias guardadas; este módulo não é um modelo de linguagem generativo como o ChatGPT.</p>
         <button class="nt-companion-secondary" type="button" data-action="reset-brain">Reiniciar aprendizado neural</button>
       </div>
