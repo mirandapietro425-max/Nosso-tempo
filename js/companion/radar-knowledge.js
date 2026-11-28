@@ -189,7 +189,7 @@ async function findLibraryMaterial(question, doc, fetcher) {
   const licenseNote = isProtected
     ? 'O catálogo classifica esta obra como protegida. O Pestinha não copia nem redistribui o texto; apresenta apenas a referência bibliográfica.'
     : 'O Radar EEAR indica domínio público para a obra original; a tradução, a edição e a digitalização específicas ainda precisam ser conferidas.';
-  const title = cells[2] ? cleanMarkdown(cells[2]) : doc.title;
+  const title = cells[1] ? cleanMarkdown(cells[1]) : doc.title;
   return {
     intent: 'research', title: 'Biblioteca · ' + title,
     summary: best.clean.slice(0, 1250) + '. ' + licenseNote,
@@ -277,18 +277,6 @@ export async function searchRadarKnowledge(question, preferences = {}, options =
     } catch (_) {}
   }
 
-  const candidates = DOCS.map(doc => ({ doc, score:scoreDocument(q, doc, preferences) }))
-    .filter(item => item.score >= 1.7)
-    .sort((a,b) => b.score-a.score)
-    .slice(0, isBibleQuestion(q) ? 2 : 1);
-  for (const candidate of candidates) {
-    try {
-      const markdown = await loadRawDocument(candidate.doc, fetcher);
-      const material = materialFromDocument(q, candidate.doc, markdown);
-      if (material) return material;
-    } catch (_) {}
-  }
-
   if (isBibleQuestion(q)) {
     const bibleDoc = DOCS.find(doc => doc.id === 'radar:bible:index');
     try {
@@ -314,6 +302,18 @@ export async function searchRadarKnowledge(question, preferences = {}, options =
           topicIds:[bibleDoc.id], relatedTopics:bibleDoc.related,
         };
       }
+    } catch (_) {}
+  }
+
+  const candidates = DOCS.map(doc => ({ doc, score:scoreDocument(q, doc, preferences) }))
+    .filter(item => item.score >= 1.7 && item.doc.id !== 'radar:bible:index')
+    .sort((a,b) => b.score-a.score)
+    .slice(0, 1);
+  for (const candidate of candidates) {
+    try {
+      const markdown = await loadRawDocument(candidate.doc, fetcher);
+      const material = materialFromDocument(q, candidate.doc, markdown);
+      if (material) return material;
     } catch (_) {}
   }
   return searchOpenKnowledge(q, fetcher);
