@@ -95,7 +95,7 @@ A recuperação não importa tudo de uma vez. Quando uma pergunta de estudo não
 
 Se o Radar não possuir material suficiente, o módulo tenta uma busca de leitura na API pública do Wikilivros e, em seguida, na Wikipédia em português. Trata-se de uma interface pública de conteúdo, não de uma API de inteligência artificial: não há chave, inferência paga ou modelo hospedado. A busca pede poucos resultados, recupera um trecho introdutório curto e mostra o título, a fonte, a indicação de licença e o link para conferir a página original. O conteúdo só deve ser reutilizado conforme os avisos e a licença da página específica.
 
-A consulta temática é enviada ao serviço de busca da Wikimedia para encontrar a página. Não são enviados o perfil autenticado, memórias pessoais, conversas anteriores, fotos ou dados do casal. Perguntas pessoais são filtradas antes de entrar nessa etapa. A pesquisa externa depende de conexão; quando falhar, o Pestinha mantém a base local e pode continuar oferecendo o link de pesquisa Google já existente.
+A consulta temática é enviada ao serviço de busca da Wikimedia para encontrar a página. A consulta da página também pede até cinco nomes de contribuidores quando a API os fornece, para melhorar a atribuição. Não são enviados o perfil autenticado, memórias pessoais, conversas anteriores, fotos ou dados do casal. Perguntas pessoais são filtradas antes de entrar nessa etapa. A pesquisa externa depende de conexão; quando falhar, o Pestinha mantém a base local e pode continuar oferecendo o link de pesquisa Google já existente.
 
 ### O que o feedback aprende
 
@@ -110,3 +110,16 @@ Não foi criado um robô para copiar em massa o Brasil Escola ou outros sites co
 ### Validação desta etapa
 
 Foi adicionado `tests/pestinha-radar-knowledge.mjs` com respostas HTTP simuladas para guias do Radar, consulta bíblica específica, livro indicado como domínio público, livro protegido e fallback da Wikipédia. Esses testes foram escritos, mas ainda não foram executados no runner do repositório nem substituem teste manual no navegador/celular.
+
+
+## Banco de questões e treino interativo
+
+O Radar também contém **28 pacotes com 15 questões cada (420 no total)** em `public/questions/`, relacionados aos mesmos 28 guias de Português, Inglês, Matemática e Física. O manifesto `public/manifests/questions.json` identifica os pacotes e marca a origem como `autoral/similar`; o relatório final de validação registra 420 questões e nenhum erro. Elas são questões autorais ou semelhantes, não questões oficiais da FAB nem reprodução literal de provas.
+
+O Pestinha consulta apenas o pacote do assunto pedido. Antes de exibir, filtra itens com `origin: "autoral/similar"`, enunciado, alternativas, índice de resposta válido e explicação. Uma questão pode trazer habilidade avaliada, dificuldade, erro comum, explicação dos distratores e dica de revisão.
+
+Quando alguém pede, por exemplo, “me passa uma questão de cinemática”, o Pestinha cria um cartão interativo. As alternativas aparecem sem a resolução; ao escolher uma, o cartão revela se acertou, mostra a resposta e abre a explicação comentada. A avaliação atualiza sinais da rede LIF e a pontuação do tema/pacote para ajudar a priorizar recuperações futuras. As questões já usadas recentemente são evitadas enquanto houver outras opções no pacote.
+
+O estado da questão — incluindo alternativa marcada e se a resposta foi revelada — é salvo junto com o Mural, no perfil individual autenticado. O gabarito fica no objeto local do cartão e é mostrado na interface apenas depois da seleção; isso é uma experiência didática, não um mecanismo de prova segura contra inspeção do navegador.
+
+Assim, o conjunto do Radar usado nesta etapa tem 34 documentos de referência e 28 pacotes de exercícios (420 questões). **Isso amplia a biblioteca e a prática; não aumenta os 470 neurônios da rede LIF nem treina um modelo de linguagem.**
