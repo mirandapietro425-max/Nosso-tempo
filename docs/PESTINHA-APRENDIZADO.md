@@ -10,6 +10,14 @@ O SID informa licença MIT, 101 classes de intenção, cinco idiomas (incluindo 
 
 O classificador não é um LLM e não cria conhecimento factual. Ele reconhece sinais aproximados de saudação, agradecimento, confusão, frustração, elogio, tristeza, pedido de desculpas, exemplo, simplificação e aprofundamento. A resposta factual continua vindo da base de conhecimento, da memória individual ou das funções existentes. Se a classificação não tiver confiança suficiente, o Pestinha não a usa para escolher uma resposta comportamental.
 
+## Modelos públicos avaliados para uma próxima etapa
+
+Também foi avaliado o modelo **Intento-v1-edge**: https://huggingface.co/luigicfilho/intento-v1-edge
+
+O cartão indica licença MIT, 504 mil parâmetros, 101 classes e uma arquitetura `edge_bilstm` com quantização `int4_packed`. Os arquivos disponíveis incluem pesos Safetensors, vocabulários de palavras/caracteres, rótulos e configuração. O cartão declara que o modelo foi treinado no SID e apresenta 93,91% de acurácia, mas identifica a métrica como autodeclarada. O repositório não informa um provedor de inferência hospedado nem traz, na lista de arquivos publicada, um runtime pronto para JavaScript/browser. Por isso, **não copiamos pesos nem alegamos executar esse modelo**. Integrá-lo exigiria implementar e validar o runtime/tokenizador e comparar resultados reais em português antes de substituir o classificador simples.
+
+Também foi consultado o dataset **Brazilian Customer Service Conversations**: https://huggingface.co/datasets/RichardSakaguchiMS/brazilian-customer-service-conversations. Ele informa licença Apache-2.0, idioma português e 755 conversas com metadados de intenção, sentimento e setor. A página sinaliza exemplos gerados sinteticamente. Como o domínio é atendimento ao cliente, seus sentimentos e intenções não representam perfeitamente conversas pessoais; ele fica como candidato para uma futura avaliação de sinais de sentimento, não como memória ou fonte de fatos sobre Pietro e Emily.
+
 ## Proteção da memória
 
 - As correções explícitas continuam vinculadas ao perfil de quem perguntou.
@@ -25,6 +33,8 @@ Comandos reconhecidos nesta etapa:
 
 - Navegar para Cartinha, Fotos, Galeria, Música, Memórias/Museu, Casinha, Filmes, Cinema, Fantasia, Calendário, Humor, Sonhos, Encontros, Mural/Recados, Localização, Biblioteca, Jogos/Arcade, Álbum de Memórias e Backup.
 - Abrir as abas internas do Pestinha: conversa, caderno de memórias e painel do cérebro.
+- Abrir diretamente Séries, Filmes, Romance, Doramas e Animação no Cinema.
+- Abrir as abas Nossa Casa, Pet e Quiz dentro da Casinha.
 - Interagir com o próprio bichinho: carinho, brincar e descansar.
 - Guardar a mensagem anterior escrita pelo usuário no caderno, somente quando a pessoa pedir explicitamente. O comando não guarda automaticamente toda a conversa.
 
