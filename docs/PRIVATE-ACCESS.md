@@ -18,7 +18,7 @@ O projeto declara `@vercel/functions` e Node.js 22 no `package.json` para execut
 Configure estas variáveis em **Project → Settings → Environment Variables** para Preview primeiro:
 
 - `SESSION_SECRET`: segredo aleatório com pelo menos 32 caracteres.
-- `SITE_USERS_JSON`: array com exatamente os dois usuários autorizados, com `username`, `displayName`, `passwordHash` e `enabled`.
+- `SITE_USERS_JSON`: array com exatamente os dois usuários autorizados, com `username`, `displayName`, `password` (ou `passwordHash`) e `enabled`.
 - `GITHUB_DATA_REPO`: repositório privado separado, no formato `proprietario/repositorio`.
 - `GITHUB_DATA_TOKEN`: token Fine-grained restrito a esse repositório e com Contents: Read and write.
 - `GITHUB_DATA_BRANCH`: branch de dados, normalmente `main`.
@@ -26,7 +26,20 @@ Configure estas variáveis em **Project → Settings → Environment Variables**
 
 Não coloque segredos em arquivos do projeto, no navegador ou neste chat. Não use token pessoal com permissões amplas. O token deve ter acesso apenas ao repositório privado de dados.
 
-### Gerar hash de senha
+### Configurar as senhas
+
+Para uma configuração simples, a Vercel pode guardar as senhas dentro da variável secreta `SITE_USERS_JSON`. Elas não ficam no código-fonte, no navegador ou no repositório GitHub. Use este formato e substitua os dois valores por senhas escolhidas por você:
+
+```json
+[
+  {"username":"pietro","displayName":"Pietro","password":"SUA_SENHA_DO_PIETRO","enabled":true},
+  {"username":"emilly","displayName":"Emily","password":"SUA_SENHA_DA_EMILY","enabled":true}
+]
+```
+
+As senhas precisam ter pelo menos 12 caracteres. O login compara a senha somente no servidor; ela nunca é enviada de volta ao navegador nem escrita em logs. Para uma proteção ainda mais forte, a opção recomendada continua sendo armazenar `passwordHash` em vez de `password`.
+
+### Alternativa: gerar hash de senha
 
 Com Node.js local:
 
