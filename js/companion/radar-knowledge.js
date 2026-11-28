@@ -58,8 +58,8 @@ function tokens(value) {
 }
 function topicFromQuestion(question) {
   return String(question || '')
-    .replace(/^(?:me\\s+)?(?:passa|passe|da|de|faca|faz|monta|monte|cria|prepare)\\s+(?:(?:uma|um)\\s+)?(?:questao|exercicio|problema|simulado|teste|quiz)\\s+(?:de|da|do|das|dos|sobre)?\\s*/i, '')
-    .replace(/^(?:me\\s+)?(?:explica|explique|ensina|ensine|fala|fale|conta|conte|mostra|mostre|resume|resuma|pesquisa|pesquise|quero\\s+aprender|me\\s+ensina)\\s+/i, '')
+    .replace(/^(?:me\s+)?(?:passa|passe|da|de|faca|faz|monta|monte|cria|prepare)\s+(?:(?:uma|um)\s+)?(?:questao|exercicio|problema|simulado|teste|quiz)\s+(?:de|da|do|das|dos|sobre)?\s*/i, '')
+    .replace(/^(?:me\s+)?(?:explica|explique|ensina|ensine|fala|fale|conta|conte|mostra|mostre|resume|resuma|pesquisa|pesquise|quero\s+aprender|me\s+ensina)\s+/i, '')
     .replace(/[?!.,]+$/g, '').trim().slice(0, MAX_QUERY);
 }
 function scoreDocument(question, doc, preferences) {
