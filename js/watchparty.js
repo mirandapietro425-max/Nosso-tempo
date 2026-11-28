@@ -35,6 +35,10 @@ let _lastKnownStatus   = null;  // BUG-W1/W3 FIX: rastreia transição de status
 let _lastReactionTs    = 0;     // BUG-W2 FIX: rastreia timestamp da última reação (evita floating loop)
 let _lastSyncTs        = 0;     // rastreia timestamp do último videoSync processado
 let _pendingVideo = null;
+let _ytPlayer = null;
+let _ytReadyPromise = null;
+let _ytSyncTimer = null;
+let _ytLastState = null;
 
 const EMOJIS_CINEMA = [
   '😂','😭','😱','🥹','❤️','💙','💗','🔥','👏','😍',
@@ -185,7 +189,7 @@ function _injectHTML() {
 
     <div id="wp-shared-player" class="wp-shared-player" hidden>
       <div class="wp-shared-player-title" id="wp-shared-player-title">Assistindo juntos</div>
-      <iframe id="wp-shared-iframe" title="Vídeo compartilhado do YouTube" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe>
+      <div id="wp-shared-iframe" aria-label="Player do YouTube compartilhado"></div>
     </div>
 
     <!-- Vídeos -->
@@ -812,7 +816,24 @@ function parseYouTubeVideo(value) {
     return { id, url: `https://www.youtube.com/watch?v=${id}`, title: 'Vídeo do YouTube' };
   } catch { return null; }
 }
-function showSharedVideo(value, title = 'Vídeo do YouTube') {
+function loadYouTubeIframeApi() {
+  if (window.YT?.Player) return Promise.resolve(window.YT);
+  if (_ytReadyPromise) return _ytReadyPromise;
+  _ytReadyPromise = new Promise((resolve, reject) => {
+    const previous = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = () => { try { previous?.(); } catch (_) {} resolve(window.YT); };
+    if (!document.querySelector('script[data-watchparty-youtube-api]')) {
+      const script = document.createElement('script');
+      script.src = 'https://www.youtube.com/iframe_api';
+      script.async = true;
+      script.dataset.watchpartyYoutubeApi = '1';
+      script.onerror = () => reject(new Error('Não consegui carregar o player do YouTube.'));
+      document.head.appendChild(script);
+    }
+  });
+  return _ytReadyPromise;
+}
+async function showSharedVideo(value, title = 'Vídeo do YouTube') {
   const parsed = parseYouTubeVideo(value);
   if (!parsed) return false;
   const wrap = document.getElementById('wp-shared-player');
@@ -820,13 +841,67 @@ function showSharedVideo(value, title = 'Vídeo do YouTube') {
   const heading = document.getElementById('wp-shared-player-title');
   if (!wrap || !frame) return false;
   heading.textContent = title || 'Vídeo do YouTube';
-  frame.src = `https://www.youtube.com/embed/${parsed.id}?playsinline=1&rel=0`;
   wrap.hidden = false;
-  return true;
+  try {
+    const YT = await loadYouTubeIframeApi();
+    if (_ytPlayer?.loadVideoById) {
+      _ytPlayer.loadVideoById(parsed.id);
+      return true;
+    }
+    _ytPlayer = new YT.Player('wp-shared-iframe', {
+      width: '100%', height: '100%', videoId: parsed.id,
+      playerVars: { playsinline: 1, rel: 0, origin: location.origin },
+      events: {
+        onReady: () => { if (_isHost && _sessionId) publishYouTubeState(); },
+        onStateChange: event => {
+          if (!_isHost || !_sessionId || ![0,1,2].includes(event.data) || _ytLastState === event.data) return;
+          _ytLastState = event.data;
+          publishYouTubeState();
+          if (event.data === 1) {
+            clearInterval(_ytSyncTimer);
+            _ytSyncTimer = setInterval(publishYouTubeState, 3000);
+          } else clearInterval(_ytSyncTimer);
+        }
+      }
+    });
+    return true;
+  } catch (error) {
+    console.warn('[WatchParty] YouTube player indisponível:', error);
+    frame.innerHTML = '';
+    const link = document.createElement('a');
+    link.href = parsed.url; link.target = '_blank'; link.rel = 'noopener noreferrer';
+    link.textContent = 'Abrir vídeo no YouTube';
+    frame.appendChild(link);
+    return false;
+  }
+}
+async function publishYouTubeState() {
+  if (!_isHost || !_sessionId || !_ytPlayer?.getCurrentTime) return;
+  try {
+    await setDoc(_wpDoc, { videoSync: {
+      action: 'yt-state', videoId: _ytPlayer.getVideoData?.().video_id || '',
+      state: _ytPlayer.getPlayerState?.(), currentTime: _ytPlayer.getCurrentTime(),
+      updatedAt: Date.now()
+    } }, { merge: true });
+  } catch (_) {}
+}
+async function applyYouTubeState(sync) {
+  if (!_ytPlayer?.getCurrentTime || !sync) return;
+  const current = _ytPlayer.getCurrentTime();
+  if (Number.isFinite(sync.currentTime) && Math.abs(current - sync.currentTime) > 2.2) {
+    try { _ytPlayer.seekTo(sync.currentTime, true); } catch (_) {}
+  }
+  try {
+    if (sync.state === 1) _ytPlayer.playVideo();
+    else if (sync.state === 2 || sync.state === 0) _ytPlayer.pauseVideo();
+  } catch (_) {}
 }
 
 function _handleVideoSync(vs) {
-  if (vs.action === 'youtube' && vs.videoUrl) {
+  if (vs.action === 'yt-state') {
+    if (!_ytPlayer && vs.videoId) void showSharedVideo(`https://youtu.be/${vs.videoId}`, 'Assistindo juntos');
+    void applyYouTubeState(vs);
+  } else if (vs.action === 'youtube' && vs.videoUrl) {
     showSharedVideo(vs.videoUrl, vs.title || 'Vídeo do YouTube');
   } else if (vs.action === 'open' && vs.itemId) {
     // Mostra notificação no chat + toast com botão de sincronizar
