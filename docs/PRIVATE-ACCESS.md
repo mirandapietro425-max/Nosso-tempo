@@ -9,6 +9,10 @@
 - A memória é criptografada no servidor com AES-256-GCM antes de ser enviada ao GitHub.
 - O cérebro e os arquivos estáticos do Pestinha continuam independentes do armazenamento remoto.
 
+## Dependência do servidor
+
+O projeto declara `@vercel/functions` e Node.js 22 no `package.json` para executar o Routing Middleware e as funções de autenticação.
+
 ## Configuração necessária na Vercel
 
 Configure estas variáveis em **Project → Settings → Environment Variables** para Preview primeiro:
