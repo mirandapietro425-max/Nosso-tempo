@@ -593,3 +593,79 @@
   text-decoration: underline;
   text-underline-offset: 2px;
 }
+
+
+/* Questões interativas do banco autoral/similar do Radar EEAR */
+.nt-study-quiz {
+  display: grid;
+  gap: .52rem;
+  padding: .72rem;
+  border: 1px solid #d9e3f3;
+  border-radius: 13px;
+  background: linear-gradient(145deg,#f8fbff,#fff);
+}
+.nt-study-quiz-label {
+  color: #6279a5;
+  font-size: .57rem;
+  font-weight: 800;
+  letter-spacing: .08em;
+}
+.nt-study-quiz-prompt {
+  margin: 0;
+  color: #4f5e7b;
+  font-size: .71rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+.nt-study-quiz-skill,
+.nt-study-quiz-hint {
+  color: #8290aa;
+  font-size: .58rem;
+  line-height: 1.4;
+}
+.nt-study-quiz-options {
+  display: grid;
+  gap: .35rem;
+}
+.nt-study-quiz-option {
+  width: 100%;
+  min-height: 36px;
+  border: 1px solid #dce5f3;
+  border-radius: 10px;
+  padding: .48rem .58rem;
+  color: #526487;
+  background: #fff;
+  font: inherit;
+  font-size: .66rem;
+  line-height: 1.4;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.nt-study-quiz-option:not(:disabled):hover {
+  border-color: #9fb4d7;
+  background: #f0f5ff;
+}
+.nt-study-quiz-option:disabled { cursor: default; opacity: .9; }
+.nt-study-quiz-option.is-correct {
+  border-color: #9dc9ad;
+  color: #356c4a;
+  background: #f0faf3;
+}
+.nt-study-quiz-option.is-wrong {
+  border-color: #e0a6ac;
+  color: #98505c;
+  background: #fff5f5;
+}
+.nt-study-quiz-result {
+  font-size: .67rem;
+  line-height: 1.4;
+}
+.nt-study-quiz-result.is-correct { color: #36734d; }
+.nt-study-quiz-result.is-wrong { color: #a14b5a; }
+.nt-study-quiz-explanation { background: #f2f7ff; }
+.nt-study-quiz-explanation strong { color: #526a96; }
+@media (max-width: 370px) {
+  .nt-study-quiz { padding: .58rem; }
+  .nt-study-quiz-option { font-size: .63rem; }
+}
