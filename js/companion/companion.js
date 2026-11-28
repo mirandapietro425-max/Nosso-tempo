@@ -413,8 +413,6 @@ function localConversationalReply(question) {
 
 function responseFor(question) {
   const q = normalizeText(question);
-  const conversational = localConversationalReply(question);
-  if (conversational) return conversational;
   if (/^(oi|ola|e ai|bom dia|boa tarde|boa noite|oi pestinha)/.test(q)) {
     const who = state.activeSpeaker === 'Pietro e Emilly' ? 'vocês dois' : state.activeSpeaker;
     return `Oiii, ${who}! 🐾 Que bom ter vocês por aqui. Quer conversar sobre alguma lembrança ou me contar uma história nova?`;
@@ -444,11 +442,18 @@ function responseFor(question) {
     const titles = top.map(memory => `“${memory.title || memory.sourceLabel || 'uma lembrança'}”`).join(', ');
     return `Tenho ${state.memories.length} lembranças guardadas. Entre as histórias do meu caderno estão ${titles}. Perguntem por uma delas que eu procuro os detalhes. 📚`;
   }
+  // As lembranças pessoais têm prioridade sobre definições genéricas.
+  if (isPersonalMemoryQuestion(question)) return answerFromMemories(question);
+
+  // A base de conhecimento precisa receber primeiro as continuações curtas
+  // ("exemplo", "resume", "por quê?") para manter o conceito anterior.
   const projectAnswer = answerFromProjectKnowledge(question);
   if (projectAnswer) return projectAnswer;
   const generalAnswer = answerFromKnowledge(question);
   if (generalAnswer) return generalAnswer;
-  if (isPersonalMemoryQuestion(question)) return answerFromMemories(question);
+
+  const conversational = localConversationalReply(question);
+  if (conversational) return conversational;
   return localUnknownReply(question);
 }
 
