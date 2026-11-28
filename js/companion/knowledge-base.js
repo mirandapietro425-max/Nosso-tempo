@@ -524,7 +524,15 @@ export function getStudyMaterial(question, answerText = '') {
     summary: String(answerText || best.answer).slice(0, 1800),
     example: String(example).slice(0, 900),
     detail: String(DETAILS[key] || '').slice(0, 900),
-    diagram: STUDY_DIAGRAMS[key] || null,
+    diagram: STUDY_DIAGRAMS[key] || {
+      type: 'outline',
+      title: 'Mapa rápido do conceito',
+      nodes: [
+        { label: 'Conceito', detail: titleCase(best.title) },
+        { label: 'Ideia central', detail: best.answer.split(/[.!?]/).slice(0, 2).join('. ').trim().slice(0, 320) },
+        { label: 'Exemplo ou aplicação', detail: example || 'Observe em qual situação esse conceito aparece e quais condições precisam ser consideradas.' },
+      ],
+    },
     source: 'Base local de conhecimento do Pestinha',
   };
 }
