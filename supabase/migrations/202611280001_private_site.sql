@@ -34,6 +34,34 @@ create table if not exists public.pestinha_messages (
 create index if not exists pestinha_messages_recipient_created
   on public.pestinha_messages (recipient_id, created_at desc);
 
+-- Cria um perfil bloqueado automaticamente para cada conta criada no Auth.
+create or replace function public.handle_new_site_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $
+begin
+  insert into public.site_profiles (user_id, display_name, is_authorized)
+  values (
+    new.id,
+    coalesce(
+      nullif(trim(new.raw_user_meta_data ->> 'display_name'), ''),
+      nullif(split_part(coalesce(new.email, ''), '@', 1), ''),
+      'Visitante'
+    ),
+    false
+  )
+  on conflict (user_id) do nothing;
+  return new;
+end;
+$;
+
+drop trigger if exists on_auth_user_created_site_profile on auth.users;
+create trigger on_auth_user_created_site_profile
+  after insert on auth.users
+  for each row execute function public.handle_new_site_user();
+
 create or replace function public.is_authorized_site_member()
 returns boolean
 language sql
