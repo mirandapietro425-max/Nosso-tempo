@@ -22,6 +22,12 @@ const piano = answerFromProjectKnowledge('Quais modos existem no Piano das Estre
 assert.match(piano, /WebGL/);
 assert.match(piano, /Livre, Aprender, Ouvir e Desafios/);
 
+// A busca deve tolerar um erro simples e preservar o assunto em continuações.
+const typoTuner = answerFromProjectKnowledge('Como funciona o afinador do pianoo?');
+assert.match(typoTuner || '', /afinador|microfone|nota/i, 'um erro de digitação não deve impedir a recuperação do fato');
+const whyTuner = answerFromProjectKnowledge('Por que isso acontece?');
+assert.match(whyTuner || '', /afinador local do piano/i, 'a continuação deve manter o último assunto técnico');
+
 const ambiguousSave = answerFromProjectKnowledge('Onde fica salvo o progresso?');
 assert.match(ambiguousSave, /Casa 3D.*Piano/s, 'uma pergunta ambígua deve pedir a distinção em vez de escolher um projeto');
 assert.match(ambiguousSave, /nossotempo3d:v1/);
