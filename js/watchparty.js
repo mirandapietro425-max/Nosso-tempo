@@ -55,8 +55,9 @@ export function initWatchParty(_localDb, _legacyName) {
   window._wpOpen = _openPanel;
   window._wpClose = _closePanel;
   window._wpInvite = _sendInvite;
-  window._wpInviteVideo = async ({ url } = {}) => {
+  window._wpInviteVideo = async ({ url, title } = {}) => {
     const parsed = parseYouTubeVideo(url);
+    if (parsed && title) parsed.title = String(title).slice(0, 120);
     if (!parsed) { window.showToast?.('Cole um link válido de vídeo do YouTube.'); return; }
     _pendingVideo = parsed;
     await _sendInvite();
