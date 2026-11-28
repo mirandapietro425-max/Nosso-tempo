@@ -99,6 +99,7 @@ const openMaterial = await searchRadarKnowledge('Me explica astrofotografia', {}
             123: {
               title: 'Astrofotografia',
               extract: 'Astrofotografia é a prática de registrar imagens de objetos celestes usando câmeras e instrumentos ópticos. Este trecho simulado representa apenas o resumo introdutório da página e não substitui a leitura das referências.',
+              contributors: [{ name: 'Colaborador A' }, { name: 'Colaborador B' }],
               fullurl: 'https://pt.wikipedia.org/wiki/Astrofotografia',
             },
           },
@@ -109,6 +110,7 @@ const openMaterial = await searchRadarKnowledge('Me explica astrofotografia', {}
 });
 assert.match(openMaterial?.title || '', /Wikipédia · Astrofotografia/);
 assert.match(openMaterial?.sourceUrl || '', /^https:\/\/pt\.wikipedia\.org\//);
+assert.match(openMaterial?.source || '', /Colaborador A/);
 assert(wikipediaCalls.every(url => url.searchParams.get('origin') === '*'));
 assert(wikipediaCalls.some(url => url.searchParams.get('list') === 'search'));
 
