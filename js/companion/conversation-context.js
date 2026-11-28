@@ -3,12 +3,12 @@
  * curtas da conversa. Não gera fatos: apenas combina a pergunta anterior com
  * a continuação para que os mecanismos locais de busca possam reavaliar.
  */
-const FOLLOW_UP = /^(?:e\\s+)?(?:quando|onde|quem|qual|quais|como|antes|depois|continua|continue|mais|me conta mais|fala mais|detalha|mais detalhes|e ai|e sobre isso|isso|essa parte|aquele|aquela)(?:\\b|\\s|[?!.,])/i;
-const GENERIC_FOLLOW_UP = /^(?:e\\s+)?(?:quando foi|onde foi|quem foi|qual deles|qual delas|e antes|e depois|continua|continue|me conta mais|fala mais|mais detalhes|e sobre isso|essa parte|isso|e onde|e quando|e quem|e qual)[?!.,\\s]*$/i;
+const FOLLOW_UP = /^(?:e\s+)?(?:quando|onde|quem|qual|quais|como|antes|depois|continua|continue|mais|me conta mais|fala mais|detalha|mais detalhes|e ai|e sobre isso|isso|essa parte|aquele|aquela)(?:\b|\s|[?!.,])/i;
+const GENERIC_FOLLOW_UP = /^(?:e\s+)?(?:quando foi|onde foi|quem foi|qual deles|qual delas|e antes|e depois|continua|continue|me conta mais|fala mais|mais detalhes|e sobre isso|essa parte|isso|e onde|e quando|e quem|e qual)[?!.,\s]*$/i;
 
 function normalize(value) {
-  return String(value || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '')
-    .toLowerCase().replace(/[^a-z0-9\\s]/g, ' ').replace(/\\s+/g, ' ').trim();
+  return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
 export function buildContextualQuestion(messages, question) {
