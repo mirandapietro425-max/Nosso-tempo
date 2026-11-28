@@ -1087,8 +1087,9 @@ async function submitQuestion(rawText, fromVoice = false) {
   // Uma nova fala encerra a janela de eco da resposta anterior.
   lastSpokenText = '';
   lastSpokenAt = 0;
-  const signals = buildSensoryInput({ action: 'conversa', text: question, voice: fromVoice }).signals;
   recordInteraction('conversa', question, fromVoice);
+  // Reutiliza no feedback os mesmos sinais já enriquecidos pelo classificador comportamental.
+  const signals = lastQuestionSignals || buildSensoryInput({ action: 'conversa', text: question, voice: fromVoice }).signals;
   createMessage('user', question, { author: state.activeSpeaker });
   const input = document.getElementById('nt-companion-input');
   if (input) input.value = '';
