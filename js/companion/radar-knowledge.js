@@ -376,7 +376,7 @@ export async function searchRadarKnowledge(question, preferences = {}, options =
   const q = String(question || '').trim();
   if (q.length < 3 || q.length > 500) return null;
 
-  if (isLibraryQuestion(q)) {
+  if (isLibraryQuestion(q) && !isBibleQuestion(q)) {
     const bookDoc = DOCS.find(doc => doc.id === 'radar:library:rights');
     try {
       const material = await findLibraryMaterial(q, bookDoc, fetcher);
