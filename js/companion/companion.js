@@ -1060,7 +1060,7 @@ async function submitQuestion(rawText, fromVoice = false) {
   const input = document.getElementById('nt-companion-input');
   if (input) input.value = '';
 
-  const youtubeUrl = question.match(/https?:\/\/(?:www\.)?(?:youtube\.com\/[^\s]+|youtu\.be\/[^\s]+)/i)?.[0] || '';
+  const youtubeUrl = question.match(/https?:\/\/(?:www\.)?(?:youtube\.com\/[^\s]+|youtu\.be\/[^\s]+)/i)?.[0]?.replace(/[),.!?]+$/, '') || '';
   const asksEmilyToWatch = /\b(emilly|emily)\b/i.test(question) && /\b(v[ií]deo|assistir|ver)\b/i.test(question);
   if (asksEmilyToWatch) {
     if (!youtubeUrl) {
