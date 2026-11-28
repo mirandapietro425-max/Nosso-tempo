@@ -751,6 +751,167 @@ function clearAllMemories() {
   createMessage('assistant', 'O caderno do Pestinha foi esvaziado neste aparelho. Isso não apaga as memórias originais da Casinha, do Love City ou de outras áreas do site.');
 }
 
+function sanitizeStudyBoard(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const title = String(value.title || '').trim().slice(0, 120);
+  const summary = String(value.summary || '').trim().slice(0, 1800);
+  if (!title || !summary) return null;
+  const rawDiagram = value.diagram && typeof value.diagram === 'object' ? value.diagram : null;
+  let diagram = null;
+  if (rawDiagram && ['flow', 'cycle', 'compare'].includes(rawDiagram.type)) {
+    const key = rawDiagram.type === 'compare' ? 'items' : 'nodes';
+    const list = Array.isArray(rawDiagram[key]) ? rawDiagram[key].slice(0, 8) : [];
+    const items = list.map(item => ({
+      label: String(item?.label || '').slice(0, 90),
+      detail: String(item?.detail || '').slice(0, 320),
+    })).filter(item => item.label);
+    if (items.length) {
+      diagram = {
+        type: rawDiagram.type,
+        title: String(rawDiagram.title || 'Esquema visual').slice(0, 120),
+        [key]: items,
+      };
+    }
+  }
+  const reaction = ['helpful', 'unclear'].includes(value.reaction) ? value.reaction : null;
+  return {
+    id: String(value.id || ('study-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8))).slice(0, 100),
+    title,
+    question: String(value.question || '').slice(0, 500),
+    summary,
+    example: String(value.example || '').slice(0, 900),
+    detail: String(value.detail || '').slice(0, 900),
+    intent: String(value.intent || 'explain').slice(0, 30),
+    diagram,
+    source: String(value.source || 'Material local do Pestinha').slice(0, 120),
+    author: ['Pietro', 'Emilly', 'Pietro e Emilly'].includes(value.author) ? value.author : 'Pietro',
+    createdAt: Number(value.createdAt) || Date.now(),
+    reaction,
+    questionSignals: value.questionSignals && typeof value.questionSignals === 'object' ? value.questionSignals : null,
+    questionTopics: Array.isArray(value.questionTopics) ? value.questionTopics.slice(0, 12).map(item => String(item).slice(0, 32)) : [],
+  };
+}
+
+function makeStudyTextBlock(parent, label, text, className = '') {
+  const value = String(text || '').trim();
+  if (!value) return;
+  const block = document.createElement('section');
+  block.className = 'nt-study-text-block' + (className ? ' ' + className : '');
+  const heading = document.createElement('strong');
+  heading.textContent = label;
+  const paragraph = document.createElement('p');
+  paragraph.textContent = value;
+  block.append(heading, paragraph);
+  parent.appendChild(block);
+}
+
+function createStudyCardElement(board, compact = false) {
+  const card = document.createElement('article');
+  card.className = 'nt-study-card' + (compact ? ' is-compact' : '');
+  card.dataset.studyId = board.id;
+
+  const meta = document.createElement('div');
+  meta.className = 'nt-study-card-meta';
+  meta.textContent = (board.intent === 'compare' ? 'COMPARAÇÃO' : 'MATERIAL DE ESTUDO') + ' · ' +
+    new Date(board.createdAt || Date.now()).toLocaleDateString('pt-BR');
+  const title = document.createElement('h3');
+  title.textContent = board.title;
+  card.append(meta, title);
+
+  makeStudyTextBlock(card, 'Explicação', board.summary);
+  if (board.diagram) {
+    const diagram = document.createElement('section');
+    diagram.className = 'nt-study-diagram is-' + board.diagram.type;
+    const heading = document.createElement('strong');
+    heading.className = 'nt-study-diagram-title';
+    heading.textContent = board.diagram.title || 'Esquema visual';
+    diagram.appendChild(heading);
+    const list = document.createElement('div');
+    list.className = board.diagram.type === 'compare' ? 'nt-study-compare-grid' : 'nt-study-flow';
+    const items = board.diagram.type === 'compare' ? board.diagram.items : board.diagram.nodes;
+    (items || []).forEach((entry, index) => {
+      const node = document.createElement('div');
+      node.className = 'nt-study-node';
+      const nodeTitle = document.createElement('strong');
+      nodeTitle.textContent = entry.label;
+      const detail = document.createElement('small');
+      detail.textContent = entry.detail;
+      node.append(nodeTitle, detail);
+      list.appendChild(node);
+      if (board.diagram.type !== 'compare' && index < items.length - 1) {
+        const arrow = document.createElement('span');
+        arrow.className = 'nt-study-arrow';
+        arrow.setAttribute('aria-hidden', 'true');
+        arrow.textContent = board.diagram.type === 'cycle' ? '↻' : '↓';
+        list.appendChild(arrow);
+      }
+    });
+    diagram.appendChild(list);
+    card.appendChild(diagram);
+  }
+  if (board.example) makeStudyTextBlock(card, 'Exemplo prático', board.example);
+  if (board.detail) makeStudyTextBlock(card, 'Um pouco mais a fundo', board.detail);
+
+  const source = document.createElement('small');
+  source.className = 'nt-study-source';
+  source.textContent = board.source || 'Material local do Pestinha';
+  card.appendChild(source);
+
+  const actions = document.createElement('div');
+  actions.className = 'nt-study-actions';
+  if (compact) {
+    const open = document.createElement('button');
+    open.type = 'button';
+    open.dataset.action = 'study-open';
+    open.dataset.studyId = board.id;
+    open.textContent = 'Ver no mural de estudos';
+    actions.appendChild(open);
+  } else {
+    const helpful = document.createElement('button');
+    helpful.type = 'button';
+    helpful.dataset.action = 'study-reaction';
+    helpful.dataset.value = 'helpful';
+    helpful.dataset.studyId = board.id;
+    helpful.textContent = board.reaction === 'helpful' ? '✓ Ajudou' : '👍 Ajudou';
+    helpful.setAttribute('aria-pressed', String(board.reaction === 'helpful'));
+
+    const unclear = document.createElement('button');
+    unclear.type = 'button';
+    unclear.dataset.action = 'study-reaction';
+    unclear.dataset.value = 'unclear';
+    unclear.dataset.studyId = board.id;
+    unclear.textContent = board.reaction === 'unclear' ? '✓ Preciso de outra explicação' : '🤔 Não entendi';
+    unclear.setAttribute('aria-pressed', String(board.reaction === 'unclear'));
+
+    const search = document.createElement('button');
+    search.type = 'button';
+    search.dataset.action = 'study-search';
+    search.dataset.studyId = board.id;
+    search.textContent = '🔎 Pesquisar no Google';
+
+    actions.append(helpful, unclear, search);
+  }
+  card.appendChild(actions);
+  return card;
+}
+
+function renderStudyBoards() {
+  const list = document.getElementById('nt-companion-study-board-list');
+  const count = document.getElementById('nt-companion-study-count');
+  if (!list) return;
+  if (count) count.textContent = String(state.studyBoards.length);
+  list.replaceChildren();
+  if (!state.studyBoards.length) {
+    const empty = document.createElement('p');
+    empty.className = 'nt-study-empty';
+    empty.textContent = 'Ainda não há materiais aqui. Peça ao Pestinha: “me explica fotossíntese”, “faz um esquema de mitose” ou “compara mitose e meiose”.';
+    list.appendChild(empty);
+    return;
+  }
+  [...state.studyBoards].sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0))
+    .forEach(board => list.appendChild(createStudyCardElement(board, false)));
+}
+
 function renderBrainStats() {
   const stats = brain.getStats();
   const neurons = document.getElementById('nt-companion-neurons');
