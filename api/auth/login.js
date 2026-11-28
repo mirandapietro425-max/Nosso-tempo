@@ -34,7 +34,18 @@ export default async function handler(req, res) {
   if (!username || !password || password.length > 256) return res.status(400).json({ error: 'Informe usuário e senha.' });
 
   let users = [];
-  try { users = JSON.parse(process.env.SITE_USERS_JSON || '[]'); } catch {}
+  try { users = JSON.parse(process.env.SITE_USERS_JSON || '[]'); } catch {
+    return res.status(503).json({ error: 'Autenticação ainda não configurada neste Preview.' });
+  }
+  const configuredIds = new Set(Array.isArray(users)
+    ? users
+      .filter(item => item && item.enabled !== false && typeof item.passwordHash === 'string' && item.passwordHash.startsWith('scrypt$'))
+      .map(item => String(item.username || '').trim().toLowerCase())
+      .filter(id => ALLOWED_USER_IDS.includes(id))
+    : []);
+  if (ALLOWED_USER_IDS.some(id => !configuredIds.has(id))) {
+    return res.status(503).json({ error: 'Autenticação ainda não configurada para as duas contas neste Preview.' });
+  }
   const user = Array.isArray(users) && ALLOWED_USER_IDS.includes(username)
     ? users.find(item => String(item.username || '').trim().toLowerCase() === username && item.enabled !== false)
     : null;

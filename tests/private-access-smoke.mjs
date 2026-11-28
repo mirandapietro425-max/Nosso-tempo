@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { signSession, getSessionFromRequest } from '../api/_lib/session.js';
+import authLogin from '../api/auth/login.js';
 import authMe from '../api/auth/me.js';
 import pestinhaMemory from '../api/pestinha-memory.js';
 
@@ -39,6 +40,12 @@ process.env.SESSION_SECRET = secret;
 authMe(req(`nosso_tempo_session=${token}`), authRes);
 assert.equal(authRes.statusCode, 200);
 assert.equal(authRes.body.user.id, 'pietro');
+
+delete process.env.SITE_USERS_JSON;
+const loginConfigRes = responseMock();
+await authLogin({ method: 'POST', headers: { host: 'example.test' }, body: { username: 'pietro', password: 'not-a-real-password' } }, loginConfigRes);
+assert.equal(loginConfigRes.statusCode, 503);
+assert.match(loginConfigRes.body.error, /Autenticação ainda não configurada/);
 
 process.env.GITHUB_DATA_REPO = 'owner/private-data';
 process.env.GITHUB_DATA_TOKEN = 'test-token-only';
