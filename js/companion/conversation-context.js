@@ -4,7 +4,7 @@
  * a continuação para que os mecanismos locais de busca possam reavaliar.
  */
 const FOLLOW_UP = /^(?:e\s+)?(?:quando|onde|quem|qual|quais|como|antes|depois|continua|continue|mais|me conta mais|fala mais|me explica|explica|me fala|fala|me conta|conta|me da um exemplo|da um exemplo|me da um resumo|resume|resuma|simplifica|faz um desenho|desenha|faz um esquema|detalha|mais detalhes|e ai|e sobre isso|isso|essa parte|aquele|aquela)(?:\b|\s|[?!.,])/i;
-const GENERIC_FOLLOW_UP = /^(?:e\s+)?(?:quando foi|onde foi|quem foi|qual deles|qual delas|e antes|e depois|continua|continue|me conta mais|fala mais|me explica isso|explica isso|me explica melhor|explica melhor|me fala mais|me conta sobre isso|me da um exemplo|da um exemplo|me da um resumo|resume isso|resuma isso|simplifica isso|faz um desenho disso|desenha isso|faz um esquema disso|mais detalhes|e sobre isso|essa parte|isso|e onde|e quando|e quem|e qual)[?!.,\s]*$/i;
+const GENERIC_FOLLOW_UP = /^(?:e\s+)?(?:quando foi|onde foi|quem foi|qual deles|qual delas|e antes|e depois|continua|continue|me conta mais|fala mais|me explica isso(?: de novo| melhor| de outro jeito)?|explica isso(?: de novo| melhor| de outro jeito)?|me explica melhor isso|me fala mais|me fala mais sobre isso|me conta sobre isso|me da um exemplo(?: disso)?|me da outro exemplo|me mostra outro exemplo|da um exemplo|me da um resumo|resume isso|resuma isso|simplifica isso|faz um desenho disso|desenha isso|faz um esquema disso|mais detalhes|e sobre isso|essa parte|isso|e onde|e quando|e quem|e qual)[?!.,\s]*$/i;
 
 function normalize(value) {
   return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
