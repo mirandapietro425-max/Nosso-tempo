@@ -76,3 +76,18 @@ Conflitos de gravação retornam HTTP 409 em vez de sobrescrever silenciosamente
 ## Segurança
 
 As sessões são assinadas no servidor e o cookie não é acessível ao JavaScript. O middleware valida a assinatura antes de servir HTML. O endpoint de memória valida novamente a sessão, separa os arquivos por usuário e cifra os dados. Use HTTPS e mantenha o painel da Vercel e o repositório de dados com acesso restrito.
+
+## Cinema em Dupla e convites do Pestinha
+
+O Cinema em Dupla usa o mesmo repositório privado de dados, no arquivo `data/watchparty/state.json`. O endpoint `/api/watchparty` valida a sessão assinada e só aceita as contas `pietro` e `emilly`. O cliente consulta o estado a cada 2,5 segundos; convites, mensagens e reações ficam no servidor, não no IndexedDB local.
+
+Para notificações mesmo com o site em segundo plano, configure Web Push:
+
+1. Gere um par VAPID em ambiente local: `npx web-push generate-vapid-keys`.
+2. Cadastre na Vercel, em Preview e Production, as variáveis `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` e `VAPID_SUBJECT` (por exemplo, `mailto:seu-email-real`). Nunca coloque a chave privada no repositório ou no navegador.
+3. Cada pessoa deve entrar no site no aparelho que usa e tocar no sino 🔔 do painel Cinema em Dupla para autorizar notificações nesse aparelho.
+4. Em iPhone/iPad, notificações web push dependem de versão compatível do iOS e, em geral, do site estar instalado na Tela de Início. A permissão pode ser recusada pelo usuário.
+
+O envio de convites do Pestinha aceita links válidos de vídeos do YouTube. O vídeo é incorporado pelo player oficial do YouTube; a reprodução, pausa e posição são sincronizadas por eventos do player e atualizações periódicas. Alguns vídeos desativam incorporação ou têm restrições regionais/etárias; nesses casos, use o link para abrir no YouTube. Filmes de serviços externos só podem ser sincronizados se o provedor permitir incorporação e controle pelo navegador.
+
+A notificação push avisa que existe um convite; ao abrir o site, a pessoa ainda precisa aceitar o convite. Não inicia áudio ou câmera automaticamente. O painel antigo de câmera/microfone não constitui uma chamada WebRTC funcional; chamada de voz/vídeo e compartilhamento de tela são uma etapa separada e não devem ser anunciados como prontos.
