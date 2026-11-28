@@ -15,7 +15,7 @@ import { findLearnedCorrection, rememberCorrection } from './correction-learning
 import { classifyBehavior, getBehaviorModelStats } from './behavior-model.js';
 import { classifySiteAction, getSiteActionTargets } from './site-actions.js';
 import { classifyStudyIntent, extractStudyTopic, getStudyIntentStats } from './study-intent.js';
-import { searchRadarKnowledge, getRadarKnowledgeStats } from './radar-knowledge.js';
+import { searchRadarKnowledge, searchRadarPracticeQuestion, getRadarKnowledgeStats } from './radar-knowledge.js';
 import { handleMusicCommand } from './music-assistant.js';
 import { classifyWakeUtterance, isLikelySpeechEcho as isSpeechEcho, VOICE_CONVERSATION_IDLE_MS } from './voice-session.js';
 
@@ -792,6 +792,31 @@ function sanitizeStudyBoard(value) {
       };
     }
   }
+  const rawQuiz = value.quiz && typeof value.quiz === 'object' ? value.quiz : null;
+  let quiz = null;
+  if (rawQuiz) {
+    const options = Array.isArray(rawQuiz.options) ? rawQuiz.options.slice(0, 5).map(option => String(option).slice(0, 300)) : [];
+    const answer = Number(rawQuiz.answer);
+    if (String(rawQuiz.prompt || '').trim() && options.length >= 2 && Number.isInteger(answer) && answer >= 0 && answer < options.length) {
+      const selectedIndex = Number.isInteger(rawQuiz.selectedIndex) && rawQuiz.selectedIndex >= 0 && rawQuiz.selectedIndex < options.length
+        ? rawQuiz.selectedIndex
+        : null;
+      quiz = {
+        id: String(rawQuiz.id || '').slice(0, 100),
+        prompt: String(rawQuiz.prompt).slice(0, 1400),
+        options,
+        answer,
+        explanation: String(rawQuiz.explanation || '').slice(0, 1400),
+        difficulty: String(rawQuiz.difficulty || '').slice(0, 32),
+        skill: String(rawQuiz.skill || '').slice(0, 180),
+        commonError: String(rawQuiz.commonError || '').slice(0, 400),
+        whyWrong: String(rawQuiz.whyWrong || '').slice(0, 600),
+        reviewHint: String(rawQuiz.reviewHint || '').slice(0, 400),
+        selectedIndex,
+        revealed: Boolean(rawQuiz.revealed) && selectedIndex !== null,
+      };
+    }
+  }
   const reaction = ['helpful', 'unclear'].includes(value.reaction) ? value.reaction : null;
   return {
     id: String(value.id || ('study-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8))).slice(0, 100),
@@ -805,6 +830,7 @@ function sanitizeStudyBoard(value) {
     source: String(value.source || 'Material local do Pestinha').slice(0, 120),
     sourceUrl: sanitizeStudySourceUrl(value.sourceUrl),
     relatedTopics: Array.isArray(value.relatedTopics) ? value.relatedTopics.slice(0, 5).map(item => String(item).slice(0, 90)).filter(Boolean) : [],
+    quiz,
     author: ['Pietro', 'Emilly', 'Pietro e Emilly'].includes(value.author) ? value.author : 'Pietro',
     createdAt: Number(value.createdAt) || Date.now(),
     reaction,
@@ -828,6 +854,66 @@ function makeStudyTextBlock(parent, label, text, className = '') {
   parent.appendChild(block);
 }
 
+function createStudyQuizElement(board, compact = false) {
+  const quiz = board.quiz;
+  if (!quiz) return null;
+  const section = document.createElement('section');
+  section.className = 'nt-study-quiz';
+  const label = document.createElement('div');
+  label.className = 'nt-study-quiz-label';
+  label.textContent = 'QUESTÃO DE TREINO' + (quiz.difficulty ? ' · ' + quiz.difficulty.toUpperCase() : '');
+  const prompt = document.createElement('p');
+  prompt.className = 'nt-study-quiz-prompt';
+  prompt.textContent = quiz.prompt;
+  section.append(label, prompt);
+  if (quiz.skill) {
+    const skill = document.createElement('small');
+    skill.className = 'nt-study-quiz-skill';
+    skill.textContent = 'Habilidade: ' + quiz.skill;
+    section.appendChild(skill);
+  }
+
+  if (compact) {
+    const hint = document.createElement('small');
+    hint.className = 'nt-study-quiz-hint';
+    hint.textContent = quiz.revealed ? 'Questão já respondida no Mural.' : 'Abre o Mural de Estudos para escolher uma alternativa.';
+    section.appendChild(hint);
+    return section;
+  }
+
+  const choices = document.createElement('div');
+  choices.className = 'nt-study-quiz-options';
+  quiz.options.forEach((option, index) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'nt-study-quiz-option';
+    if (quiz.revealed && index === quiz.answer) button.classList.add('is-correct');
+    if (quiz.revealed && index === quiz.selectedIndex && index !== quiz.answer) button.classList.add('is-wrong');
+    button.dataset.action = 'study-quiz-answer';
+    button.dataset.studyId = board.id;
+    button.dataset.optionIndex = String(index);
+    button.textContent = String.fromCharCode(65 + index) + ') ' + option;
+    button.disabled = Boolean(quiz.revealed);
+    button.setAttribute('aria-pressed', String(index === quiz.selectedIndex));
+    choices.appendChild(button);
+  });
+  section.appendChild(choices);
+
+  if (quiz.revealed) {
+    const correct = quiz.selectedIndex === quiz.answer;
+    const result = document.createElement('strong');
+    result.className = 'nt-study-quiz-result ' + (correct ? 'is-correct' : 'is-wrong');
+    result.textContent = correct
+      ? 'Resposta correta! Boa resolução.'
+      : 'Ainda não. A alternativa correta é ' + String.fromCharCode(65 + quiz.answer) + '.';
+    section.appendChild(result);
+    makeStudyTextBlock(section, 'Resolução comentada', quiz.explanation, 'nt-study-quiz-explanation');
+    if (!correct && quiz.whyWrong) makeStudyTextBlock(section, 'Onde costuma acontecer o erro', quiz.whyWrong);
+    if (quiz.reviewHint) makeStudyTextBlock(section, 'Dica para revisar', quiz.reviewHint);
+  }
+  return section;
+}
+
 function createStudyCardElement(board, compact = false) {
   const card = document.createElement('article');
   card.className = 'nt-study-card' + (compact ? ' is-compact' : '');
@@ -842,6 +928,8 @@ function createStudyCardElement(board, compact = false) {
   card.append(meta, title);
 
   makeStudyTextBlock(card, 'Explicação', board.summary);
+  const quizElement = createStudyQuizElement(board, compact);
+  if (quizElement) card.appendChild(quizElement);
   if (board.diagram) {
     const diagram = document.createElement('section');
     diagram.className = 'nt-study-diagram is-' + board.diagram.type;
@@ -980,6 +1068,33 @@ function handleStudyBoardAction(button) {
   if (action === 'study-related') {
     const query = String(button.dataset.query || '').trim().slice(0, 120);
     if (query) void submitQuestion(query);
+    return;
+  }
+
+  if (action === 'study-quiz-answer') {
+    if (!board.quiz || board.quiz.revealed) return;
+    const optionIndex = Number(button.dataset.optionIndex);
+    if (!Number.isInteger(optionIndex) || optionIndex < 0 || optionIndex >= board.quiz.options.length) return;
+    board.quiz.selectedIndex = optionIndex;
+    board.quiz.revealed = true;
+    const correct = optionIndex === board.quiz.answer;
+    if (board.questionSignals) brain.reward(board.questionSignals, correct ? 0.65 : -0.4);
+    updateLearnedTopics(board.questionTopics || [], correct ? 0.6 : -0.2);
+    state.interactions++;
+    const answerLabel = String.fromCharCode(65 + board.quiz.answer);
+    const answerText = board.quiz.options[board.quiz.answer];
+    const feedback = correct
+      ? 'Acertou! A alternativa ' + answerLabel + ' está correta. 🧠'
+      : 'A alternativa correta é ' + answerLabel + ') ' + answerText + '. Vamos conferir o raciocínio.';
+    const explanation = board.quiz.explanation || 'Revê o enunciado e compara cada alternativa com o conceito estudado.';
+    const reply = feedback + '\\n\\n' + explanation + (!correct && board.quiz.reviewHint ? '\\n\\nDica: ' + board.quiz.reviewHint : '');
+    renderStudyBoards();
+    renderChat();
+    renderBrainStats();
+    scheduleSave();
+    createMessage('assistant', reply);
+    showReplyBubble(feedback);
+    if (state.speakResponses) speak(feedback);
     return;
   }
 
@@ -1448,8 +1563,28 @@ async function submitQuestion(rawText, fromVoice = false) {
   let studyBoardId = '';
   if (studyIntent.isStudyRequest && !isPersonalMemoryQuestion(question)) {
     const studyQuestion = buildContextualQuestion(chatMessages, question);
-    let material = getStudyMaterial(studyQuestion, reply);
-    if (!material && reply.startsWith('Entendi:')) {
+    const practiceRequest = studyIntent.intent === 'practice';
+    let material = null;
+    if (practiceRequest) {
+      try {
+        const recentQuestionIds = state.studyBoards.map(item => item.quiz?.id).filter(Boolean).slice(-20);
+        material = await searchRadarPracticeQuestion(studyQuestion, state.learnedTopics, {
+          excludeQuestionIds: recentQuestionIds,
+        });
+      } catch (error) {
+        console.info('[Pestinha] O banco de exercícios não respondeu:', error);
+      }
+      if (!material) {
+        try {
+          material = await searchRadarKnowledge(studyQuestion, state.learnedTopics);
+        } catch (error) {
+          console.info('[Pestinha] A recuperação complementar não respondeu:', error);
+        }
+      }
+    } else {
+      material = getStudyMaterial(studyQuestion, reply);
+    }
+    if (!material && !practiceRequest && reply.startsWith('Entendi:')) {
       try {
         material = await searchRadarKnowledge(studyQuestion, state.learnedTopics);
       } catch (error) {
@@ -1457,7 +1592,11 @@ async function submitQuestion(rawText, fromVoice = false) {
       }
     }
     if (material) {
-      if (reply.startsWith('Entendi:')) {
+      if (material.quiz) {
+        reply = 'Separei uma questão autoral/similar do banco de estudos do Radar EEAR. Ela não é uma questão oficial da FAB. Abre o Mural de Estudos para responder e ver a resolução depois. ✍️';
+      } else if (practiceRequest) {
+        reply = 'Não encontrei uma questão específica para esse tópico no banco. Encontrei este material de estudo como apoio; também podes pedir outro assunto para treinar. 📚';
+      } else if (reply.startsWith('Entendi:')) {
         reply = 'Encontrei material em ' + (material.source || 'uma fonte de estudo') + '. Separei um trecho, a referência e assuntos relacionados no Mural de Estudos. 📚';
       }
       const board = sanitizeStudyBoard({
@@ -2077,7 +2216,7 @@ function bindEvents() {
       const id = button.dataset.memory;
       if (window.confirm('Remover esta lembrança do Pestinha?')) removeMemory(id);
     } else if (action === 'feedback') handleFeedback(button);
-    else if (action === 'study-reaction' || action === 'study-search' || action === 'study-open') handleStudyBoardAction(button);
+    else if (action === 'study-reaction' || action === 'study-search' || action === 'study-open' || action === 'study-related' || action === 'study-quiz-answer') handleStudyBoardAction(button);
     else if (action === 'clear-chat') {
       if (window.confirm('Apagar o histórico de conversa salvo neste aparelho?')) {
         activeReplyController?.abort();
