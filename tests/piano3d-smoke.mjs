@@ -68,6 +68,12 @@ assert.match(page, /id="coach-goal"[\s\S]*id="coach-bar"[\s\S]*id="touch-keys"/,
 assert.match(page, /function updateCoach[\s\S]*function markTouchTarget/, 'O guia deve acompanhar o alvo e o progresso.');
 assert.match(page, /data-finger/, 'A tecla-alvo deve indicar o dedo sugerido.');
 assert.match(page, /function markSustained/, 'O sustain deve ter estado visual próprio.');
+assert.match(page, /master\.gain\.value=soundVolume/, 'O volume escolhido antes da primeira nota deve inicializar o ganho mestre.');
+assert.match(page, /if\(activeSounds\.has\(midi\)\)\{if\(!sustain\)return;noteOffForce\(midi\);\}/, 'Com sustain ligado, repetir uma nota deve permitir rearticulação sem duplicar notas normais.');
+assert.match(page, /const blackWidth='clamp\(28px, 12%, 58px\)';button\.style\.width=blackWidth;button\.style\.left=`calc\(\$\{whiteIndex\*12\.5\}% - clamp\(14px, 6%, 29px\)\)`/, 'A tecla preta deve ser centralizada pela largura efetiva, inclusive quando o mínimo em pixels prevalece.');
+assert.match(touchCss, /\.piano-key\.white\{[^}]*inset 0 -7px 0/, 'As teclas brancas devem ter bisel frontal tátil.');
+assert.match(touchCss, /\.piano-key\.black\{[^}]*inset 0 -5px 0/, 'As teclas pretas devem ter relevo e acabamento próprios.');
+assert.match(touchCss, /max-height:560px\) and \(orientation:landscape\)/, 'O teclado deve se adaptar a telas baixas em orientação paisagem.');
 assert.match(page, /MAX_PARTICLES/, 'O número de partículas deve ter um teto.');
 assert.match(page, /prefers-reduced-motion:\s*reduce/, 'Movimento reduzido deve ser respeitado.');
 assert.match(touchCss, /\.piano-key\.is-sustained[\s\S]*\.piano-key\.is-hit[\s\S]*prefers-reduced-motion:reduce\)\{\.piano-key\.is-target/, 'CSS deve ter estados sustentada/acerto e versão sem animação.');
