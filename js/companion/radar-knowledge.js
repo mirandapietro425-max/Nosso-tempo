@@ -313,13 +313,25 @@ function isBibleQuestion(question) {
 function isLibraryQuestion(question) {
   return /\b(livro|romance|autor|biblioteca|obra|dom casmurro|memorias postumas|machado de assis|tolstoi|dostoievski|camus|foucault|paulo freire|milton santos|hannah arendt|santo agostinho|confissoes|aristoteles|platao|nietzsche|descartes|newton|darwin|pascal|locke)\b/i.test(String(question || ''));
 }
+async function fetchMediaWikiResource(fetcher, url) {
+  const controller = typeof AbortController === 'function' ? new AbortController() : null;
+  const timeout = controller ? setTimeout(() => controller.abort(), 9000) : null;
+  try {
+    return await fetcher(url, {
+      mode:'cors', credentials:'omit', cache:'force-cache', signal:controller?.signal,
+    });
+  } finally {
+    if (timeout) clearTimeout(timeout);
+  }
+}
+
 async function searchMediaWiki(apiRoot, query, fetcher) {
   const searchUrl = new URL(apiRoot);
   searchUrl.search = new URLSearchParams({
     action:'query', list:'search', srsearch:topicFromQuestion(query).slice(0, MAX_QUERY),
     srlimit:'4', format:'json', origin:'*',
   }).toString();
-  const first = await fetcher(searchUrl.toString(), { mode:'cors', credentials:'omit', cache:'force-cache' });
+  const first = await fetchMediaWikiResource(fetcher, searchUrl.toString());
   if (!first?.ok) return [];
   const data = await first.json();
   const hits = Array.isArray(data?.query?.search) ? data.query.search.slice(0, 3) : [];
@@ -330,7 +342,7 @@ async function searchMediaWiki(apiRoot, query, fetcher) {
     exchars:'1500', inprop:'url', pclimit:'5', titles:hits.map(hit => hit.title).join('|'),
     format:'json', origin:'*',
   }).toString();
-  const second = await fetcher(pageUrl.toString(), { mode:'cors', credentials:'omit', cache:'force-cache' });
+  const second = await fetchMediaWikiResource(fetcher, pageUrl.toString());
   if (!second?.ok) return [];
   const details = await second.json();
   return Object.values(details?.query?.pages || {}).filter(page => page?.extract)
