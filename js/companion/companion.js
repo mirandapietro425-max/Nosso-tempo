@@ -573,6 +573,17 @@ function renderChat() {
     const content = document.createElement('p');
     content.textContent = message.text;
     item.appendChild(content);
+    if (message.role === 'assistant' && typeof message.googleSearchQuery === 'string' && message.googleSearchQuery.trim()) {
+      const searchUrl = new URL('https://www.google.com/search');
+      searchUrl.searchParams.set('q', message.googleSearchQuery.slice(0, 200));
+      const searchLink = document.createElement('a');
+      searchLink.className = 'nt-chat-save-memory nt-chat-google-search';
+      searchLink.href = searchUrl.toString();
+      searchLink.target = '_blank';
+      searchLink.rel = 'noopener noreferrer';
+      searchLink.textContent = 'Abrir resultados no Google ↗';
+      item.appendChild(searchLink);
+    }
     if (message.pending && !message.text) {
       const typing = document.createElement('span');
       typing.className = 'nt-chat-typing';
@@ -1159,6 +1170,18 @@ async function submitQuestion(rawText, fromVoice = false) {
 }
 
 function performSiteAction(action) {
+  if (action.type === 'google_search_blocked') {
+    return { reply: 'Não vou abrir uma pesquisa para localizar armas, drogas, substâncias perigosas, apostas ou conteúdo impróprio. Posso ajudar com informação geral de segurança, prevenção ou contexto educativo.' };
+  }
+  if (action.type === 'google_search') {
+    const query = String(action.query || '').trim().slice(0, 200);
+    if (query.length < 2) return { reply: 'Claro! Qual assunto queres pesquisar no Google?' };
+    const reply = `Preparei a pesquisa por “${query}”. Abre os resultados no Google pelo link aqui embaixo. 🔎`;
+    createMessage('assistant', reply, { googleSearchQuery: query });
+    showReplyBubble(reply);
+    if (state.speakResponses) speak(reply);
+    return { alreadyResponded: true };
+  }
   if (action.type === 'navigate') {
     const target = document.getElementById(action.id);
     if (!target) return { reply: `Não encontrei a seção ${action.label} nesta versão do site; não alterei nada.` };
