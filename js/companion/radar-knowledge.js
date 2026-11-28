@@ -326,15 +326,20 @@ async function searchMediaWiki(apiRoot, query, fetcher) {
   if (!hits.length) return [];
   const pageUrl = new URL(apiRoot);
   pageUrl.search = new URLSearchParams({
-    action:'query', prop:'extracts|info', exintro:'1', explaintext:'1',
-    exchars:'1500', inprop:'url', titles:hits.map(hit => hit.title).join('|'),
+    action:'query', prop:'extracts|info|contributors', exintro:'1', explaintext:'1',
+    exchars:'1500', inprop:'url', pclimit:'5', titles:hits.map(hit => hit.title).join('|'),
     format:'json', origin:'*',
   }).toString();
   const second = await fetcher(pageUrl.toString(), { mode:'cors', credentials:'omit', cache:'force-cache' });
   if (!second?.ok) return [];
   const details = await second.json();
   return Object.values(details?.query?.pages || {}).filter(page => page?.extract)
-    .map(page => ({ title:String(page.title || ''), extract:String(page.extract || '').slice(0, 1500), url:String(page.fullurl || '') }));
+    .map(page => ({
+      title:String(page.title || ''),
+      extract:String(page.extract || '').slice(0, 1500),
+      url:String(page.fullurl || ''),
+      authors:Array.isArray(page.contributors) ? page.contributors.slice(0, 5).map(person => String(person?.name || '')).filter(Boolean).join(', ') : '',
+    }));
 }
 async function searchOpenKnowledge(question, fetcher) {
   if (topicFromQuestion(question).length < 3) return null;
@@ -356,7 +361,7 @@ async function searchOpenKnowledge(question, fetcher) {
           { label:'Ideia apresentada', detail:page.extract.slice(0, 300) },
           { label:'Verificação', detail:'Consulta as referências e a versão completa na fonte original.' },
         ]},
-        source:target.name + ' · trecho atribuído · ' + target.license,
+        source:target.name + ' · contribuições: ' + (page.authors || 'ver histórico da página') + ' · ' + target.license,
         sourceUrl:page.url,
         topicIds:['open:' + normalize(page.title).replace(/\s+/g,'-').slice(0,48)],
         relatedTopics:[],
