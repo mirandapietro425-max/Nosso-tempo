@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { answerFromKnowledge, getKnowledgeStats } from '../js/companion/knowledge-base.js';
+import { answerBasicQuestion, getBasicAnswerStats } from '../js/companion/basic-answers.js';
 
 const cases = [
   ['o que é ansiedade antes de uma prova?', /Antes de uma prova/],
@@ -28,5 +29,11 @@ for (const [question, expected] of cases) {
 
 assert.equal(answerFromKnowledge('uma pergunta sem conceito conhecido'), null, 'pergunta desconhecida deve ter fallback honesto');
 assert.equal(answerFromKnowledge('me dá um exemplo'), null, 'continuação sem contexto não deve reutilizar uma resposta velha');
+
+assert.ok(getBasicAnswerStats().facts >= 20, 'a camada básica deve conter fatos locais');
+assert.match(answerBasicQuestion('quanto é 48 / 6?') || '', /8/);
+assert.match(answerBasicQuestion('quanto é 12,5 + 2,5?') || '', /15/);
+assert.match(answerBasicQuestion('converta 2 km para metros') || '', /2000/);
+assert.match(answerBasicQuestion('quantos minutos tem uma hora?') || '', /60/);
 
 console.log(`OK — ${cases.length} perguntas naturais e continuações respondidas pela base local.`);

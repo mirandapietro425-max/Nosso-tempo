@@ -9,6 +9,7 @@ import { SEEDED_MEMORIES } from '../memory-of-day.js';
 import { SpikingBrain, NEURON_COUNT, SYNAPSE_COUNT } from './neural-brain.js';
 import { searchMemories, normalizeMemoryText, selectMemoriesForSpeaker } from './memory-search.js';
 import { answerFromKnowledge, getKnowledgeStats } from './knowledge-base.js';
+import { answerBasicQuestion } from './basic-answers.js';
 import { answerFromProjectKnowledge } from './project-knowledge.js';
 import { handleMusicCommand } from './music-assistant.js';
 import { classifyWakeUtterance, isLikelySpeechEcho as isSpeechEcho, VOICE_CONVERSATION_IDLE_MS } from './voice-session.js';
@@ -464,6 +465,8 @@ function responseFor(question) {
   }
   const projectAnswer = answerFromProjectKnowledge(question);
   if (projectAnswer) return projectAnswer;
+  const basicAnswer = answerBasicQuestion(question);
+  if (basicAnswer) return basicAnswer;
   const generalAnswer = answerFromKnowledge(question);
   if (generalAnswer) return generalAnswer;
   if (isPersonalMemoryQuestion(question)) return answerFromMemories(question);
