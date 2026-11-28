@@ -29,7 +29,7 @@
    BUG-R:  todos os domínios de streaming PT-BR em externalHosts.
    ═══════════════════════════════════════════════ */
 
-const CACHE_VERSION = 'v101'; // Continuação contextual do Pestinha
+const CACHE_VERSION = 'v102'; // Cinema em Dupla remoto e notificações push
 const CACHE_STATIC  = `pe-static-${CACHE_VERSION}`;
 const CACHE_DYNAMIC = `pe-dynamic-${CACHE_VERSION}`;
 const CACHE_IMAGES  = `pe-images-${CACHE_VERSION}`;
@@ -140,6 +140,34 @@ self.addEventListener('activate', (event) => {
 });
 
 // ── Mensagens ──
+self.addEventListener('push', event => {
+  let payload = {};
+  try { payload = event.data?.json() || {}; } catch (_) {}
+  event.waitUntil(self.registration.showNotification(payload.title || 'Convite do Cinema 🎬', {
+    body: payload.body || 'Alguém te chamou para assistir no Nosso-tempo.',
+    icon: '/assets/icon-192.png',
+    badge: '/assets/icon-192.png',
+    tag: payload.tag || 'nosso-tempo-watchparty',
+    data: { url: payload.url || '/?watchparty=1' },
+    renotify: true
+  }));
+});
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const target = new URL(event.notification.data?.url || '/?watchparty=1', self.location.origin).href;
+  event.waitUntil((async () => {
+    const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const client of clients) {
+      if (new URL(client.url).origin === self.location.origin) {
+        await client.focus();
+        client.postMessage({ type: 'WATCHPARTY_INVITE_OPEN' });
+        return;
+      }
+    }
+    await self.clients.openWindow(target);
+  })());
+});
+
 self.addEventListener('message', (event) => {
   if (event.data?.type === 'SKIP_WAITING') self.skipWaiting();
 });
