@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════
-   PIETRO & EMILLY — sw.js v98
+   PIETRO & EMILLY — sw.js v99
    Service Worker · Cache · Offline Support
 
    BUGS CORRIGIDOS nesta versão (v57):
@@ -29,7 +29,7 @@
    BUG-R:  todos os domínios de streaming PT-BR em externalHosts.
    ═══════════════════════════════════════════════ */
 
-const CACHE_VERSION = 'v98'; // Conversa por voz automática, saudações naturais e senha pi do Mural
+const CACHE_VERSION = 'v99'; // Conversa por voz automática, saudações naturais e senha pi do Mural
 const CACHE_STATIC  = `pe-static-${CACHE_VERSION}`;
 const CACHE_DYNAMIC = `pe-dynamic-${CACHE_VERSION}`;
 const CACHE_IMAGES  = `pe-images-${CACHE_VERSION}`;
@@ -39,10 +39,6 @@ const MAX_IMAGE_CACHE = 120;
 const STATIC_ASSETS = [
   '/css/retrospectiva.css',
   '/js/retrospectiva.js',
-  '/',
-  '/index.html',
-  '/piano-3d.html',
-  '/games/nossa-casa-3d/index.html',
   '/css/piano-3d-touch.css',
   '/manifest.json',
   '/css/main.css',
@@ -272,7 +268,17 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // HTML e navegação: network-first (garante conteúdo fresco)
+  // Páginas HTML privadas nunca entram no cache offline do service worker.
+  // A autenticação precisa ser validada pela Vercel em cada navegação.
+  if (request.mode === 'navigate' || ext === 'html' || path === '/') {
+    event.respondWith(fetchWithTimeout(request, 8000).catch(() => new Response(
+      '<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Conexão necessária</title><body><p>Conecte-se à internet para validar seu acesso ao Nosso-tempo.</p></body></html>',
+      { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } }
+    )));
+    return;
+  }
+
+  // Outros recursos continuam com suas estratégias normais.
   event.respondWith(networkFirst(request));
 });
 
