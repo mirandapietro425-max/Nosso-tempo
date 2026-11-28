@@ -9,11 +9,12 @@ import { SEEDED_MEMORIES } from '../memory-of-day.js';
 import { SpikingBrain, NEURON_COUNT, SYNAPSE_COUNT } from './neural-brain.js';
 import { searchMemories, normalizeMemoryText, selectMemoriesForSpeaker } from './memory-search.js';
 import { buildContextualQuestion } from './conversation-context.js';
-import { answerFromKnowledge, getKnowledgeStats } from './knowledge-base.js';
+import { answerFromKnowledge, getKnowledgeStats, getStudyMaterial } from './knowledge-base.js';
 import { answerFromProjectKnowledge } from './project-knowledge.js';
 import { findLearnedCorrection, rememberCorrection } from './correction-learning.js';
 import { classifyBehavior, getBehaviorModelStats } from './behavior-model.js';
 import { classifySiteAction, getSiteActionTargets } from './site-actions.js';
+import { classifyStudyIntent, extractStudyTopic, getStudyIntentStats } from './study-intent.js';
 import { handleMusicCommand } from './music-assistant.js';
 import { classifyWakeUtterance, isLikelySpeechEcho as isSpeechEcho, VOICE_CONVERSATION_IDLE_MS } from './voice-session.js';
 
@@ -24,6 +25,7 @@ let remoteSaveTimer = null;
 let remoteMemoryReady = false;
 let remoteSaveQueue = Promise.resolve();
 const MAX_MEMORIES = 240;
+const MAX_STUDY_BOARDS = 40;
 const MAX_SAVED_MESSAGES = 70;
 const SAVE_DELAY = 450;
 
@@ -38,6 +40,7 @@ const DEFAULT_STATE = Object.freeze({
   interactions: 0,
   learnedTopics: {},
   corrections: [],
+  studyBoards: [],
   memories: [],
   messages: [],
   rememberConversation: false,
@@ -72,7 +75,7 @@ const STOP_WORDS = new Set([
   'duas','tambem','ja','ainda','nao','sim','aqui','ali','la','pra','pro','porque','pq','ne','ta','to',
 ]);
 
-let state = { ...DEFAULT_STATE, memories: [], messages: [], learnedTopics: {}, importedSources: [] };
+let state = { ...DEFAULT_STATE, memories: [], messages: [], learnedTopics: {}, importedSources: [], studyBoards: [] };
 let brain = new SpikingBrain();
 let chatMessages = [];
 let activeReplyController = null;
@@ -207,6 +210,7 @@ async function loadState() {
         messages: loaded.rememberConversation && Array.isArray(loaded.messages) ? loaded.messages.slice(-MAX_SAVED_MESSAGES) : [],
         learnedTopics: loaded.learnedTopics && typeof loaded.learnedTopics === 'object' && !Array.isArray(loaded.learnedTopics) ? loaded.learnedTopics : {},
         corrections: Array.isArray(loaded.corrections) ? loaded.corrections.slice(-100) : [],
+        studyBoards: Array.isArray(loaded.studyBoards) ? loaded.studyBoards.slice(-MAX_STUDY_BOARDS).map(sanitizeStudyBoard).filter(Boolean) : [],
         importedSources: Array.isArray(loaded.importedSources) ? loaded.importedSources : [],
         brainTrainingEvents: compatibleBrain ? Math.max(0, Math.floor(Number(loaded.brainTrainingEvents) || 0)) : 0,
       };
@@ -1375,6 +1379,7 @@ function addManualMemory() {
   if (textInput) textInput.value = '';
   recordInteraction('historia', `${title} ${text}`);
   renderMemories();
+  renderStudyBoards();
   renderBrainStats();
   scheduleSave();
 }
@@ -1461,6 +1466,7 @@ function exportCompanionBackup() {
     memories: state.memories.slice(-MAX_MEMORIES),
     learnedTopics: state.learnedTopics,
     corrections: state.corrections,
+    studyBoards: state.studyBoards.slice(-MAX_STUDY_BOARDS),
     interactions: state.interactions,
     speakResponses: state.speakResponses,
     brainWeights: brain.exportWeights(),
@@ -1510,6 +1516,11 @@ async function importCompanionBackup(file) {
   state.memories = [...state.memories, ...fresh].slice(-MAX_MEMORIES);
   if (Array.isArray(backup.corrections)) {
     state.corrections = backup.corrections.slice(-100).filter(item => item && ['Pietro', 'Emilly', 'Pietro e Emilly'].includes(item.speaker) && typeof item.question === 'string' && typeof item.answer === 'string');
+  }
+  if (Array.isArray(backup.studyBoards)) {
+    const restoredBoards = backup.studyBoards.slice(-MAX_STUDY_BOARDS).map(sanitizeStudyBoard).filter(Boolean);
+    const knownBoardIds = new Set(state.studyBoards.map(item => item.id));
+    state.studyBoards = [...state.studyBoards, ...restoredBoards.filter(item => !knownBoardIds.has(item.id))].slice(-MAX_STUDY_BOARDS);
   }
   if (backup.learnedTopics && typeof backup.learnedTopics === 'object' && !Array.isArray(backup.learnedTopics)) {
     state.learnedTopics = { ...state.learnedTopics, ...Object.fromEntries(Object.entries(backup.learnedTopics).slice(0, 40).map(([key, value]) => [String(key).slice(0, 40), Math.max(0, Math.min(10000, Number(value) || 0))])) };
