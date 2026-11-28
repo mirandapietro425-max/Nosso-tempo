@@ -111,7 +111,7 @@ const openMaterial = await searchRadarKnowledge('Me explica astrofotografia', {}
 assert.match(openMaterial?.title || '', /Wikipédia · Astrofotografia/);
 assert.match(openMaterial?.sourceUrl || '', /^https:\/\/pt\.wikipedia\.org\//);
 assert.match(openMaterial?.source || '', /Colaborador A/);
-assert(wikipediaCalls.every(url => url.searchParams.get('origin') === '*'));
+assert(wikipediaCalls.every(url => url.searchParams.get('origin') === '*'), wikipediaCalls.map(url => url.toString()).join('\\n'));
 assert(wikipediaCalls.some(url => url.searchParams.get('list') === 'search'));
 
 
