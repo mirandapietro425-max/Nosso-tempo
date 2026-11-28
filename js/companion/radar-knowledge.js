@@ -206,7 +206,7 @@ async function findLibraryMaterial(question, doc, fetcher) {
   };
 }
 function isBibleQuestion(question) {
-  return /\b(biblia|testamento|tanakh|tor[aá]|evangelho|profeta|profecia|salmo|genesis|gênesis|êxodo|exodo|levitico|deuteronomio|josue|juizes|samuel|cronicas|salmos|proverbios|eclesiastes|isaias|jeremias|ezequiel|daniel|mateus|marcos|lucas|joao|atos|romanos|corintios|galatas|efesios|apocalipse|enoque|jubileus|tobias|judite|siracida|baruc|macabeus|versiculo|capitulo)\b/i.test(String(question || ''));
+  return /\\b(biblia|bíblia|testamento|tanakh|tor[aá]|evangelho|profeta|profecia|salmo|gen[eê]sis|êxodo|exodo|lev[ií]tico|deuteron[oô]mio|josu[eé]|ju[ií]zes|samuel|cr[oô]nicas|salmos|prov[eé]rbios|eclesiastes|isa[ií]as|jeremias|ezequiel|daniel|mateus|marcos|lucas|jo[aã]o|atos|romanos|cor[ií]ntios|g[aá]latas|ef[eé]sios|apocalipse|enoque|jubileus|tobias|judite|sir[aá]cida|baruc|macabeus|vers[ií]culo|cap[ií]tulo)\\b/i.test(String(question || ''));
 }
 function isLibraryQuestion(question) {
   return /\b(livro|romance|autor|biblioteca|obra|dom casmurro|memorias postumas|machado de assis|tolstoi|dostoievski|camus|foucault|paulo freire|milton santos|hannah arendt|santo agostinho|confissoes|aristoteles|platao|nietzsche|descartes|newton|darwin|pascal|locke)\b/i.test(String(question || ''));
