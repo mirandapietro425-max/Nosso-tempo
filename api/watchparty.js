@@ -91,6 +91,7 @@ function sendInvitePush(subscriptions, from, content) {
   }));
 }
 export default async function handler(req, res) {
+  res.setHeader('Cache-Control', 'private, no-store, max-age=0');
   const user = session(req);
   if (!user) return res.status(401).json({ error: 'Sessão inválida.' });
   if (req.method === 'GET' && req.query?.action === 'push-key') {
