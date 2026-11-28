@@ -1082,6 +1082,27 @@ async function submitQuestion(rawText, fromVoice = false) {
   const input = document.getElementById('nt-companion-input');
   if (input) input.value = '';
 
+  const youtubeUrl = question.match(/https?:\/\/(?:www\.)?(?:youtube\.com\/[^\s]+|youtu\.be\/[^\s]+)/i)?.[0] || '';
+  const asksEmilyToWatch = /\b(emilly|emily)\b/i.test(question) && /\b(video|assistir|ver)\b/i.test(question);
+  if (asksEmilyToWatch) {
+    if (!youtubeUrl) {
+      const reply = 'Claro! Me manda o link do vídeo do YouTube que você quer compartilhar. Aí eu envio um convite para ela pelo Cinema em Dupla.';
+      createMessage('assistant', reply, { questionSignals: signals, questionText: question });
+      showReplyBubble(reply);
+      if (state.speakResponses) speak(reply);
+      return;
+    }
+    const title = question.replace(youtubeUrl, '').replace(/\b(quero que|a emilly|a emily|emilly|emily|veja|assista|ver|assistir|esse|este|tal|video|vídeo|por favor)\b/gi, ' ').replace(/\s+/g, ' ').trim();
+    if (typeof window._wpInviteVideo === 'function') {
+      await window._wpInviteVideo({ url: youtubeUrl, title: title || 'Vídeo do YouTube' });
+      const reply = 'Convite enviado! Quando ela entrar no Nosso-tempo, vai receber o aviso e poderá abrir o vídeo no Cinema em Dupla. 🎬';
+      createMessage('assistant', reply, { questionSignals: signals, questionText: question });
+      showReplyBubble(reply);
+      if (state.speakResponses) speak(reply);
+      return;
+    }
+  }
+
   try {
     const musicResult = await handleMusicCommand(question);
     if (musicResult?.handled) {
@@ -1751,6 +1772,15 @@ export async function initCompanion() {
   await loadState();
   createWidget();
   bindEvents();
+  window.addEventListener('pestinha:watch-invite', event => {
+    const from = event.detail?.from === 'pietro' ? 'Pietro' : 'Emilly';
+    const content = String(event.detail?.content || 'um vídeo').slice(0, 120);
+    const message = `${from} pediu para você assistir: ${content}. O convite está aqui no Cinema em Dupla. 🎬`;
+    createMessage('assistant', message, { welcome: true, source: 'watchparty-invite' });
+    showReplyBubble(message);
+    if (state.speakResponses) speak(message);
+    setMood('surpreso', 'Chegou um convite de cinema! 🎬');
+  });
   renderChat();
   renderMemories();
   renderBrainStats();
