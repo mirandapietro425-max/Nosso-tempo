@@ -40,7 +40,7 @@ export function rememberCorrection(corrections, { question, answer, speaker, cre
     !(item?.speaker === speaker && normalizeCorrectionQuestion(item.question) === normalized)
   );
   retained.push({
-    id: \`correction-\${Number(createdAt) || Date.now()}-\${Math.random().toString(36).slice(2, 8)}\`,
+    id: 'correction-' + (Number(createdAt) || Date.now()) + '-' + Math.random().toString(36).slice(2, 8),
     question: cleanQuestion,
     answer: cleanAnswer,
     speaker,
