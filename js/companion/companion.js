@@ -12,6 +12,8 @@ import { buildContextualQuestion } from './conversation-context.js';
 import { answerFromKnowledge, getKnowledgeStats } from './knowledge-base.js';
 import { answerFromProjectKnowledge } from './project-knowledge.js';
 import { findLearnedCorrection, rememberCorrection } from './correction-learning.js';
+import { classifyBehavior } from './behavior-model.js';
+import { classifySiteAction } from './site-actions.js';
 import { handleMusicCommand } from './music-assistant.js';
 import { classifyWakeUtterance, isLikelySpeechEcho as isSpeechEcho, VOICE_CONVERSATION_IDLE_MS } from './voice-session.js';
 
@@ -323,6 +325,14 @@ function updateLearnedTopics(topics, amount = 1) {
 function recordInteraction(action, text = '', voice = false) {
   applyElapsedNeeds();
   const { signals, topics } = buildSensoryInput({ action, text, voice });
+  const behavior = classifyBehavior(text);
+  if (behavior.confidence >= 0.5) {
+    if (behavior.label === 'frustration') signals.frustracao = Math.max(signals.frustracao, 0.85);
+    else if (behavior.label === 'confusion') signals.frustracao = Math.max(signals.frustracao, 0.65);
+    else if (behavior.label === 'praise' || behavior.label === 'gratitude') signals.elogio = Math.max(signals.elogio, 0.75);
+    else if (behavior.label === 'request_example' || behavior.label === 'request_simplify' || behavior.label === 'request_details') signals.curiosidade = Math.max(signals.curiosidade, 0.75);
+    else if (behavior.label === 'sadness') signals.quietude = Math.max(signals.quietude, 0.55);
+  }
   lastQuestionSignals = signals;
   // A conversa é uma observação, não um elogio automático. O cérebro só
   // recebe recompensa quando alguém avalia a resposta ou interage com o pet.
@@ -515,6 +525,19 @@ function responseFor(question) {
   if (projectAnswer) return projectAnswer;
   const generalAnswer = answerFromKnowledge(question);
   if (generalAnswer) return generalAnswer;
+
+  const behavior = classifyBehavior(question);
+  if (behavior.confidence >= 0.5) {
+    if (behavior.label === 'gratitude') return 'De nada! Que bom que isso ajudou. Quando precisar, pode continuar daqui. 🐾';
+    if (behavior.label === 'apology') return 'Tudo certo. Não precisa se preocupar; podemos continuar de onde paramos. 💛';
+    if (behavior.label === 'confusion') return 'Sem problema. Vamos por partes: qual pedaço ficou confuso? Posso tentar com outras palavras ou um exemplo.';
+    if (behavior.label === 'frustration') return 'Desculpa, parece que minha resposta não resolveu. Me diz o que ficou errado ou faltou, e eu tento por outro caminho.';
+    if (behavior.label === 'praise') return 'Que bom que agora deu certo! Vou considerar teu retorno para ajustar minhas próximas respostas. 💛';
+    if (behavior.label === 'sadness') return 'Poxa, sinto muito que o dia esteja difícil. Quer me contar o que aconteceu ou prefere conversar sobre outra coisa?';
+    if (behavior.label === 'request_example') return 'Claro. Qual assunto tu queres ver em um exemplo prático?';
+    if (behavior.label === 'request_simplify') return 'Posso simplificar. Me diz qual parte ou assunto queres que eu explique de outro jeito.';
+    if (behavior.label === 'request_details') return 'Claro, vamos aprofundar. Qual parte queres explorar primeiro?';
+  }
 
   const conversational = localConversationalReply(question);
   if (conversational) return conversational;
@@ -1107,6 +1130,19 @@ async function submitQuestion(rawText, fromVoice = false) {
     console.warn('[Pestinha] Falha no comando musical:', error);
   }
 
+  const siteAction = classifySiteAction(question);
+  if (siteAction) {
+    const result = performSiteAction(siteAction);
+    if (!result.alreadyResponded) {
+      createMessage('assistant', result.reply, { questionSignals: signals, questionTopics: classifyTopics(question), questionText: question, questionSpeaker: state.activeSpeaker });
+      showReplyBubble(result.reply);
+      if (state.speakResponses) speak(result.reply);
+    }
+    renderBrainStats();
+    renderStatus();
+    return;
+  }
+
   const reply = responseFor(question);
   createMessage('assistant', reply, { questionSignals: signals, questionTopics: classifyTopics(question), questionText: question, questionSpeaker: state.activeSpeaker });
   showReplyBubble(reply);
@@ -1114,6 +1150,41 @@ async function submitQuestion(rawText, fromVoice = false) {
 
   renderBrainStats();
   renderStatus();
+}
+
+function performSiteAction(action) {
+  if (action.type === 'navigate') {
+    const target = document.getElementById(action.id);
+    if (!target) return { reply: `Não encontrei a seção ${action.label} nesta versão do site; não alterei nada.` };
+    try { target.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    catch (_) { target.scrollIntoView(); }
+    try { window.history.replaceState(null, '', `#${action.id}`); } catch (_) {}
+    return { reply: `Pronto! Estou abrindo ${action.label} no Nosso Tempo. ✨` };
+  }
+  if (action.type === 'companion_tab') {
+    setTab(action.tab);
+    const labels = { memorias: 'meu caderno de memórias', cerebro: 'meu painel de aprendizado', conversa: 'nossa conversa' };
+    return { reply: `Abri ${labels[action.tab] || 'essa aba'}. 🐾` };
+  }
+  if (action.type === 'pet') {
+    petAction(action.action);
+    const replies = {
+      carinho: 'Oba, recebi carinho! 💗',
+      brincar: 'Vamos brincar! 🎾',
+      descansar: 'Vou descansar um pouquinho. 💤',
+    };
+    return { reply: replies[action.action] || 'Prontinho!' };
+  }
+  if (action.type === 'save_previous_message') {
+    const userMessages = chatMessages.filter(message => message.role === 'user');
+    const previous = userMessages.length >= 2 ? userMessages[userMessages.length - 2] : null;
+    if (!previous) return { reply: 'Manda primeiro a frase ou história que queres guardar. Depois diz “guarda isso na memória”.' };
+    if (previous.savedMemoryId) return { reply: 'Essa mensagem já está guardada no meu caderno. 📖' };
+    if (String(previous.text || '').trim().length < 12) return { reply: 'Essa mensagem ficou curta demais para virar uma lembrança. Podes me contar um pouco mais?' };
+    saveMessageAsMemory(previous.id);
+    return { alreadyResponded: true };
+  }
+  return { reply: 'Ainda não sei executar esse comando dentro do site.' };
 }
 
 function petAction(action) {
