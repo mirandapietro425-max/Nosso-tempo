@@ -65,7 +65,7 @@ function scoreDocument(question, doc, preferences) {
   let score = 0;
   for (const term of doc.terms) {
     const normalized = normalize(term);
-    if (normalized && q.includes(normalized)) score += 1.7 + Math.min(normalized.length / 22, 1.2);
+    if (normalized && (' ' + q + ' ').includes(' ' + normalized + ' ')) score += 1.7 + Math.min(normalized.length / 22, 1.2);
     else {
       const termTokens = tokens(term);
       if (termTokens.length && termTokens.every(token => qTokens.has(token))) score += 1.1;
