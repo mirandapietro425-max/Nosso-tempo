@@ -791,7 +791,9 @@ function sanitizeStudyBoard(value) {
     author: ['Pietro', 'Emilly', 'Pietro e Emilly'].includes(value.author) ? value.author : 'Pietro',
     createdAt: Number(value.createdAt) || Date.now(),
     reaction,
-    questionSignals: value.questionSignals && typeof value.questionSignals === 'object' ? value.questionSignals : null,
+    questionSignals: value.questionSignals && typeof value.questionSignals === 'object'
+      ? Object.fromEntries(['carinho', 'brincadeira', 'conversa', 'historia', 'elogio', 'frustracao', 'quietude', 'curiosidade', 'descanso', 'voz'].map(key => [key, Math.max(0, Math.min(1, Number(value.questionSignals[key]) || 0))]))
+      : null,
     questionTopics: Array.isArray(value.questionTopics) ? value.questionTopics.slice(0, 12).map(item => String(item).slice(0, 32)) : [],
   };
 }
