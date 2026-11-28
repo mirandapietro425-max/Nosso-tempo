@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+const adapter = readFileSync(new URL('../js/watchparty-remote.js', import.meta.url), 'utf8');
+const api = readFileSync(new URL('../api/watchparty.js', import.meta.url), 'utf8');
+const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
+assert.match(adapter, /POLL_MS = 2500/);
+assert.match(adapter, /enableWatchPartyNotifications/);
+assert.match(api, /\['pietro', 'emilly'\]/);
+assert.match(api, /GITHUB_DATA_REPO/);
+assert.match(api, /VAPID_PUBLIC_KEY/);
+assert.match(api, /body\.data\?\.to/);
+assert.match(sw, /addEventListener\('push'/);
+assert.match(sw, /addEventListener\('notificationclick'/);
+console.log('OK — watch party remoto, escopo de duas contas e notificação push conectados.');
