@@ -23,7 +23,7 @@ assert.match(watch, /action === 'yt-state'/);
 assert.match(watch, /publishYouTubeState/);
 assert.match(watch, /showSharedVideo/);
 assert.match(watch, /WATCHPARTY_INVITE_OPEN/);
-assert.match(watch, /searchParams\.get\('watchparty'\)/);
+assert.match(watch, /new URLSearchParams\(location\.search\)\.get\('watchparty'\)/);
 assert.match(sw, /addEventListener\('push'/);
 assert.match(sw, /addEventListener\('notificationclick'/);
 console.log('OK — watch party remoto, escopo de duas contas e notificação push conectados.');
