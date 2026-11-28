@@ -1159,7 +1159,13 @@ function performSiteAction(action) {
     if (!target) return { reply: `Não encontrei a seção ${action.label} nesta versão do site; não alterei nada.` };
     try { target.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
     catch (_) { target.scrollIntoView(); }
-    try { window.history.replaceState(null, '', `#${action.id}`); } catch (_) {}
+    try {
+      const nextUrl = new URL(window.location.href);
+      nextUrl.hash = action.id;
+      window.history.replaceState(window.history.state, '', nextUrl);
+    } catch (_) {
+      try { window.location.hash = action.id; } catch (_) {}
+    }
     return { reply: `Pronto! Estou abrindo ${action.label} no Nosso Tempo. ✨` };
   }
   if (action.type === 'companion_tab') {
