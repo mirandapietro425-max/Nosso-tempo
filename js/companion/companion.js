@@ -1094,8 +1094,10 @@ async function submitQuestion(rawText, fromVoice = false) {
     }
     const title = question.replace(youtubeUrl, '').replace(/\b(quero que|a emilly|a emily|emilly|emily|veja|assista|ver|assistir|esse|este|tal|video|vídeo|por favor)\b/gi, ' ').replace(/\s+/g, ' ').trim();
     if (typeof window._wpInviteVideo === 'function') {
-      await window._wpInviteVideo({ url: youtubeUrl, title: title || 'Vídeo do YouTube' });
-      const reply = 'Convite enviado! Quando ela entrar no Nosso-tempo, vai receber o aviso e poderá abrir o vídeo no Cinema em Dupla. 🎬';
+      const sent = await window._wpInviteVideo({ url: youtubeUrl, title: title || 'Vídeo do YouTube' });
+      const reply = sent
+        ? 'Convite enviado! Quando ela entrar no Nosso-tempo, vai receber o aviso e poderá abrir o vídeo no Cinema em Dupla. 🎬'
+        : 'Não consegui enviar o convite agora. Confere se você está conectado à sua conta e tenta novamente.';
       createMessage('assistant', reply, { questionSignals: signals, questionText: question });
       showReplyBubble(reply);
       if (state.speakResponses) speak(reply);
