@@ -175,6 +175,7 @@
 .nt-companion-composer button { flex: 0 0 39px; width: 39px; height: 39px; border: 0; border-radius: 13px; color: white; background: linear-gradient(135deg,#c75d85,#9e3c66); font-size: 1rem; cursor: pointer; }
 .nt-companion-composer button:first-of-type { color: #97516d; background: #fbe8ef; }
 .nt-companion-composer button.is-listening { color: #fff; background: #c74462; animation: nt-listen-pulse 1s infinite; }
+.nt-companion-voice-status { margin: 0; padding: .42rem .8rem .1rem; color: #81516a; background: #fff; font-size: .68rem; line-height: 1.4; }
 .nt-companion-privacy-note { margin: 0; padding: .15rem .9rem .65rem; color: #a17d8d; background: white; font-size: .59rem; line-height: 1.4; }
 .nt-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
 
