@@ -5,7 +5,13 @@ const source = readFileSync(new URL('../js/companion/companion.js', import.meta.
 assert.ok(source.includes("import { classifyBehavior, getBehaviorModelStats } from './behavior-model.js'"));
 assert.ok(source.includes("import { classifySiteAction, getSiteActionTargets } from './site-actions.js'"));
 assert.ok(source.includes("import { classifyStudyIntent, extractStudyTopic, getStudyIntentStats } from './study-intent.js'"));
-assert.ok(source.includes('getStudyMaterial(question, reply)'));
+assert.ok(source.includes("import { searchRadarKnowledge, getRadarKnowledgeStats } from './radar-knowledge.js'"));
+assert.ok(source.includes('searchRadarKnowledge(studyQuestion, state.learnedTopics)'));
+assert.ok(source.includes('sourceUrl: sanitizeStudySourceUrl(value.sourceUrl)'));
+assert.ok(source.includes("button.dataset.action = 'study-related'"));
+assert.ok(source.includes("sourceLink.textContent = 'Abrir fonte original ↗'"));
+assert.ok(source.includes('getRadarKnowledgeStats()'));
+assert.ok(source.includes('getStudyMaterial(studyQuestion, reply)'));
 assert.ok(source.includes('state.studyBoards = [...state.studyBoards, board].slice(-MAX_STUDY_BOARDS)'));
 assert.ok(source.includes('function renderStudyBoards()'));
 assert.ok(source.includes('function createStudyCardElement(board, compact = false)'));
