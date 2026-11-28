@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {
   searchRadarKnowledge,
+  searchRadarPracticeQuestion,
   getRadarKnowledgeStats,
   clearRadarKnowledgeCache,
 } from '../js/companion/radar-knowledge.js';
@@ -12,6 +13,8 @@ assert.equal(stats.portuguese, 7);
 assert.equal(stats.english, 7);
 assert.equal(stats.bibleAndBooks, 5);
 assert.equal(stats.documents, 34);
+assert.equal(stats.questionPacks, 28);
+assert.equal(stats.authorialQuestions, 420);
 
 clearRadarKnowledgeCache();
 let requested = '';
@@ -109,4 +112,69 @@ assert.match(openMaterial?.sourceUrl || '', /^https:\/\/pt\.wikipedia\.org\//);
 assert(wikipediaCalls.every(url => url.searchParams.get('origin') === '*'));
 assert(wikipediaCalls.some(url => url.searchParams.get('list') === 'search'));
 
-console.log('OK — recuperação do Radar EEAR, Bíblia, catálogo com direitos e fallback Wikimedia (fetch simulado).');
+
+clearRadarKnowledgeCache();
+const questionPack = [
+  {
+    id: 'm45-fis-cinematica-01',
+    topic: 'Cinemática',
+    subtopic: 'referencial e repouso',
+    prompt: 'Um elevador sobe verticalmente a 2 m/s. Qual é a velocidade da pessoa em relação ao elevador e ao prédio?',
+    options: ['0 m/s e +2 m/s', '+2 m/s e 0 m/s', '-2 m/s e +2 m/s', '0 m/s e -2 m/s'],
+    answer: 0,
+    explanation: 'A pessoa está em repouso no referencial do elevador e acompanha o elevador a +2 m/s em relação ao prédio.',
+    difficulty: 'intermediária',
+    origin: 'autoral/similar',
+    contentId: 'fis-cinematica',
+    skill: 'identificar a dependência do movimento em relação ao referencial',
+    commonError: 'Supor que repouso ou movimento seja uma propriedade absoluta.',
+    whyWrong: 'As demais alternativas trocam o referencial ou invertem o sentido positivo.',
+    reviewHint: 'Complete a frase: velocidade em relação a quem?',
+  },
+  {
+    id: 'm45-fis-cinematica-02',
+    topic: 'Cinemática',
+    subtopic: 'posição e deslocamento',
+    prompt: 'Um móvel passa de x = -4 m para x = 11 m. Qual é o deslocamento?',
+    options: ['-15 m', '-7 m', '+15 m', '+7 m'],
+    answer: 2,
+    explanation: 'O deslocamento é a posição final menos a inicial: 11 - (-4) = +15 m.',
+    difficulty: 'intermediária',
+    origin: 'autoral/similar',
+    contentId: 'fis-cinematica',
+    skill: 'calcular deslocamento com posições orientadas',
+  },
+  {
+    id: 'not-authored',
+    topic: 'Cinemática',
+    prompt: 'Não deve entrar no treino.',
+    options: ['A', 'B'],
+    answer: 0,
+    explanation: 'origem não identificada',
+    origin: 'official-copy',
+    contentId: 'fis-cinematica',
+  },
+];
+const practice = await searchRadarPracticeQuestion('Me passa uma questão de cinemática', {}, {
+  choiceIndex: 0,
+  fetch: async url => {
+    assert.match(String(url), /public\\/questions\\/fisica\\/fis-cinematica\\.json$/);
+    return { ok: true, text: async () => JSON.stringify(questionPack) };
+  },
+});
+assert.equal(practice?.intent, 'practice');
+assert.equal(practice?.quiz?.id, 'm45-fis-cinematica-01');
+assert.equal(practice?.quiz?.answer, 0);
+assert.equal(practice?.quiz?.options.length, 4);
+assert.match(practice?.sourceUrl || '', /public\\/questions\\/fisica\\/fis-cinematica\\.json$/);
+assert.equal(practice?.source, 'Radar EEAR · questão autoral/similar · não oficial');
+
+clearRadarKnowledgeCache();
+const nextPractice = await searchRadarPracticeQuestion('Me passa uma questão de cinemática', {}, {
+  excludeQuestionIds: ['m45-fis-cinematica-01'],
+  choiceIndex: 0,
+  fetch: async () => ({ ok: true, text: async () => JSON.stringify(questionPack) }),
+});
+assert.equal(nextPractice?.quiz?.id, 'm45-fis-cinematica-02');
+
+console.log('OK — recuperação do Radar EEAR, questões, Bíblia, catálogo com direitos e fallback Wikimedia (fetch simulado).');
