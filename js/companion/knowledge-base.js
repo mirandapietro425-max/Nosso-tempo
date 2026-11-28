@@ -285,7 +285,7 @@ const KNOWLEDGE = [
   ...GENERATED_KNOWLEDGE,
 ];
 
-const STOP = new Set('a o os as um uma de da do das dos em no na nos nas e ou que qual quais quem como quando onde por para com sem sobre me te se eu voce voces ele ela isso essa esse aquele aquela foi era ser estar tem tinha sao sendo mais muito muita pouco pouca tambem ja ainda nao sim aqui ali la pra pro porque pq ne ta to eh entre sobre'.split(' '));
+const STOP = new Set('a o os as um uma uns umas de da do das dos em no na nos nas e ou que qual quais quem como quando onde por para com sem sobre me te se eu voce voces ele ela isso essa esse aquele aquela foi era ser estar tem tinha sao sendo mais muito muita pouco pouca tambem ja ainda nao sim aqui ali la pra pro porque pq ne ta to eh entre explica explique explicar fale fala falar conte conta contar ensina ensine ensinar quero gostaria poderia pode aprender entender resumo resuma resumir exemplo exemplos desenha desenhe desenho esquema esqueminha diagrama fluxograma mapa mental compara compare comparar diferenca google pesquisa pesquisar pesquise procura procurar procure busca buscar busque'.split(' '));
 const SHORT_WORDS = new Set(['pi', 'ia', 'ph', 'pib', 'onu', 'dna', 'html', 'css', 'lgpd', '2fa']);
 const norm = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ').trim();
 const words = value => [...new Set(norm(value).split(' ').filter(w => (w.length > 2 || SHORT_WORDS.has(w)) && !STOP.has(w)))];
@@ -411,6 +411,122 @@ export function answerFromKnowledge(question) {
   if (/\b(mais detalhes|aprofund[a-z]*)\b/.test(q) && DETAILS[norm(best.title)]) return `${best.answer}\n\nUm pouco mais a fundo: ${DETAILS[norm(best.title)]}`;
   if (/\b(mais simples|de um jeito simples|como se eu fosse crianca)\b/.test(q) && EXAMPLES[norm(best.title)]) return `${best.answer}\n\nDe um jeito mais simples: ${EXAMPLES[norm(best.title)]}`;
   return best.answer;
+}
+
+
+const STUDY_DIAGRAMS = {
+  'fotossintese': {
+    type: 'flow', title: 'Como a planta produz açúcares',
+    nodes: [
+      { label: 'Luz solar', detail: 'Fornece energia ao processo.' },
+      { label: 'Água + CO₂', detail: 'Entram como matérias-primas.' },
+      { label: 'Cloroplastos', detail: 'A energia luminosa é convertida em energia química.' },
+      { label: 'Açúcares + O₂', detail: 'A planta produz moléculas orgânicas e libera oxigênio.' },
+    ],
+  },
+  'ciclo da agua': {
+    type: 'cycle', title: 'Etapas do ciclo da água',
+    nodes: [
+      { label: 'Evaporação', detail: 'A água líquida passa para vapor.' },
+      { label: 'Condensação', detail: 'O vapor esfria e forma gotículas nas nuvens.' },
+      { label: 'Precipitação', detail: 'A água retorna à superfície.' },
+      { label: 'Infiltração e escoamento', detail: 'Parte entra no solo e parte segue para rios e oceanos.' },
+    ],
+  },
+  'cadeia alimentar': {
+    type: 'flow', title: 'Transferência de matéria e energia',
+    nodes: [
+      { label: 'Produtor', detail: 'Exemplo: capim, que produz matéria orgânica.' },
+      { label: 'Consumidor primário', detail: 'Exemplo: gafanhoto, que se alimenta do produtor.' },
+      { label: 'Consumidor secundário', detail: 'Exemplo: sapo, que pode comer o gafanhoto.' },
+      { label: 'Decompositores', detail: 'Fungos e bactérias reciclam nutrientes da matéria orgânica.' },
+    ],
+  },
+  'algoritmo': {
+    type: 'flow', title: 'Estrutura básica de um algoritmo',
+    nodes: [
+      { label: 'Entrada', detail: 'Recebe dados ou informações.' },
+      { label: 'Processamento', detail: 'Executa instruções e decisões.' },
+      { label: 'Saída', detail: 'Apresenta o resultado.' },
+    ],
+  },
+  'mitose': {
+    type: 'flow', title: 'Resumo das etapas da mitose',
+    nodes: [
+      { label: 'Prófase', detail: 'Cromossomos se condensam e o fuso começa a se organizar.' },
+      { label: 'Metáfase', detail: 'Cromossomos se alinham no plano equatorial.' },
+      { label: 'Anáfase', detail: 'Cromátides-irmãs se separam.' },
+      { label: 'Telófase + citocinese', detail: 'Núcleos se reorganizam e o citoplasma se divide.' },
+    ],
+  },
+  'meiose': {
+    type: 'flow', title: 'Duas divisões da meiose',
+    nodes: [
+      { label: 'Célula diploide', detail: 'O DNA é duplicado antes do início da meiose.' },
+      { label: 'Meiose I', detail: 'Cromossomos homólogos são separados.' },
+      { label: 'Meiose II', detail: 'Cromátides-irmãs são separadas.' },
+      { label: 'Quatro células haploides', detail: 'Em geral, com combinações genéticas diferentes.' },
+    ],
+  },
+  'isomeria de funcao': {
+    type: 'compare', title: 'Mesma fórmula, funções orgânicas diferentes',
+    items: [
+      { label: 'Etanol', detail: 'CH₃CH₂OH · álcool · possui grupo –OH ligado ao carbono.' },
+      { label: 'Metoximetano', detail: 'CH₃OCH₃ · éter · possui oxigênio entre dois carbonos.' },
+    ],
+  },
+  'inducao eletromagnetica': {
+    type: 'flow', title: 'Ideia central da indução eletromagnética',
+    nodes: [
+      { label: 'Fluxo magnético varia', detail: 'O campo ou o movimento relativo muda o fluxo através do circuito.' },
+      { label: 'Tensão induzida', detail: 'A variação do fluxo induz uma força eletromotriz.' },
+      { label: 'Corrente induzida', detail: 'Se o circuito estiver fechado, pode surgir corrente.' },
+    ],
+  },
+};
+
+export function getStudyMaterial(question, answerText = '') {
+  const q = norm(question);
+  if (!q || /\b(nossa historia|meu namoro|minha namorada|nossas memorias|o que eu fiz|o que aconteceu comigo)\b/.test(q)) return null;
+  const ranked = rankKnowledge(question);
+  const best = ranked[0];
+  if (!best || best.score < 0.58) return null;
+  if (best.matchedWords < Math.min(2, ranked.length) && !best.titleMatched) return null;
+
+  const direct = KNOWLEDGE
+    .filter(([title]) => q.includes(norm(title)))
+    .map(([title, , answer, example = '']) => ({ title, answer, example }));
+  const pair = direct.length >= 2
+    ? direct.slice(0, 2)
+    : ranked.filter(item => item.titleMatched && item.score >= 0.52).slice(0, 2);
+
+  if (/\b(diferenca|compare|comparar|comparacao|versus|vs|relacao entre)\b/.test(q) && pair.length === 2 && pair[0].title !== pair[1].title) {
+    return {
+      intent: 'compare',
+      title: titleCase(pair[0].title) + ' × ' + titleCase(pair[1].title),
+      summary: String(answerText || '').slice(0, 1800),
+      diagram: {
+        type: 'compare',
+        title: 'Compare os dois conceitos',
+        items: pair.map(item => ({ label: titleCase(item.title), detail: item.answer })),
+      },
+      example: '',
+      detail: '',
+      source: 'Base local de conhecimento do Pestinha',
+    };
+  }
+
+  const key = norm(best.title);
+  const example = best.example || EXAMPLES[key] || '';
+  return {
+    intent: 'explain',
+    title: titleCase(best.title),
+    summary: String(answerText || best.answer).slice(0, 1800),
+    example: String(example).slice(0, 900),
+    detail: String(DETAILS[key] || '').slice(0, 900),
+    diagram: STUDY_DIAGRAMS[key] || null,
+    source: 'Base local de conhecimento do Pestinha',
+  };
 }
 
 export function getKnowledgeStats() {
