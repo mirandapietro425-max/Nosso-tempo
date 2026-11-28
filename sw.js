@@ -94,6 +94,7 @@ const STATIC_ASSETS = [
   '/css/memory-album.css',
   '/js/progress.js',
   '/js/watchparty.js',
+  '/js/watchparty-remote.js',
   '/js/companion/knowledge-base.js',
 ];
 
