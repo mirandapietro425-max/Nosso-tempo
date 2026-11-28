@@ -7,6 +7,7 @@ const followUps = [
   'Me explica isso de outro jeito',
   'Me dá um exemplo',
   'Me mostra outro exemplo',
+  'Me explica isso de novo',
   'Faz um desenho disso',
 ];
 for (const question of followUps) {
