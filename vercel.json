@@ -1,41 +1,14 @@
 {
+  "proxy": {
+    "entrypoint": "proxy.js",
+    "matcher": ["/((?!login.html|api/auth/login|api/auth/logout|favicon.ico|.*\\.[^/]+$).*)"]
+  },
   "headers": [
-    {
-      "source": "/",
-      "headers": [
-        { "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" },
-        { "key": "X-Content-Type-Options", "value": "nosniff" }
-      ]
-    },
-    {
-      "source": "/index.html",
-      "headers": [
-        { "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }
-      ]
-    },
-    {
-      "source": "/sw.js",
-      "headers": [
-        { "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }
-      ]
-    },
-    {
-      "source": "/js/:path*",
-      "headers": [
-        { "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }
-      ]
-    },
-    {
-      "source": "/css/:path*",
-      "headers": [
-        { "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }
-      ]
-    },
-    {
-      "source": "/manifest.json",
-      "headers": [
-        { "key": "Cache-Control", "value": "no-cache, must-revalidate" }
-      ]
-    }
+    {"source": "/", "headers": [{"key":"Cache-Control","value":"no-cache, no-store, must-revalidate"},{"key":"X-Content-Type-Options","value":"nosniff"}]},
+    {"source": "/index.html", "headers": [{"key":"Cache-Control","value":"no-cache, no-store, must-revalidate"}]},
+    {"source": "/sw.js", "headers": [{"key":"Cache-Control","value":"no-cache, no-store, must-revalidate"}]},
+    {"source": "/js/:path*", "headers": [{"key":"Cache-Control","value":"no-cache, no-store, must-revalidate"}]},
+    {"source": "/css/:path*", "headers": [{"key":"Cache-Control","value":"no-cache, no-store, must-revalidate"}]},
+    {"source": "/manifest.json", "headers": [{"key":"Cache-Control","value":"no-cache, must-revalidate"}]}
   ]
 }
