@@ -178,24 +178,14 @@ async function loadState() {
     if (!snapshot.exists() && !remoteState && remoteUserId === 'pietro') snapshot = await getDoc(LEGACY_STORAGE_REF);
     const loadedState = remoteState || (snapshot.exists() ? snapshot.data() : null);
     if (loadedState) {
-      const snapshot = { exists: () => true, data: () => loadedState };
-    if (snapshot.exists()) {
-      const loaded = snapshot.data() || {};
+      const loaded = loadedState || {};
       const compatibleBrain = Number(loaded.version) === 2;
-      const seed = compatibleBrain
-        ? ((Number(loaded.brainSeed) >>> 0) || createBrainSeed())
-        : createBrainSeed();
+      const seed = compatibleBrain ? ((Number(loaded.brainSeed) >>> 0) || createBrainSeed()) : createBrainSeed();
       state = {
-        ...DEFAULT_STATE,
-        ...loaded,
-        version: 2,
-        activeSpeaker: ['Pietro', 'Emilly', 'Pietro e Emilly'].includes(loaded.activeSpeaker) ? loaded.activeSpeaker : 'Pietro',
-        // Falar é o comportamento padrão solicitado para o Pestinha; uma
-        // preferência explicitamente salva como false continua respeitada.
+        ...DEFAULT_STATE, ...loaded, version: 2,
+        activeSpeaker: ['Pietro', 'Emilly', 'Pietro e Emilly'].includes(loaded.activeSpeaker) ? loaded.activeSpeaker : (remoteUserId === 'emilly' ? 'Emilly' : 'Pietro'),
         speakResponses: loaded.speakResponses === undefined ? true : Boolean(loaded.speakResponses),
-        // Cada carregamento exige uma nova ativação antes de enviar mensagens ao serviço externo.
-        aiEnabled: false,
-        aiMemoryConsent: true,
+        aiEnabled: false, aiMemoryConsent: true,
         rememberConversation: Boolean(loaded.rememberConversation),
         energy: clampNumber(loaded.energy ?? DEFAULT_STATE.energy, 24, 100),
         joy: clampNumber(loaded.joy ?? DEFAULT_STATE.joy, 30, 100),
@@ -212,6 +202,7 @@ async function loadState() {
       brain = new SpikingBrain(compatibleBrain ? loaded.brainWeights : null, state.brainTrainingEvents, seed);
     } else {
       state.brainSeed = createBrainSeed();
+      if (remoteUserId === 'emilly') state.activeSpeaker = 'Emilly';
       brain = new SpikingBrain(null, 0, state.brainSeed);
     }
   } catch (error) {
