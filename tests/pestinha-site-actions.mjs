@@ -24,6 +24,6 @@ for (const input of [
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 for (const target of getSiteActionTargets()) {
-  assert.match(html, new RegExp('id=["\\']' + target.id + '["\\']'), 'O destino precisa existir no HTML: ' + target.id);
+  assert.ok(html.includes('id="' + target.id + '"') || html.includes("id='" + target.id + "'"), 'O destino precisa existir no HTML: ' + target.id);
 }
 console.log('OK — comandos internos reconhecidos, perguntas não acionam navegação e destinos estão presentes no HTML.');
