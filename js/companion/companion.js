@@ -407,7 +407,7 @@ function answerFromMemories(question) {
 
 function isPersonalMemoryQuestion(question) {
   const q = normalizeText(question);
-  return /\b(nossa historia|nossas memorias|nossas lembrancas|minha historia|meu namoro|minha namorada|meu namorado|nosso namoro|pedido de namoro|primeiro encontro|primeiro passeio|pietro|emilly|o que aconteceu comigo|o que eu contei|o que voce sabe de mim|o que voce lembra|lembra quando|me lembra quando|memoria|lembranca)\b/.test(q);
+  return /\b(nossa historia|nossas memorias|nossas lembrancas|minha historia|meu namoro|minha namorada|meu namorado|nosso namoro|pedido de namoro|come[cç]amos a namorar|quando comecamos|primeiro encontro|primeiro passeio|pietro|emilly|o que aconteceu comigo|o que eu contei|o que voce sabe de mim|o que voce lembra|lembra quando|me lembra quando|memoria|lembranca)\b/.test(q);
 }
 
 function localUnknownReply(question) {
