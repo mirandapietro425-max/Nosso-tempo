@@ -57,7 +57,10 @@ function tokens(value) {
   return normalize(value).split(' ').filter(word => word.length > 1 && !STOP.has(word));
 }
 function topicFromQuestion(question) {
-  return String(question || '').replace(/^(?:me\s+)?(?:explica|explique|ensina|ensine|fala|fale|conta|conte|mostra|mostre|resume|resuma|pesquisa|pesquise|quero\s+aprender|me\s+ensina)\s+/i, '').replace(/[?!.,]+$/g, '').trim().slice(0, MAX_QUERY);
+  return String(question || '')
+    .replace(/^(?:me\\s+)?(?:passa|passe|da|de|faca|faz|monta|monte|cria|prepare)\\s+(?:(?:uma|um)\\s+)?(?:questao|exercicio|problema|simulado|teste|quiz)\\s+(?:de|da|do|das|dos|sobre)?\\s*/i, '')
+    .replace(/^(?:me\\s+)?(?:explica|explique|ensina|ensine|fala|fale|conta|conte|mostra|mostre|resume|resuma|pesquisa|pesquise|quero\\s+aprender|me\\s+ensina)\\s+/i, '')
+    .replace(/[?!.,]+$/g, '').trim().slice(0, MAX_QUERY);
 }
 function scoreDocument(question, doc, preferences) {
   const q = normalize(question);
@@ -220,7 +223,8 @@ export async function searchRadarPracticeQuestion(question, preferences = {}, op
   if (typeof fetcher !== 'function') return null;
   const q = String(question || '').trim();
   if (q.length < 3 || q.length > 500) return null;
-  const candidates = QUESTION_PACK_DOCS.map(doc => ({ doc, score:scoreDocument(q, doc, preferences) }))
+  const topic = topicFromQuestion(q);
+  const candidates = QUESTION_PACK_DOCS.map(doc => ({ doc, score:scoreDocument(topic, doc, preferences) }))
     .filter(item => item.score >= 1.7)
     .sort((a,b) => b.score-a.score);
   const excluded = new Set(Array.isArray(options.excludeQuestionIds) ? options.excludeQuestionIds : []);
@@ -229,7 +233,7 @@ export async function searchRadarPracticeQuestion(question, preferences = {}, op
     try {
       const pack = await loadQuestionPack(candidate.doc, fetcher);
       if (!pack.length) continue;
-      const qTokens = tokens(q);
+      const qTokens = tokens(topic);
       const ranked = pack.map((item, index) => {
         const searchable = normalize([item.topic, item.subtopic, item.skill, item.prompt].join(' '));
         const score = qTokens.reduce((sum, token) => sum + (searchable.includes(token) ? 1 : 0), 0);
