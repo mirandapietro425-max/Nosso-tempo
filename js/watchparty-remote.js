@@ -1,7 +1,11 @@
-/* Adaptador remoto do Cinema em Dupla. A sincronização usa o endpoint autenticado,
-   nunca grava convites no IndexedDB/localStorage compartilhado do aparelho. */
+/* Adaptador remoto do Cinema em Dupla. Um único polling compartilhado por aba
+   reduz leituras no GitHub; convites nunca ficam presos ao IndexedDB local. */
 const ENDPOINT = '/api/watchparty';
-const POLL_MS = 2500;
+const POLL_MS = 3000;
+const watchers = new Set();
+const lastValues = new Map();
+let pollTimer = null;
+let pollBusy = false;
 
 export function doc(_db, collection, id) {
   if (collection !== 'watchparty' || !['session', 'invite'].includes(id)) throw new TypeError('Documento de watch party inválido.');
@@ -16,7 +20,7 @@ async function request(url, options = {}) {
   return payload;
 }
 function snapshot(reference, value) {
-  return Object.freeze({ id: reference.id, ref: reference, exists: () => value !== null, data: () => value == null ? undefined : structuredClone(value) });
+  return Object.freeze({ id: reference.id, ref: reference, exists: () => value !== null && value !== undefined, data: () => value == null ? undefined : structuredClone(value) });
 }
 export async function getDoc(reference) {
   const result = await request(`${ENDPOINT}?id=${encodeURIComponent(reference.id)}`);
@@ -25,27 +29,35 @@ export async function getDoc(reference) {
 export async function setDoc(reference, data, options = {}) {
   await request(ENDPOINT, { method: 'POST', body: JSON.stringify({ action: 'write', id: reference.id, data, merge: Boolean(options.merge) }) });
 }
-export async function updateDoc(reference, data) {
-  await setDoc(reference, data, { merge: true });
-}
+export async function updateDoc(reference, data) { await setDoc(reference, data, { merge: true }); }
 export async function deleteDoc(reference) {
   await request(ENDPOINT, { method: 'POST', body: JSON.stringify({ action: 'delete', id: reference.id }) });
 }
+async function pollAll() {
+  if (pollBusy || !watchers.size) return;
+  pollBusy = true;
+  try {
+    const result = await request(`${ENDPOINT}?id=all`);
+    for (const watcher of [...watchers]) {
+      const value = result.data?.[watcher.reference.id] ?? null;
+      const serialized = JSON.stringify(value);
+      if (lastValues.get(watcher.reference.id) === serialized) continue;
+      lastValues.set(watcher.reference.id, serialized);
+      try { watcher.next(snapshot(watcher.reference, value)); } catch (error) { queueMicrotask(() => { throw error; }); }
+    }
+  } catch (error) {
+    for (const watcher of [...watchers]) watcher.error?.(error);
+  } finally { pollBusy = false; }
+}
 export function onSnapshot(reference, next, error) {
-  let active = true, busy = false, lastVersion = '';
-  const poll = async () => {
-    if (!active || busy) return;
-    busy = true;
-    try {
-      const snap = await getDoc(reference);
-      const value = snap.exists() ? JSON.stringify(snap.data()) : 'null';
-      if (value !== lastVersion) { lastVersion = value; if (active) next(snap); }
-    } catch (err) { if (active) error?.(err); }
-    finally { busy = false; }
+  const watcher = { reference, next, error };
+  watchers.add(watcher);
+  if (!pollTimer) pollTimer = window.setInterval(pollAll, POLL_MS);
+  void pollAll();
+  return () => {
+    watchers.delete(watcher);
+    if (!watchers.size && pollTimer) { window.clearInterval(pollTimer); pollTimer = null; }
   };
-  void poll();
-  const timer = window.setInterval(poll, POLL_MS);
-  return () => { active = false; window.clearInterval(timer); };
 }
 export async function enableWatchPartyNotifications() {
   if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
