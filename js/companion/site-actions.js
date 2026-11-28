@@ -52,7 +52,7 @@ export function classifySiteAction(rawText) {
     ];
     for (const pattern of prefixes) {
       const match = source.match(pattern);
-      if (match) return String(match[1] || '').trim().replace(/\s+/g, ' ').slice(0, 200);
+      if (match) return String(match[1] || '').trim().replace(/^(?:sobre|a respeito de|acerca de|por|para)\s+/i, '').replace(/\s+/g, ' ').slice(0, 200);
     }
     return null;
   };
