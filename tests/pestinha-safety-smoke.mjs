@@ -15,6 +15,7 @@ assert.match(companion, /não tenho uma resposta confiável pronta para esse ass
 assert.doesNotMatch(companion, /document\.addEventListener\('pointerdown', armVoiceOnFirstGesture/);
 assert.doesNotMatch(companion, /window\.setTimeout\(autoStartWakeListening/);
 assert.match(companion, /O microfone só inicia por ação explícita no botão de voz/);
+assert.match(companion, /toque novamente no botão de voz para ligar quando quiser/);
 assert.match(companion, /function enableWakeListening\(/);
 assert.match(music, /AbortController/);
 assert.match(music, /activeRequests/);
