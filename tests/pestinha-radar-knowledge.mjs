@@ -160,7 +160,7 @@ const questionPack = [
 const practice = await searchRadarPracticeQuestion('Me passa uma questão de cinemática', {}, {
   choiceIndex: 0,
   fetch: async url => {
-    assert.match(String(url), /public\\/questions\\/fisica\\/fis-cinematica\\.json$/);
+    assert.ok(String(url).endsWith('/public/questions/fisica/fis-cinematica.json'));
     return { ok: true, text: async () => JSON.stringify(questionPack) };
   },
 });
@@ -168,7 +168,7 @@ assert.equal(practice?.intent, 'practice');
 assert.equal(practice?.quiz?.id, 'm45-fis-cinematica-01');
 assert.equal(practice?.quiz?.answer, 0);
 assert.equal(practice?.quiz?.options.length, 4);
-assert.match(practice?.sourceUrl || '', /public\\/questions\\/fisica\\/fis-cinematica\\.json$/);
+assert.ok((practice?.sourceUrl || '').endsWith('/public/questions/fisica/fis-cinematica.json'));
 assert.equal(practice?.source, 'Radar EEAR · questão autoral/similar · não oficial');
 
 clearRadarKnowledgeCache();
