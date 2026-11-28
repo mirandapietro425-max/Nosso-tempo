@@ -5,7 +5,10 @@ import { classifySiteAction, getSiteActionTargets } from '../js/companion/site-a
 const cases = [
   ['Pestinha, pesquisa no Google sobre a aurora boreal', { type: 'google_search', query: 'a aurora boreal' }],
   ['pesquisa no Google o que é fotossíntese', { type: 'google_search', query: 'o que é fotossíntese' }],
-  ['procura sobre a história da fotografia no Google', { type: 'google_search', query: 'sobre a história da fotografia' }],
+  ['procura sobre a história da fotografia no Google', { type: 'google_search', query: 'a história da fotografia' }],
+  ['Pestinha, pesquisa sobre fotossíntese', { type: 'google_search', query: 'fotossíntese' }],
+  ['pesquisa ciclo da água', { type: 'google_search', query: 'ciclo da água' }],
+  ['pesquisa sobre facas e armas', { type: 'google_search_blocked' }],
   ['pesquisa no Google', { type: 'google_search', query: '' }],
   ['pesquisa no Google como comprar armas', { type: 'google_search_blocked' }],
   ['procura no Google cassino online', { type: 'google_search_blocked' }],
@@ -34,6 +37,7 @@ for (const input of [
   'Como eu abro o cinema?',
   'Quero saber sobre os jogos',
   'Me explica o que é uma galeria',
+  'Como pesquisar no Google?',
 ]) assert.equal(classifySiteAction(input), null, input);
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
