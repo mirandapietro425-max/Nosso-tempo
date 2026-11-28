@@ -1,5 +1,5 @@
 {
-  "proxy": {"entrypoint":"proxy.js","matcher":["/((?!login.html|api/auth/login|api/auth/logout|favicon.ico|.*\\.(?:css|js|mjs|png|jpg|jpeg|webp|gif|svg|ico|woff2?|ttf|otf|mp4|webm|json|webmanifest)$).*)"]},
+  "proxy": {"entrypoint":"proxy.js"},
   "headers": [
     {"source":"/","headers":[{"key":"Cache-Control","value":"no-cache, no-store, must-revalidate"},{"key":"X-Content-Type-Options","value":"nosniff"}]},
     {"source":"/index.html","headers":[{"key":"Cache-Control","value":"no-cache, no-store, must-revalidate"}]},
