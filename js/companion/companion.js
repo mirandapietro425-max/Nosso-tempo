@@ -1320,6 +1320,7 @@ async function submitQuestion(rawText, fromVoice = false) {
     console.warn('[Pestinha] Falha no comando musical:', error);
   }
 
+  const studyIntent = classifyStudyIntent(question);
   const siteAction = classifySiteAction(question);
   if (siteAction) {
     const result = performSiteAction(siteAction);
@@ -1333,8 +1334,43 @@ async function submitQuestion(rawText, fromVoice = false) {
     return;
   }
 
-  const reply = responseFor(question);
-  createMessage('assistant', reply, { questionSignals: signals, questionTopics: classifyTopics(question), questionText: question, questionSpeaker: state.activeSpeaker });
+  let reply = responseFor(question);
+  let googleSearchQuery = '';
+  let studyBoardId = '';
+  if (studyIntent.isStudyRequest && !isPersonalMemoryQuestion(question)) {
+    const material = getStudyMaterial(question, reply);
+    if (material) {
+      const board = sanitizeStudyBoard({
+        ...material,
+        id: 'study-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8),
+        question,
+        intent: studyIntent.intent,
+        author: state.activeSpeaker,
+        createdAt: Date.now(),
+        questionSignals: signals,
+        questionTopics: classifyTopics(question),
+      });
+      if (board) {
+        state.studyBoards = [...state.studyBoards, board].slice(-MAX_STUDY_BOARDS);
+        studyBoardId = board.id;
+        renderStudyBoards();
+      }
+    } else if (reply.startsWith('Entendi:')) {
+      const topic = extractStudyTopic(question);
+      if (topic.length >= 3) {
+        reply = 'Ainda não encontrei uma explicação local confiável sobre "' + topic + '". Preparei uma pesquisa complementar no Google para você conferir outras fontes.';
+        googleSearchQuery = topic;
+      }
+    }
+  }
+  createMessage('assistant', reply, {
+    questionSignals: signals,
+    questionTopics: classifyTopics(question),
+    questionText: question,
+    questionSpeaker: state.activeSpeaker,
+    studyBoardId,
+    googleSearchQuery,
+  });
   showReplyBubble(reply);
   if (state.speakResponses) speak(reply);
 
