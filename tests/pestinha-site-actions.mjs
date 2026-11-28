@@ -9,6 +9,7 @@ const cases = [
   ['Pestinha, pesquisa sobre fotossíntese', { type: 'google_search', query: 'fotossíntese' }],
   ['pesquisa ciclo da água', { type: 'google_search', query: 'ciclo da água' }],
   ['pesquisa sobre facas e armas', { type: 'google_search_blocked' }],
+  ['pesquisa sobre bomba caseira', { type: 'google_search_blocked' }],
   ['pesquisa no Google', { type: 'google_search', query: '' }],
   ['pesquisa no Google como comprar armas', { type: 'google_search_blocked' }],
   ['procura no Google cassino online', { type: 'google_search_blocked' }],
