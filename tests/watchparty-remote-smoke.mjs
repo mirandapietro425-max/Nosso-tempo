@@ -5,13 +5,13 @@ const api = readFileSync(new URL('../api/watchparty.js', import.meta.url), 'utf8
 const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
 const companion = readFileSync(new URL('../js/companion/companion.js', import.meta.url), 'utf8');
 const watch = readFileSync(new URL('../js/watchparty.js', import.meta.url), 'utf8');
-assert.match(adapter, /POLL_MS = 2500/);
+assert.match(adapter, /POLL_MS = 3000/);
 assert.match(adapter, /enableWatchPartyNotifications/);
 assert.match(api, /\['pietro', 'emilly'\]/);
 assert.match(api, /GITHUB_DATA_REPO/);
 assert.match(api, /VAPID_PUBLIC_KEY/);
 assert.match(api, /body\.data\?\.to/);
-assert.match(api, /\['session', 'invite'\]\.includes\(id\)/);
+assert.match(api, /\['session', 'invite', 'all'\]\.includes\(id\)/);
 assert.match(api, /req\.method === 'GET'/);
 assert.match(api, /body\.action === 'subscribe'/);
 assert.match(api, /sendInvitePush/);
