@@ -908,6 +908,7 @@ function createStudyQuizElement(board, compact = false) {
       : 'Ainda não. A alternativa correta é ' + String.fromCharCode(65 + quiz.answer) + '.';
     section.appendChild(result);
     makeStudyTextBlock(section, 'Resolução comentada', quiz.explanation, 'nt-study-quiz-explanation');
+    if (!correct && quiz.commonError) makeStudyTextBlock(section, 'Erro comum', quiz.commonError);
     if (!correct && quiz.whyWrong) makeStudyTextBlock(section, 'Onde costuma acontecer o erro', quiz.whyWrong);
     if (quiz.reviewHint) makeStudyTextBlock(section, 'Dica para revisar', quiz.reviewHint);
   }
@@ -1008,31 +1009,38 @@ function createStudyCardElement(board, compact = false) {
     open.textContent = 'Ver no mural de estudos';
     actions.appendChild(open);
   } else {
-    const helpful = document.createElement('button');
-    helpful.type = 'button';
-    helpful.dataset.action = 'study-reaction';
-    helpful.dataset.value = 'helpful';
-    helpful.dataset.studyId = board.id;
-    helpful.textContent = board.reaction === 'helpful' ? '✓ Ajudou' : '👍 Ajudou';
-    helpful.setAttribute('aria-pressed', String(board.reaction === 'helpful'));
-    helpful.disabled = Boolean(board.reaction);
+    if (board.quiz && !board.quiz.revealed) {
+      const waiting = document.createElement('small');
+      waiting.className = 'nt-study-quiz-hint';
+      waiting.textContent = 'Responde à questão para avaliar se a resolução ficou clara.';
+      actions.appendChild(waiting);
+    } else {
+      const helpful = document.createElement('button');
+      helpful.type = 'button';
+      helpful.dataset.action = 'study-reaction';
+      helpful.dataset.value = 'helpful';
+      helpful.dataset.studyId = board.id;
+      helpful.textContent = board.reaction === 'helpful' ? '✓ Ajudou' : '👍 Ajudou';
+      helpful.setAttribute('aria-pressed', String(board.reaction === 'helpful'));
+      helpful.disabled = Boolean(board.reaction);
 
-    const unclear = document.createElement('button');
-    unclear.type = 'button';
-    unclear.dataset.action = 'study-reaction';
-    unclear.dataset.value = 'unclear';
-    unclear.dataset.studyId = board.id;
-    unclear.textContent = board.reaction === 'unclear' ? '✓ Preciso de outra explicação' : '🤔 Não entendi';
-    unclear.setAttribute('aria-pressed', String(board.reaction === 'unclear'));
-    unclear.disabled = Boolean(board.reaction);
+      const unclear = document.createElement('button');
+      unclear.type = 'button';
+      unclear.dataset.action = 'study-reaction';
+      unclear.dataset.value = 'unclear';
+      unclear.dataset.studyId = board.id;
+      unclear.textContent = board.reaction === 'unclear' ? '✓ Preciso de outra explicação' : '🤔 Não entendi';
+      unclear.setAttribute('aria-pressed', String(board.reaction === 'unclear'));
+      unclear.disabled = Boolean(board.reaction);
+      actions.append(helpful, unclear);
+    }
 
     const search = document.createElement('button');
     search.type = 'button';
     search.dataset.action = 'study-search';
     search.dataset.studyId = board.id;
     search.textContent = '🔎 Pesquisar no Google';
-
-    actions.append(helpful, unclear, search);
+    actions.appendChild(search);
   }
   card.appendChild(actions);
   return card;
@@ -1122,7 +1130,10 @@ function handleStudyBoardAction(button) {
 
   if (!helpful) {
     let extra = '';
-    if (board.example) {
+    if (board.quiz?.revealed) {
+      extra = 'Vamos revisar o raciocínio da questão: ' + board.quiz.explanation +
+        (board.quiz.reviewHint ? '\\n\\nDica para revisar: ' + board.quiz.reviewHint : '');
+    } else if (board.example) {
       extra = 'Vamos tentar com um exemplo mais concreto: ' + board.example;
     } else if (board.detail) {
       extra = 'Vou acrescentar uma explicação: ' + board.detail;
