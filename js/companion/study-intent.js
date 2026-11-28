@@ -103,6 +103,7 @@ export function classifyStudyIntent(value) {
   const text = normalizeStudyText(value);
   if (!text) return { intent: 'other', confidence: 0, isStudyRequest: false };
   const explicit = [
+    ['practice', /\\b(?:questao|questoes|exercicio|exercicios|simulado|quiz|teste seus conhecimentos)\\b/],
     ['research', /^(?:pestinha )?(?:pesquisa|pesquisar|pesquise|procura|procurar|procure|busca|buscar|busque)\b/],
     ['diagram', /\b(?:desenha|desenhe|desenho|esquema|esqueminha|diagrama|fluxograma|mapa mental)\b/],
     ['compare', /\b(?:compara|compare|comparar|comparacao|diferenca entre|diferença entre|lado a lado|versus|vs)\b/],
@@ -122,6 +123,7 @@ export function classifyStudyIntent(value) {
 export function extractStudyTopic(value) {
   let text = normalizeStudyText(value);
   const prefixes = [
+    /^(?:pestinha )?(?:me )?(?:passa|passe|da|de|faca|faz|monta|monte|cria|prepare)\\s+(?:(?:uma|um)\\s+)?(?:questao|exercicio|problema|simulado|teste|quiz)\\s+(?:de|da|do|das|dos|sobre)?\\s*/,
     /^(?:pestinha )?(?:me )?(?:explica|explique|explicar|fala|fale|conta|conte|ensina|ensine)\s+(?:(?:um pouco )?sobre|a respeito de)?\s*/,
     /^(?:pestinha )?(?:quero )?(?:aprender|entender|saber)\s+(?:mais )?(?:sobre|a respeito de)\s+/,
     /^(?:pestinha )?(?:me )?(?:da|de|mostra|mostre)\s+(?:um )?exemplo(?: pratico)?\s+(?:de|sobre)?\s*/,
