@@ -35,6 +35,7 @@ let _lastKnownStatus   = null;  // BUG-W1/W3 FIX: rastreia transição de status
 let _lastReactionTs    = 0;     // BUG-W2 FIX: rastreia timestamp da última reação (evita floating loop)
 let _lastSyncTs        = 0;     // rastreia timestamp do último videoSync processado
 let _pendingVideo = null;
+let _lastCinemaSelection = null;
 let _ytPlayer = null;
 let _ytReadyPromise = null;
 let _ytSyncTimer = null;
@@ -110,6 +111,7 @@ export function initWatchParty(_localDb, _legacyName) {
     });
 
   window._wpOnCinemaOpen = async (itemId, epIdx, serverIdx) => {
+    _lastCinemaSelection = { itemId, epIdx, serverIdx };
     if (!_isHost || !_sessionId) return;
     try { await setDoc(_wpDoc, { videoSync: { action: 'open', itemId, epIdx, serverIdx, updatedAt: Date.now() } }, { merge: true }); } catch (_) {}
   };
@@ -636,6 +638,7 @@ async function _sendInvite() {
       sessionId  : _sessionId,
       content    : title,
       videoUrl   : videoUrl,
+      cinemaSelection: _lastCinemaSelection,
       messages   : [],
       reactions  : [],
       createdAt  : Date.now(),
@@ -647,6 +650,7 @@ async function _sendInvite() {
       to        : _myName === 'pietro' ? 'emilly' : 'pietro',
       content   : title,
       videoUrl  : videoUrl,
+      cinemaSelection: _lastCinemaSelection,
       sessionId : _sessionId,
       ts        : Date.now(),
       status    : 'pending',
@@ -717,8 +721,15 @@ async function _acceptInvite() {
   try {
     const snap = await getDoc(_notifDoc);
     if (!snap.exists()) return;
-    _sessionId = snap.data().sessionId;
-    if (snap.data().videoUrl) showSharedVideo(snap.data().videoUrl, snap.data().content);
+    const inviteData = snap.data();
+    _sessionId = inviteData.sessionId;
+    if (inviteData.videoUrl) showSharedVideo(inviteData.videoUrl, inviteData.content);
+    if (inviteData.cinemaSelection?.itemId && typeof window._openCinemaItem === 'function') {
+      await window._openCinemaItem(inviteData.cinemaSelection.itemId);
+      if (inviteData.cinemaSelection.epIdx > 0 && typeof window._cinemaSwitchEp === 'function') {
+        window._cinemaSwitchEp(inviteData.cinemaSelection.epIdx);
+      }
+    }
 
     // Atualiza status
     await setDoc(_wpDoc, { status: 'active', guest: _myName }, { merge: true });
