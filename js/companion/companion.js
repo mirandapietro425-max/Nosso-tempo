@@ -1304,7 +1304,7 @@ function handleFeedback(button) {
         answer: proposed,
         speaker: message.author || state.activeSpeaker,
       });
-      correctionSaved = next !== state.corrections && next.length > state.corrections.length - (state.corrections.length >= 100 ? 0 : 1);
+      correctionSaved = next !== state.corrections;
       if (correctionSaved) state.corrections = next;
     }
   }
