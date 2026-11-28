@@ -4,7 +4,9 @@
  * do Mural para ajustar quais assuntos/fontes aparecem primeiro.
  */
 const RAW_ROOT = 'https://raw.githubusercontent.com/mirandapietro425-max/radar-eear/main/public/content/';
+const RAW_QUESTIONS_ROOT = 'https://raw.githubusercontent.com/mirandapietro425-max/radar-eear/main/public/questions/';
 const GITHUB_ROOT = 'https://github.com/mirandapietro425-max/radar-eear/blob/main/public/content/';
+const QUESTIONS_GITHUB_ROOT = 'https://github.com/mirandapietro425-max/radar-eear/blob/main/public/questions/';
 const MAX_QUERY = 140;
 const MAX_DOC_CHARS = 180000;
 const DOCS = Object.freeze([
@@ -172,6 +174,106 @@ function extractTableRows(markdown) {
 function findLinkedUrl(row) {
   return String(row || '').match(/\[[^\]]+\]\((https?:\/\/[^)]+)\)/i)?.[1] || '';
 }
+const QUESTION_PACK_DOCS = DOCS.filter(doc =>
+  ['radar:physics:', 'radar:math:', 'radar:portuguese:', 'radar:english:'].some(prefix => doc.id.startsWith(prefix))
+);
+
+async function loadQuestionPack(doc, fetcher) {
+  const relativePath = doc.path.replace(/\\.md$/, '.json');
+  const cacheKey = 'question-pack:' + relativePath;
+  if (memoryCache.has(cacheKey)) return memoryCache.get(cacheKey);
+  const pending = (async () => {
+    const controller = typeof AbortController === 'function' ? new AbortController() : null;
+    const timeout = controller ? setTimeout(() => controller.abort(), 9000) : null;
+    try {
+      const response = await fetcher(RAW_QUESTIONS_ROOT + relativePath, {
+        method:'GET', mode:'cors', credentials:'omit', cache:'force-cache', signal:controller?.signal,
+      });
+      if (!response?.ok) throw new Error('Pacote de questões indisponível.');
+      const raw = await response.text();
+      if (!raw || raw.length > 100000) throw new Error('Pacote de questões vazio ou acima do limite.');
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) throw new Error('Formato do pacote de questões inválido.');
+      return parsed.filter(item =>
+        item && item.origin === 'autoral/similar' &&
+        item.contentId && item.prompt && Array.isArray(item.options) &&
+        Number.isInteger(item.answer) && item.answer >= 0 && item.answer < item.options.length &&
+        typeof item.explanation === 'string'
+      ).slice(0, 30);
+    } finally {
+      if (timeout) clearTimeout(timeout);
+    }
+  })();
+  memoryCache.set(cacheKey, pending);
+  try {
+    const items = await pending;
+    memoryCache.set(cacheKey, items);
+    return items;
+  } catch (error) {
+    memoryCache.delete(cacheKey);
+    throw error;
+  }
+}
+
+export async function searchRadarPracticeQuestion(question, preferences = {}, options = {}) {
+  const fetcher = typeof options.fetch === 'function' ? options.fetch : globalThis.fetch;
+  if (typeof fetcher !== 'function') return null;
+  const q = String(question || '').trim();
+  if (q.length < 3 || q.length > 500) return null;
+  const candidates = QUESTION_PACK_DOCS.map(doc => ({ doc, score:scoreDocument(q, doc, preferences) }))
+    .filter(item => item.score >= 1.7)
+    .sort((a,b) => b.score-a.score);
+  const excluded = new Set(Array.isArray(options.excludeQuestionIds) ? options.excludeQuestionIds : []);
+
+  for (const candidate of candidates) {
+    try {
+      const pack = await loadQuestionPack(candidate.doc, fetcher);
+      if (!pack.length) continue;
+      const qTokens = tokens(q);
+      const ranked = pack.map((item, index) => {
+        const searchable = normalize([item.topic, item.subtopic, item.skill, item.prompt].join(' '));
+        const score = qTokens.reduce((sum, token) => sum + (searchable.includes(token) ? 1 : 0), 0);
+        return { item, index, score };
+      }).filter(entry => !excluded.has(String(entry.item.id || '')))
+        .sort((a,b) => b.score-a.score);
+      const pool = ranked.length ? ranked : pack.map((item,index) => ({ item,index,score:0 }));
+      const bestScore = pool[0]?.score || 0;
+      const tied = pool.filter(entry => entry.score === bestScore);
+      const choiceIndex = Number.isInteger(options.choiceIndex)
+        ? Math.abs(options.choiceIndex) % tied.length
+        : Math.floor(Math.random() * tied.length);
+      const selected = tied[choiceIndex]?.item;
+      if (!selected) continue;
+      return {
+        intent:'practice',
+        title:candidate.doc.title + ' · questão de treino',
+        summary:'Resolve a questão abaixo antes de abrir a explicação. Depois, compara teu raciocínio com a resolução comentada.',
+        example:'',
+        detail:'',
+        quiz:{
+          id:String(selected.id || '').slice(0, 100),
+          prompt:String(selected.prompt).slice(0, 1400),
+          options:selected.options.slice(0, 5).map(option => String(option).slice(0, 300)),
+          answer:selected.answer,
+          explanation:String(selected.explanation).slice(0, 1400),
+          difficulty:String(selected.difficulty || 'não informada').slice(0, 32),
+          skill:String(selected.skill || selected.subtopic || '').slice(0, 180),
+          commonError:String(selected.commonError || '').slice(0, 400),
+          whyWrong:String(selected.whyWrong || '').slice(0, 600),
+          reviewHint:String(selected.reviewHint || '').slice(0, 400),
+          selectedIndex:null,
+          revealed:false,
+        },
+        source:'Radar EEAR · questão autoral/similar · não oficial',
+        sourceUrl:QUESTIONS_GITHUB_ROOT + candidate.doc.path.replace(/\\.md$/, '.json'),
+        topicIds:[candidate.doc.id],
+        relatedTopics:(candidate.doc.related || []).slice(0, 4),
+      };
+    } catch (_) {}
+  }
+  return null;
+}
+
 async function findLibraryMaterial(question, doc, fetcher) {
   const markdown = await loadRawDocument(doc, fetcher);
   const qTokens = tokens(question);
@@ -321,6 +423,8 @@ export async function searchRadarKnowledge(question, preferences = {}, options =
 export function getRadarKnowledgeStats() {
   return {
     documents:DOCS.length,
+    questionPacks:QUESTION_PACK_DOCS.length,
+    authorialQuestions:QUESTION_PACK_DOCS.length * 15,
     physics:DOCS.filter(doc => doc.id.startsWith('radar:physics:')).length,
     mathematics:DOCS.filter(doc => doc.id.startsWith('radar:math:')).length,
     portuguese:DOCS.filter(doc => doc.id.startsWith('radar:portuguese:')).length,
