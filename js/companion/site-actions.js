@@ -55,7 +55,12 @@ export function classifySiteAction(rawText) {
     return null;
   };
   const googleQuery = googleSearchPrefix(rawText);
-  if (googleQuery !== null) return { type: 'google_search', query: googleQuery };
+  if (googleQuery !== null) {
+    const restrictedTopic = /\b(?:armas?|pistolas?|rifles?|fuzis?|municoes?|silenciadores?|explosivos?|fogos de artificio|dinamite|granadas?|facas tatica|canivetes?|switchblades?|tasers?|socos ingles|spray de pimenta|pepper spray|drogas?|cocaina|crack|maconha|cannabis|cbd|thc|metanfetaminas?|mdma|ecstasy|heroina|opioides?|fentanil|vapes?|cigarros?(?: eletronicos?)?|nicotina|bebidas alcoolicas|cerveja|vinho|vodka|whisky|whiskey|cachaca|cassinos?|apostas?|betting|gambling|pornografia|conteudo sexual explicito|venenos?|pesticidas?|toxinas?|cianeto|materiais radioativos|esteroides)\b/;
+    return restrictedTopic.test(normalize(googleQuery))
+      ? { type: 'google_search_blocked' }
+      : { type: 'google_search', query: googleQuery };
+  }
 
   if (/^(?:guarda|salva|registre|registra)\b/.test(text)
       && /\b(?:isso|essa|esta|mensagem|frase|ultima mensagem|no caderno|na memoria)\b/.test(text)) {
