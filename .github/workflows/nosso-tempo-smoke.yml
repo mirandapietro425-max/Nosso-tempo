@@ -43,8 +43,12 @@ jobs:
         run: node --experimental-default-type=module tests/watchparty-remote-smoke.mjs
       - name: Sintaxe dos endpoints
         run: |
-          node --check api/pestinha/chat.mjs
           node --check api/pestinha/music-search.mjs
+          node --check api/pestinha-memory.js
+          node --check api/watchparty.js
+          node --check api/auth/login.js
+          node --check api/auth/logout.js
+          node --check api/auth/me.js
       - name: Sintaxe do Pestinha e do player
         run: |
           node --experimental-default-type=module --check js/companion/companion.js
