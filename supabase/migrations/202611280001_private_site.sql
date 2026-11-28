@@ -40,7 +40,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 begin
   insert into public.site_profiles (user_id, display_name, is_authorized)
   values (
@@ -55,7 +55,7 @@ begin
   on conflict (user_id) do nothing;
   return new;
 end;
-$;
+$$;
 
 drop trigger if exists on_auth_user_created_site_profile on auth.users;
 create trigger on_auth_user_created_site_profile
