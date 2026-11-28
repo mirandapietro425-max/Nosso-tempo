@@ -8,7 +8,7 @@ function validSession(token,secret){
 }
 export default function proxy(request){
  const cookie=request.headers.get("cookie")||"",match=cookie.match(/(?:^|;\\s*)nosso_tempo_session=([^;]+)/);
- if(validSession(match?.[1],process.env.SESSION_SECRET))return next();
+ if(validSession(match?.[1],process.env.SESSION_SECRET))return next({headers:{'Cache-Control':'private, no-store, max-age=0'}});
  return Response.redirect(new URL("/login.html",request.url),307);
 }
-export const config={runtime:"nodejs",matcher:["/((?!login.html|api/auth/login|api/auth/logout|favicon.ico|.*\\.(?:css|js|mjs|png|jpg|jpeg|webp|gif|svg|ico|woff2?|ttf|otf|mp4|webm|json|webmanifest)$).*)"]};
+export const config={runtime:"nodejs",matcher:["/((?!login.html|api/auth/login|api/auth/logout|favicon.ico|manifest.json|.*\\.(?:css|js|mjs|woff2?|ttf|otf)$).*)"]};
