@@ -1108,7 +1108,7 @@ async function submitQuestion(rawText, fromVoice = false) {
   }
 
   const reply = responseFor(question);
-  createMessage('assistant', reply, { questionSignals: signals, questionTopics: classifyTopics(question), questionText: question });
+  createMessage('assistant', reply, { questionSignals: signals, questionTopics: classifyTopics(question), questionText: question, questionSpeaker: state.activeSpeaker });
   showReplyBubble(reply);
   if (state.speakResponses) speak(reply);
 
@@ -1302,7 +1302,7 @@ function handleFeedback(button) {
       const next = rememberCorrection(state.corrections, {
         question: message.questionText,
         answer: proposed,
-        speaker: message.author || state.activeSpeaker,
+        speaker: message.questionSpeaker || message.author || state.activeSpeaker,
       });
       correctionSaved = next !== state.corrections;
       if (correctionSaved) state.corrections = next;
