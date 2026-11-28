@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════
-   PIETRO & EMILLY — sw.js v100
+   PIETRO & EMILLY — sw.js v104
    Service Worker · Cache · Offline Support
 
    BUGS CORRIGIDOS nesta versão (v57):
@@ -29,7 +29,7 @@
    BUG-R:  todos os domínios de streaming PT-BR em externalHosts.
    ═══════════════════════════════════════════════ */
 
-const CACHE_VERSION = 'v102'; // Pareamento por aparelho e atualização do Piano das Estrelas 3D
+const CACHE_VERSION = 'v104'; // Mural visual e renderização gradual
 const CACHE_STATIC  = `pe-static-${CACHE_VERSION}`;
 const CACHE_DYNAMIC = `pe-dynamic-${CACHE_VERSION}`;
 const CACHE_IMAGES  = `pe-images-${CACHE_VERSION}`;
@@ -40,6 +40,8 @@ const STATIC_ASSETS = [
   '/css/retrospectiva.css',
   '/js/retrospectiva.js',
   '/css/piano-3d-touch.css',
+  '/css/mural.css',
+  '/css/performance.css',
   '/manifest.json',
   '/css/main.css',
   '/css/components.css',

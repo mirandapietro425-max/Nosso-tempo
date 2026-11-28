@@ -211,6 +211,8 @@
   <link rel="stylesheet" href="css/redesign.css?v=1">
   <link rel="stylesheet" href="css/visual-refresh.css?v=1">
   <link rel="stylesheet" href="css/date-passport.css?v=1">
+  <link rel="stylesheet" href="css/mural.css?v=1">
+  <link rel="stylesheet" href="css/performance.css?v=1">
 </head>
 <body>
 <!-- ── MODAL FILME ── -->
@@ -883,27 +885,42 @@
 
 <!-- ── MURAL ── -->
 <section id="sec-mural" aria-labelledby="sec-mural-title">
-  <div class="divider"><span class="divider-icon">💬</span></div>
-  <div class="section-label">Só pra nós dois</div>
-  <h2 class="section-title" id="sec-mural-title">Mural de <em>recados</em></h2>
+  <details class="mural-panel" id="mural-panel" open>
+    <summary class="mural-summary">
+      <span class="divider"><span class="divider-icon" aria-hidden="true">💌</span></span>
+      <span class="section-label">Só pra nós dois</span>
+      <span class="section-title" id="sec-mural-title" role="heading" aria-level="2">Recados para <em>nós</em></span>
+      <span class="mural-chevron" aria-hidden="true">⌄</span>
+      <span class="mural-summary-hint">Toque para abrir ou recolher</span>
+    </summary>
 
-  <div id="mural-conteudo">
-    <div class="mural-list" id="mural-list"></div>
-    <div class="mural-add">
-      <div class="mural-author-row">
-        <button class="mural-author-btn active" id="btn-pietro" onclick="selectAuthor('Pietro')">Pietro 💙</button>
-        <button class="mural-author-btn"         id="btn-emilly" onclick="selectAuthor('Emilly')">Emilly 💗</button>
+    <div id="mural-conteudo" class="mural-content">
+      <p class="mural-intro">Pequenas palavras que merecem ficar guardadas.</p>
+      <div class="mural-list" id="mural-list" role="region" aria-label="Mensagens do nosso mural"></div>
+      <div class="mural-add">
+        <div class="mural-form-heading">Deixe um carinho por aqui ♡</div>
+        <span class="mural-field-label">Quem está escrevendo?</span>
+        <div class="mural-author-row">
+          <button type="button" class="mural-author-btn active" id="btn-pietro" aria-pressed="true" onclick="selectAuthor('Pietro')">Pietro 💙</button>
+          <button type="button" class="mural-author-btn" id="btn-emilly" aria-pressed="false" onclick="selectAuthor('Emilly')">Emilly 💗</button>
+        </div>
+
+        <label class="mural-field-label" for="mural-input">Sua mensagem</label>
+        <textarea class="mural-textarea" id="mural-input" aria-describedby="mural-input-help" placeholder="Escreva algo que gostaria que o outro encontrasse..."></textarea>
+        <p id="mural-input-help" class="mural-field-help">Você também pode guardar uma fotografia junto do recado.</p>
+
+        <input type="file" id="mural-photo-input" accept="image/*" hidden>
+        <input type="file" id="mural-camera-input" accept="image/*" capture="environment" hidden>
+        <div id="mural-photo-preview" class="mural-photo-preview" aria-label="Pré-visualização da foto"></div>
+        <div class="mural-photo-actions">
+          <button type="button" class="mural-photo-btn" onclick="document.getElementById('mural-photo-input').click()"><span aria-hidden="true">▧</span> Galeria</button>
+          <button type="button" class="mural-photo-btn" onclick="document.getElementById('mural-camera-input').click()"><span aria-hidden="true">◎</span> Tirar foto</button>
+        </div>
+        <p id="mural-photo-status" class="mural-photo-status" role="status" aria-live="polite"></p>
+        <button type="button" class="mural-btn" onclick="addMural()">Guardar recado ♡</button>
       </div>
-      <textarea class="mural-textarea" id="mural-input" placeholder="Escreva seu recado com amor..."></textarea>
-      <input type="file" id="mural-photo-input" accept="image/*" style="display:none">
-      <div id="mural-photo-preview"></div>
-      <div style="display:flex;gap:0.6rem;align-items:center;flex-wrap:wrap;">
-        <button class="cal-media-btn" onclick="document.getElementById('mural-photo-input').click()">📸 Adicionar foto</button>
-        <span id="mural-photo-status" style="font-size:0.8rem;color:#c9a9b0;"></span>
-      </div>
-      <button class="mural-btn" onclick="addMural()">Enviar recado 💌</button>
     </div>
-  </div>
+  </details>
 </section>
 
 <!-- ── HUMOR ── -->

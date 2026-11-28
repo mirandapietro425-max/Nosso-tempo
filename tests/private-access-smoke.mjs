@@ -29,11 +29,17 @@ class MockResponse {
 
 const secret = randomBytes(48).toString('base64url');
 const code = randomBytes(16).toString('base64url');
+const computerCode = randomBytes(16).toString('base64url');
 const salt = randomBytes(16).toString('hex');
 const codeHash = `scrypt$${salt}$${scryptSync(code, salt, 64).toString('hex')}`;
+const computerSalt = randomBytes(16).toString('hex');
+const computerCodeHash = `scrypt$${computerSalt}$${scryptSync(computerCode, computerSalt, 64).toString('hex')}`;
 process.env.SESSION_SECRET = secret;
 process.env.DEVICE_PAIRING_CODES_JSON = JSON.stringify([
   { username: 'pietro', displayName: 'Pietro', codeHash, expiresAt: Date.now() + 60_000 },
+]);
+process.env.DEVICE_PAIRING_CODES_EXTRA_JSON = JSON.stringify([
+  { username: 'pietro', displayName: 'Pietro (computador)', codeHash: computerCodeHash, expiresAt: Date.now() + 60_000 },
 ]);
 
 const req = {
@@ -45,6 +51,10 @@ const paired = new MockResponse();
 await pair(req, paired);
 assert.equal(paired.statusCode, 200, 'Um código vigente deve autorizar o aparelho.');
 assert.deepEqual(paired.body.user, { id: 'pietro', name: 'Pietro' });
+const computerPair = new MockResponse();
+await pair({ ...req, body: { code: computerCode } }, computerPair);
+assert.equal(computerPair.statusCode, 200, 'Um código separado na variável extra deve autorizar o computador.');
+assert.deepEqual(computerPair.body.user, { id: 'pietro', name: 'Pietro (computador)' });
 const cookie = paired.headers['set-cookie'];
 assert.match(cookie, /HttpOnly/);
 assert.match(cookie, /Secure/);
@@ -95,6 +105,7 @@ assert.match(loggedOut.headers['set-cookie'], /Max-Age=0/);
 process.env.DEVICE_PAIRING_CODES_JSON = JSON.stringify([
   { username: 'pietro', displayName: 'Pietro', codeHash, expiresAt: Date.now() - 1 },
 ]);
+process.env.DEVICE_PAIRING_CODES_EXTRA_JSON = '[]';
 const expiredCode = new MockResponse();
 await pair(req, expiredCode);
 assert.equal(expiredCode.statusCode, 503, 'Configuração sem códigos vigentes deve falhar explicitamente.');

@@ -1,0 +1,26 @@
+/*
+ * Renderização gradual de conteúdo fora da tela.
+ * content-visibility adia parte da renderização sem remover elementos do DOM,
+ * desmontar componentes ou limpar o estado mantido pelo JavaScript.
+ * Os tamanhos estimados reduzem mudanças de posição enquanto cada seção ainda
+ * não foi renderizada; o navegador memoriza o tamanho real após a primeira renderização.
+ */
+#sec-carta {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 420px;
+}
+
+section[aria-labelledby="sec-timeline-title"] {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 1600px;
+}
+
+section[aria-labelledby="sec-stats-title"] {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 420px;
+}
+
+#sec-fotos {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 1200px;
+}

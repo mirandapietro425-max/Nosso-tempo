@@ -12,6 +12,7 @@ Defina primeiro em **Preview** e, após validar, em **Production**:
 
 - `SESSION_SECRET`: valor aleatório com pelo menos 32 caracteres; use um valor independente em cada ambiente.
 - `DEVICE_PAIRING_CODES_JSON`: array JSON de hashes scrypt e expiração. Exemplo estrutural, sem segredos reais:
+- `DEVICE_PAIRING_CODES_EXTRA_JSON` (opcional): segundo array JSON no mesmo formato, mesclado ao primeiro. Pode guardar um código distinto do computador sem editar nem substituir os códigos de celular existentes.
 
 ```json
 [

@@ -682,7 +682,12 @@ async function renderMural() {
   list.innerHTML = '';
 
   if (msgs.length === 0) {
-    list.innerHTML = '<p style="text-align:center;color:#c9a9b0;font-style:italic;">Nenhum recado ainda... Seja o primeiro! 💌</p>';
+    list.innerHTML = `
+      <p class="mural-empty" role="status">
+        ♡<br>
+        Nossa primeira cartinha?<br>
+        Este espaço está esperando as palavras de vocês.
+      </p>`;
     return;
   }
 
@@ -695,10 +700,10 @@ async function renderMural() {
       // BUG-H1: sanitizeHTML escapa & em URLs → window.open receberia &amp; literal
       // Usar sanitizeHTML só no atributo src (contexto HTML); onclick usa a URL bruta via dataset
       const safePhotoSrc = sanitizeHTML(localPhoto);
-      mediaHTML = `<img src="${safePhotoSrc}" alt="foto" data-photourl="${safePhotoSrc}" style="width:100%;max-height:220px;object-fit:cover;border-radius:12px;margin:0.6rem 0;cursor:pointer;" onclick="window.open(this.dataset.photourl,'_blank')" onerror="this.style.display='none'">`;
+      mediaHTML = `<img src="${safePhotoSrc}" alt="Foto anexada ao recado de ${sanitizeHTML(m.author)}" data-photourl="${safePhotoSrc}" style="width:100%;max-height:220px;object-fit:cover;border-radius:12px;margin:0.6rem 0;cursor:pointer;" onclick="window.open(this.dataset.photourl,'_blank')" onerror="this.style.display='none'">`;
     }
     div.innerHTML = `
-      <button class="mural-msg-del" onclick="deleteMural('${m.id || String(i)}')">✕</button>
+      <button type="button" class="mural-msg-del" aria-label="Remover recado de ${sanitizeHTML(m.author)}" onclick="deleteMural('${m.id || String(i)}')">✕</button>
       <div class="mural-msg-author">${sanitizeHTML(m.author)} ${m.author === 'Pietro' ? '💙' : '💗'}</div>
       ${mediaHTML}
       <div class="mural-msg-text">${sanitizeHTML(m.text)}</div>
@@ -719,8 +724,11 @@ async function uploadMuralPhoto(file) {
     _muralPhotoUrl = await fileToDataURL(compressed, { maxBytes: 10 * 1024 * 1024 });
     if (statusEl) statusEl.textContent = '✅ Foto pronta para salvar!';
     if (previewEl) {
-      previewEl.innerHTML = `<img src="${_muralPhotoUrl}" style="width:100%;max-height:160px;object-fit:cover;border-radius:12px;margin-top:0.5rem;">
-        <button onclick="removeMuralPhoto()" style="background:none;border:none;color:#e8536f;cursor:pointer;font-size:0.8rem;margin-top:0.3rem;">✕ Remover foto</button>`;
+      previewEl.innerHTML = `
+        <img src="${_muralPhotoUrl}" alt="Pré-visualização da foto anexada">
+        <button type="button" class="mural-photo-remove" aria-label="Remover foto selecionada" onclick="removeMuralPhoto()">
+          Remover foto
+        </button>`;
     }
   } catch(e) {
     _muralPhotoUrl = null;
@@ -789,14 +797,27 @@ async function deleteMural(idOrIndex) {
 }
 
 function selectAuthor(name) {
+  if (name !== 'Pietro' && name !== 'Emilly') return;
+
   muralAuthor = name;
-  document.getElementById('btn-pietro')?.classList.toggle('active', name === 'Pietro');
-  document.getElementById('btn-emilly')?.classList.toggle('active', name === 'Emilly');
+
+  const pietro = document.getElementById('btn-pietro');
+  const emilly = document.getElementById('btn-emilly');
+
+  pietro?.classList.toggle('active', name === 'Pietro');
+  emilly?.classList.toggle('active', name === 'Emilly');
+
+  pietro?.setAttribute('aria-pressed', String(name === 'Pietro'));
+  emilly?.setAttribute('aria-pressed', String(name === 'Emilly'));
 }
 
 // Input de foto do mural
-document.getElementById('mural-photo-input')?.addEventListener('change', function() {
-  if (this.files?.[0]) uploadMuralPhoto(this.files[0]);
+['mural-photo-input', 'mural-camera-input'].forEach(id => {
+  document.getElementById(id)?.addEventListener('change', function() {
+    const file = this.files?.[0];
+    this.value = '';
+    if (file) void uploadMuralPhoto(file);
+  });
 });
 
 window.addMural     = addMural;

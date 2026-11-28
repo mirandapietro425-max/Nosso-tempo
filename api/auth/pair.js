@@ -50,10 +50,16 @@ export default async function handler(req, res) {
   const code = String(parsed.body?.code || '').trim();
   if (!code || code.length > 256) return res.status(400).json({ error: 'Informe o código de pareamento.' });
 
-  let configured;
-  try { configured = JSON.parse(process.env.DEVICE_PAIRING_CODES_JSON || '[]'); }
-  catch { return res.status(503).json({ error: 'O pareamento ainda não está configurado.' }); }
-  if (!Array.isArray(configured)) return res.status(503).json({ error: 'O pareamento ainda não está configurado.' });
+  const configured = [];
+  for (const key of ['DEVICE_PAIRING_CODES_JSON', 'DEVICE_PAIRING_CODES_EXTRA_JSON']) {
+    const raw = process.env[key];
+    if (!raw) continue;
+    let entries;
+    try { entries = JSON.parse(raw); }
+    catch { return res.status(503).json({ error: 'O pareamento ainda não está configurado.' }); }
+    if (!Array.isArray(entries)) return res.status(503).json({ error: 'O pareamento ainda não está configurado.' });
+    configured.push(...entries);
+  }
   const now = Date.now();
   const active = configured.filter((item) => item && item.enabled !== false && ALLOWED_USERS.has(item.username) && Number(item.expiresAt) > now);
   if (!active.length) return res.status(503).json({ error: 'Os códigos expiraram ou o pareamento precisa ser configurado novamente.' });
