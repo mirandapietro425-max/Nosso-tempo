@@ -917,12 +917,18 @@ function _handleVideoSync(vs) {
   } else if (vs.action === 'youtube' && vs.videoUrl) {
     showSharedVideo(vs.videoUrl, vs.title || 'Vídeo do YouTube');
   } else if (vs.action === 'open' && vs.itemId) {
-    // Mostra notificação no chat + toast com botão de sincronizar
+    // Acompanha a seleção automaticamente; a reprodução continua sujeita ao clique do usuário.
     _appendStatusMsg(`🎬 ${_myName === 'pietro' ? 'Emilly' : 'Pietro'} abriu um conteúdo novo`);
-    _showSyncToast(vs);
+    if (typeof window._openCinemaItem === 'function') {
+      Promise.resolve(window._openCinemaItem(vs.itemId)).then(() => {
+        if (vs.epIdx > 0 && typeof window._cinemaSwitchEp === 'function') window._cinemaSwitchEp(vs.epIdx);
+      }).catch(() => _showSyncToast(vs));
+    } else _showSyncToast(vs);
   } else if (vs.action === 'ep' && vs.epIdx != null) {
     _appendStatusMsg(`▶ Episódio ${vs.epIdx + 1} selecionado pelo host`);
-    _showSyncToast(vs);
+    if (typeof window._cinemaSwitchEp === 'function') {
+      try { window._cinemaSwitchEp(vs.epIdx); } catch (_) { _showSyncToast(vs); }
+    } else _showSyncToast(vs);
   } else if (vs.action === 'server') {
     // Troca de servidor é silenciosa — aplica direto se o modal estiver aberto
     if (typeof window._cinemaSelectServer === 'function' && vs.serverIdx != null) {
