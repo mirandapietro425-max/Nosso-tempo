@@ -289,7 +289,26 @@ const STOP = new Set('a o os as um uma de da do das dos em no na nos nas e ou qu
 const SHORT_WORDS = new Set(['pi', 'ia', 'ph', 'pib', 'onu', 'dna', 'html', 'css', 'lgpd', '2fa']);
 const norm = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ').trim();
 const words = value => [...new Set(norm(value).split(' ').filter(w => (w.length > 2 || SHORT_WORDS.has(w)) && !STOP.has(w)))];
-const closeWord = (a, b) => a === b || (a.length > 4 && b.length > 4 && (a.startsWith(b) || b.startsWith(a)));
+function differsByAtMostOneCharacter(a, b) {
+  if (a === b) return true;
+  if (Math.abs(a.length - b.length) > 1 || Math.min(a.length, b.length) < 5) return false;
+  let i = 0;
+  let j = 0;
+  let edits = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) { i++; j++; continue; }
+    if (++edits > 1) return false;
+    if (a.length > b.length) i++;
+    else if (b.length > a.length) j++;
+    else { i++; j++; }
+  }
+  if (i < a.length || j < b.length) edits++;
+  return edits <= 1;
+}
+
+const closeWord = (a, b) => a === b
+  || (a.length > 4 && b.length > 4 && (a.startsWith(b) || b.startsWith(a)))
+  || differsByAtMostOneCharacter(a, b);
 
 function rankKnowledge(question) {
   const qWords = words(question);
@@ -353,11 +372,15 @@ export function answerFromKnowledge(question) {
   if (!q) return null;
   if (/\b(nossa historia|meu namoro|minha namorada|nossas memorias|o que eu fiz|o que aconteceu comigo|minha primeira viagem|nossa primeira viagem)\b/.test(q)) return null;
 
-  const followup = /^(e um exemplo|me da um exemplo|da um exemplo|exemplo|por exemplo|explica melhor|explica de novo|explica de um jeito simples|me explica (mais detalhes|melhor|de novo|de um jeito simples)|nao entendi|mais simples|de um jeito simples|explica como se eu fosse crianca|mais detalhes|aprofund[a-z]*|continua|resume|resuma|faz um resumo|resumo)\b/.test(q);
+  const followup = /^(e um exemplo|me da um exemplo|da um exemplo|exemplo|por exemplo|explica melhor|explica de novo|explica de um jeito simples|me explica (mais detalhes|melhor|de novo|de um jeito simples)|nao entendi|mais simples|de um jeito simples|explica como se eu fosse crianca|mais detalhes|aprofund[a-z]*|continua|resume|resuma|faz um resumo|resumo|por que|porque|como assim|qual a relacao|o que isso significa)\b/.test(q);
   if (followup && lastKnowledgeEntry) {
     const key = norm(lastKnowledgeEntry.title).replace(/ /g, ' ');
     if (/\b(exemplo|por exemplo)\b/.test(q)) return lastKnowledgeEntry.example || EXAMPLES[key] || `Um exemplo relacionado a ${lastKnowledgeEntry.title}: pense em uma situação cotidiana em que esse conceito aparece. ${lastKnowledgeEntry.answer}`;
     if (/\b(resume|resuma|resumo)\b/.test(q)) return `${lastKnowledgeEntry.title}: ${lastKnowledgeEntry.answer.split(/[.!?]/).slice(0, 2).join('. ').trim()}.`;
+    if (/\b(por que|porque|como assim|qual a relacao|o que isso significa)\b/.test(q)) {
+      const detail = DETAILS[key] || lastKnowledgeEntry.example || lastKnowledgeEntry.answer;
+      return `Boa pergunta. O ponto que explica melhor ${lastKnowledgeEntry.title} é este: ${detail}`;
+    }
     if (/\b(mais detalhes|aprofund|continua)\b/.test(q)) return `${lastKnowledgeEntry.answer}${DETAILS[key] ? `\n\nUm pouco mais a fundo: ${DETAILS[key]}` : '\n\nA ideia central é observar a definição, as condições em que ela vale e como se aplica a situações concretas.'}`;
     if (/\b(nao entendi|mais simples|de um jeito simples|explica como se eu fosse crianca|explica melhor|explica de novo|explica de um jeito simples|me explica (mais detalhes|melhor|de novo|de um jeito simples))\b/.test(q)) return `Vamos por partes. ${lastKnowledgeEntry.example || EXAMPLES[key] || lastKnowledgeEntry.answer} O ponto principal é: ${lastKnowledgeEntry.answer.split(/[.!?]/)[0]}.`;
   }
