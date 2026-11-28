@@ -8,9 +8,7 @@
    · Zero impacto no cinema.js original
    ═══════════════════════════════════════════════════════════ */
 
-import {
-  doc, setDoc, getDoc, onSnapshot, updateDoc, deleteDoc, arrayUnion,
-} from './local-db.js';
+import { doc, setDoc, getDoc, onSnapshot, updateDoc, deleteDoc, arrayUnion, enableWatchPartyNotifications } from './watchparty-remote.js';
 
 import { optimizeImageFile, fileToDataURL } from './local-media.js';
 
@@ -46,99 +44,72 @@ const EMOJIS_CINEMA = [
 /* ────────────────────────────────────────────
    INIT — chamado em app.js passando db e nome
 ──────────────────────────────────────────── */
-export function initWatchParty(db, myName) {
-  _db       = db;
-  _myName   = myName;        // 'pietro' ou 'emilly'
-
-  // Mantém o botão como aviso honesto; sem servidor, sessões não atravessam dispositivos.
+export function initWatchParty(_localDb, _legacyName) {
+  _db = { kind: 'remote-watchparty' };
   _injectStyles();
   _injectHTML();
+  _wpDoc = doc(_db, 'watchparty', 'session');
+  _notifDoc = doc(_db, 'watchparty', 'invite');
 
-  const explainLocalOnly = () => window.showToast?.('Cinema em Dupla entre aparelhos está pausado: os dados agora ficam apenas neste navegador.');
-  window._wpOpen = explainLocalOnly;
-  window._wpClose = () => {};
-  window._wpInvite = window._wpAccept = window._wpDecline = explainLocalOnly;
-  window._wpSendMsg = window._wpSendReaction = window._wpToggleCam = explainLocalOnly;
-  window._wpToggleMic = window._wpToggleEmoji = window._wpSendPhoto = explainLocalOnly;
-  window._wpEndSession = explainLocalOnly;
-  window._wpIsInSession = () => false;
-  return;
-
-  // Implementação anterior abaixo fica inativa no modo de armazenamento local.
-  if (!db) {
-    console.warn('[WatchParty] Firebase indisponível — Watch Party desativado.');
-    // Mesmo sem Firebase, expõe globais para que os botões injetados não quebrem
-    window._wpOpen = () => window.showToast?.('❌ Cinema em Dupla requer conexão com o banco.');
-    window._wpClose = () => {};
-    window._wpInvite = window._wpAccept = window._wpDecline = window._wpOpen;
-    window._wpSendMsg = window._wpSendReaction = window._wpToggleCam = window._wpOpen;
-    window._wpToggleMic = window._wpToggleEmoji = window._wpSendPhoto = window._wpOpen;
-    window._wpEndSession = window._wpOpen;
-    window._wpIsInSession = () => false;  // sem Firebase, nunca em sessão
-    return;
-  }
-
-  _wpDoc    = doc(db, 'watchparty', 'session');
-  _notifDoc = doc(db, 'watchparty', 'invite');
-
-  _listenForInvite();
-
-  // Expõe globais para onclick no HTML
-  window._wpOpen     = _openPanel;
-  window._wpClose    = _closePanel;
-  window._wpInvite   = _sendInvite;
-  window._wpAccept   = _acceptInvite;
-  window._wpDecline  = _declineInvite;
-  window._wpSendMsg  = _sendMessage;
+  window._wpOpen = _openPanel;
+  window._wpClose = _closePanel;
+  window._wpInvite = _sendInvite;
+  window._wpAccept = _acceptInvite;
+  window._wpDecline = _declineInvite;
+  window._wpSendMsg = _sendMessage;
   window._wpSendReaction = _sendReaction;
   window._wpToggleCam = _toggleCam;
   window._wpToggleMic = _toggleMic;
   window._wpToggleEmoji = _toggleEmojiPicker;
   window._wpSendPhoto = _triggerPhotoUpload;
   window._wpEndSession = _endSession;
-
-  // Expõe estado da sessão para uso em cinema-player.js
   window._wpIsInSession = () => !!_sessionId;
 
-  // FIX BUG-8: para câmera/mic ao fechar a aba (sem isso a câmera fica ligada indefinidamente)
-  window.addEventListener('beforeunload', () => {
-    _localStream?.getTracks().forEach(t => t.stop());
+  document.getElementById('wp-push-enable')?.addEventListener('click', async event => {
+    const button = event.currentTarget;
+    button.disabled = true;
+    try {
+      await enableWatchPartyNotifications();
+      button.textContent = '✓';
+      window.showToast?.('Avisos de convite ativados neste aparelho.');
+    } catch (error) { window.showToast?.(error.message || 'Não consegui ativar as notificações.'); }
+    finally { button.disabled = false; }
   });
 
-  // ── HOOKS DE SINCRONIZAÇÃO DE VÍDEO ──────────────────────────────────────
-  // Recebe evento do cinema.js quando o host abre/troca conteúdo.
-  // cinema.js chama estes hooks após _renderModal() / _buildPlayer().
-  window._wpOnCinemaOpen = async function (itemId, epIdx, serverIdx) {
-    if (!_db || !_isHost || !_sessionId) return;
-    try {
-      await setDoc(_wpDoc, {
-        videoSync: { action: 'open', itemId, epIdx, serverIdx, updatedAt: Date.now() },
-      }, { merge: true });
-    } catch(e) {}
-  };
+  window.addEventListener('beforeunload', () => {
+    _localStream?.getTracks().forEach(track => track.stop());
+    _unsub?.();
+    _unsubNotif?.();
+  });
 
-  window._wpOnCinemaEpSwitch = async function (epIdx) {
-    if (!_db || !_isHost || !_sessionId) return;
-    try {
-      await setDoc(_wpDoc, {
-        videoSync: { action: 'ep', epIdx, updatedAt: Date.now() },
-      }, { merge: true });
-    } catch(e) {}
-  };
+  fetch('/api/auth/me', { credentials: 'same-origin', cache: 'no-store' })
+    .then(response => { if (!response.ok) throw new Error('Entre na sua conta para usar o Cinema em Dupla.'); return response.json(); })
+    .then(({ user }) => {
+      if (!['pietro', 'emilly'].includes(user?.id)) throw new Error('Conta não autorizada para o Cinema em Dupla.');
+      _myName = user.id;
+      _listenForInvite();
+      if ('Notification' in window && Notification.permission === 'granted') enableWatchPartyNotifications().catch(() => {});
+    })
+    .catch(error => {
+      console.warn('[WatchParty] Sessão indisponível:', error.message);
+      const hint = document.getElementById('wp-waiting-hint');
+      if (hint) hint.textContent = 'Entre na sua conta para chamar a outra pessoa.';
+    });
 
-  window._wpOnServerChange = async function (serverIdx) {
-    if (!_db || !_isHost || !_sessionId) return;
-    try {
-      await setDoc(_wpDoc, {
-        videoSync: { action: 'server', serverIdx, updatedAt: Date.now() },
-      }, { merge: true });
-    } catch(e) {}
+  window._wpOnCinemaOpen = async (itemId, epIdx, serverIdx) => {
+    if (!_isHost || !_sessionId) return;
+    try { await setDoc(_wpDoc, { videoSync: { action: 'open', itemId, epIdx, serverIdx, updatedAt: Date.now() } }, { merge: true }); } catch (_) {}
+  };
+  window._wpOnCinemaEpSwitch = async epIdx => {
+    if (!_isHost || !_sessionId) return;
+    try { await setDoc(_wpDoc, { videoSync: { action: 'ep', epIdx, updatedAt: Date.now() } }, { merge: true }); } catch (_) {}
+  };
+  window._wpOnServerChange = async serverIdx => {
+    if (!_isHost || !_sessionId) return;
+    try { await setDoc(_wpDoc, { videoSync: { action: 'server', serverIdx, updatedAt: Date.now() } }, { merge: true }); } catch (_) {}
   };
 }
 
-/* ────────────────────────────────────────────
-   HTML / CSS INJECTION
-──────────────────────────────────────────── */
 function _injectHTML() {
   // Botão "Duo" injetado no header do cinema modal — aparece só quando o modal está aberto
   // Remove o botão quando o modal fecha via _closeCinemaModal
@@ -196,6 +167,7 @@ function _injectHTML() {
         <span class="wp-status-dot" id="wp-status-dot"></span>
       </div>
       <div class="wp-panel-actions">
+        <button class="wp-icon-btn" id="wp-push-enable" title="Ativar notificações de convites" aria-label="Ativar notificações">🔔</button>
         <button class="wp-icon-btn" id="wp-cam-btn" onclick="window._wpToggleCam()" title="Câmera">📷</button>
         <button class="wp-icon-btn" id="wp-mic-btn" onclick="window._wpToggleMic()" title="Microfone">🎙️</button>
         <button class="wp-icon-btn wp-icon-btn--danger" onclick="window._wpEndSession()" title="Encerrar sessão">🗑️</button>
@@ -641,6 +613,7 @@ async function _sendInvite() {
     // Escreve convite separado (o outro escuta isto)
     await setDoc(_notifDoc, {
       from      : _myName,
+      to        : _myName === 'pietro' ? 'emilly' : 'pietro',
       content   : title,
       sessionId : _sessionId,
       ts        : Date.now(),
@@ -680,7 +653,7 @@ function _listenForInvite() {
       try { _myName = localStorage.getItem('pe_active_player') || null; } catch {}
     }
     if (!_myName) return;               // ainda null → não sabemos quem somos, ignora
-    if (data.from === _myName) return;  // não notifica quem convidou
+    if (data.from === _myName || (data.to && data.to !== _myName)) return;  // só o destinatário recebe
 
     const notif = document.getElementById('wp-notif');
     if (!notif) return;
@@ -692,6 +665,7 @@ function _listenForInvite() {
     if (subEl)   subEl.textContent   = `🎬 ${data.content}`;
 
     notif.classList.add('show');
+    window.dispatchEvent(new CustomEvent('pestinha:watch-invite', { detail: { from: data.from, content: data.content } }));
 
     // FIX BUG-5: usa variável de módulo _inviteDismissTimer (não prop de função)
     clearTimeout(_inviteDismissTimer);
