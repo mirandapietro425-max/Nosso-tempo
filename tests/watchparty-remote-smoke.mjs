@@ -17,6 +17,7 @@ assert.match(api, /body\.action === 'subscribe'/);
 assert.match(api, /sendInvitePush/);
 assert.match(api, /Buffer\.byteLength\(serialized, 'utf8'\) > MAX_BYTES/);
 assert.match(companion, /asksEmilyToWatch/);
+assert.match(companion, /v\[ií\]deo/);
 assert.match(companion, /_wpInviteVideo/);
 assert.match(watch, /action === 'yt-state'/);
 assert.match(watch, /publishYouTubeState/);
