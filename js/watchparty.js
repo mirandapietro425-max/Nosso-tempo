@@ -3,7 +3,7 @@
    Cinema em Dupla 🎬💕
    · UI mantida; convites entre aparelhos ficam pausados no armazenamento local
    · Chat com emojis, fotos e reações
-   · Vídeo/áudio via WebRTC (câmera/mic opcionais)
+   · Convites remotos, Web Push e player YouTube sincronizado
    · Painel flutuante sobre o player existente
    · Zero impacto no cinema.js original
    ═══════════════════════════════════════════════════════════ */
@@ -181,8 +181,6 @@ function _injectHTML() {
       </div>
       <div class="wp-panel-actions">
         <button class="wp-icon-btn" id="wp-push-enable" title="Ativar notificações de convites" aria-label="Ativar notificações">🔔</button>
-        <button class="wp-icon-btn" id="wp-cam-btn" onclick="window._wpToggleCam()" title="Câmera">📷</button>
-        <button class="wp-icon-btn" id="wp-mic-btn" onclick="window._wpToggleMic()" title="Microfone">🎙️</button>
         <button class="wp-icon-btn wp-icon-btn--danger" onclick="window._wpEndSession()" title="Encerrar sessão">🗑️</button>
         <button class="wp-icon-btn wp-icon-btn--close" onclick="window._wpClose()" title="Minimizar">✕</button>
       </div>
@@ -194,7 +192,7 @@ function _injectHTML() {
     </div>
 
     <!-- Vídeos -->
-    <div class="wp-videos" id="wp-videos">
+    <div class="wp-videos hidden" id="wp-videos">
       <div class="wp-video-wrap wp-video-mine" id="wp-video-mine-wrap">
         <video id="wp-video-mine" autoplay muted playsinline></video>
         <div class="wp-video-label" id="wp-video-mine-label">Você</div>
@@ -655,6 +653,7 @@ async function _sendInvite() {
     });
 
     if (videoUrl) showSharedVideo(videoUrl, title);
+    _pendingVideo = null;
     if (hint) hint.textContent = '⏳ Aguardando ela entrar…';
     const dot = document.getElementById('wp-status-dot');
     if (dot) { dot.className = 'wp-status-dot waiting'; }
