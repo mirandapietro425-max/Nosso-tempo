@@ -107,13 +107,13 @@ export function classifyStudyIntent(value) {
 export function extractStudyTopic(value) {
   let text = normalizeStudyText(value);
   const prefixes = [
-    /^(?:pestinha )?(?:me )?(?:explica|explique|explicar|fala|fale|conta|conte|ensina|ensine)\s+/,
+    /^(?:pestinha )?(?:me )?(?:explica|explique|explicar|fala|fale|conta|conte|ensina|ensine)\s+(?:(?:um pouco )?sobre|a respeito de)?\s*/,
     /^(?:pestinha )?(?:quero )?(?:aprender|entender|saber)\s+(?:mais )?(?:sobre|a respeito de)\s+/,
     /^(?:pestinha )?(?:me )?(?:da|de|mostra|mostre)\s+(?:um )?exemplo(?: pratico)?\s+(?:de|sobre)?\s*/,
-    /^(?:pestinha )?(?:faz|faca|monta|monte)\s+(?:um |uma )?(?:resumo|mapa mental|esquema|diagrama|fluxograma|desenho)\s+(?:de|sobre|para estudar)?\s*/,
-    /^(?:pestinha )?(?:resumo|resuma|resumir)\s+(?:de|da|do|sobre)?\s*/,
+    /^(?:pestinha )?(?:faz|faca|monta|monte|desenha|desenhe)\s+(?:um |uma )?(?:resumo|mapa mental|esquema|diagrama|fluxograma|desenho)?\s*(?:de|da|do|das|dos|sobre|para estudar)?\s*/,
+    /^(?:pestinha )?(?:resumo|resuma|resumir)\s+(?:de|da|do|das|dos|sobre)?\s*/,
     /^(?:pestinha )?(?:compara|compare|comparar|qual a diferenca entre|diferenca entre)\s*/,
-    /^(?:pestinha )?(?:pesquisa|pesquisar|pesquise|procura|procurar|procure|busca|buscar|busque)\s+(?:no |na )?google\s+(?:sobre|por|para)?\s*/,
+    /^(?:pestinha )?(?:pesquisa|pesquisar|pesquise|procura|procurar|procure|busca|buscar|busque)\s+(?:(?:no |na )?google\s+)?(?:sobre|por|para)?\s*/,
     /^(?:pestinha )?(?:o que e|como funciona|como ocorre|como acontece|por que|qual e a funcao de|para que serve)\s+/,
   ];
   for (const pattern of prefixes) text = text.replace(pattern, '');
