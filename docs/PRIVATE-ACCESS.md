@@ -91,3 +91,6 @@ Para notificações mesmo com o site em segundo plano, configure Web Push:
 O envio de convites do Pestinha aceita links válidos de vídeos do YouTube. O vídeo é incorporado pelo player oficial do YouTube; a reprodução, pausa e posição são sincronizadas por eventos do player e atualizações periódicas. Alguns vídeos desativam incorporação ou têm restrições regionais/etárias; nesses casos, use o link para abrir no YouTube. Filmes de serviços externos só podem ser sincronizados se o provedor permitir incorporação e controle pelo navegador.
 
 A notificação push avisa que existe um convite; ao abrir o site, a pessoa ainda precisa aceitar o convite. Não inicia áudio ou câmera automaticamente. O painel antigo de câmera/microfone não constitui uma chamada WebRTC funcional; chamada de voz/vídeo e compartilhamento de tela são uma etapa separada e não devem ser anunciados como prontos.
+
+
+**Importante sobre o repositório privado:** a API do GitHub precisa de uma branch inicial existente. Crie o repositório privado com um README (ou faça o primeiro commit manualmente) para estabelecer a branch `main`; um repositório totalmente vazio não permite gravar os arquivos via Contents API. Configure `GITHUB_DATA_BRANCH=main` se esse for o nome da branch.
