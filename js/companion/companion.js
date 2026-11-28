@@ -13,7 +13,11 @@ import { answerFromProjectKnowledge } from './project-knowledge.js';
 import { handleMusicCommand } from './music-assistant.js';
 import { classifyWakeUtterance, isLikelySpeechEcho as isSpeechEcho, VOICE_CONVERSATION_IDLE_MS } from './voice-session.js';
 
-const STORAGE_REF = doc(getFirestore(), 'companion', 'pestinha-v1');
+const LEGACY_STORAGE_REF = doc(getFirestore(), 'companion', 'pestinha-v1');
+let STORAGE_REF = LEGACY_STORAGE_REF;
+let remoteUserId = null;
+let remoteSaveTimer = null;
+let remoteSaveQueue = Promise.resolve();
 const MAX_MEMORIES = 240;
 const MAX_SAVED_MESSAGES = 70;
 const SAVE_DELAY = 450;
@@ -148,9 +152,33 @@ function applyElapsedNeeds() {
   state.lastNeedsAt = now;
 }
 
-async function loadState() {
+async function connectRemoteMemory() {
   try {
-    const snapshot = await getDoc(STORAGE_REF);
+    const identityResponse = await fetch('/api/auth/me', { credentials: 'same-origin', cache: 'no-store' });
+    if (!identityResponse.ok) return null;
+    const identity = await identityResponse.json();
+    const id = identity.user?.id;
+    if (!['pietro', 'emilly'].includes(id)) return null;
+    remoteUserId = id;
+    STORAGE_REF = doc(getFirestore(), 'companion', 'pestinha-v1-' + id);
+    const response = await fetch('/api/pestinha-memory', { credentials: 'same-origin', cache: 'no-store' });
+    if (!response.ok) throw new Error('Não foi possível carregar a memória remota: HTTP ' + response.status);
+    const result = await response.json();
+    return result.updated && result.memory && typeof result.memory === 'object' ? result.memory : null;
+  } catch (error) {
+    console.warn('[Pestinha] Memória remota indisponível; usando armazenamento local:', error);
+    return null;
+  }
+}
+
+async function loadState() {
+  const remoteState = await connectRemoteMemory();
+  try {
+    let snapshot = await getDoc(STORAGE_REF);
+    if (!snapshot.exists() && !remoteState && remoteUserId === 'pietro') snapshot = await getDoc(LEGACY_STORAGE_REF);
+    const loadedState = remoteState || (snapshot.exists() ? snapshot.data() : null);
+    if (loadedState) {
+      const snapshot = { exists: () => true, data: () => loadedState };
     if (snapshot.exists()) {
       const loaded = snapshot.data() || {};
       const compatibleBrain = Number(loaded.version) === 2;
@@ -197,6 +225,7 @@ async function loadState() {
     ? state.messages.slice(-40)
     : [defaultWelcome()];
   sessionReady = true;
+  if (remoteUserId && !remoteState) scheduleRemoteSave();
 }
 
 function serializableState() {
@@ -211,13 +240,37 @@ function serializableState() {
   };
 }
 
+async function pushRemoteMemory(keepalive = false) {
+  if (!remoteUserId || !sessionReady) return;
+  const payload = serializableState();
+  remoteSaveQueue = remoteSaveQueue.catch(() => {}).then(async () => {
+    const response = await fetch('/api/pestinha-memory', {
+      method: 'PUT', credentials: 'same-origin', keepalive,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!response.ok) {
+      const result = await response.json().catch(() => ({}));
+      throw new Error(result.error || ('HTTP ' + response.status));
+    }
+  }).catch(error => console.warn('[Pestinha] Não foi possível sincronizar a memória com o GitHub:', error));
+  return remoteSaveQueue;
+}
+
+function scheduleRemoteSave() {
+  if (!remoteUserId || !sessionReady) return;
+  clearTimeout(remoteSaveTimer);
+  remoteSaveTimer = setTimeout(() => { void pushRemoteMemory(); }, 15000);
+}
+
 function saveStateNow() {
   if (!sessionReady) return Promise.resolve();
   const payload = serializableState();
   saveQueue = saveQueue
     .catch(() => {})
     .then(() => setDoc(STORAGE_REF, payload))
-    .catch(error => console.warn('[Pestinha] Falha ao salvar no banco local:', error));
+    .catch(error => console.warn('[Pestinha] Falha ao salvar no armazenamento local:', error));
+  scheduleRemoteSave();
   return saveQueue;
 }
 
@@ -1711,7 +1764,7 @@ export async function initCompanion() {
     if (document.hidden) { stopWakeListening(); stopListening(); }
     else window.setTimeout(autoStartWakeListening, 180);
   });
-  window.addEventListener('pagehide', () => { stopWakeListening(); stopListening(); }, { once: true });
+  window.addEventListener('pagehide', () => { stopWakeListening(); stopListening(); clearTimeout(remoteSaveTimer); void pushRemoteMemory(true); }, { once: true });
   document.getElementById('nt-companion-memory-search')?.addEventListener('input', event => {
     memorySearchQuery = event.target.value.slice(0, 100);
     renderMemories();
