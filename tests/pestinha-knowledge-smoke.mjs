@@ -21,4 +21,14 @@ for (const [question, expected] of cases) {
   assert.match(answer, expected, `resposta inadequada para: ${question}\n${answer}`);
 }
 
+// Erros simples de digitação e perguntas curtas devem preservar o contexto.
+const typoAnswer = answerFromKnowledge('o que é fotossintesse?');
+assert.match(typoAnswer || '', /Fotossíntese/i, 'um erro simples de digitação não deve impedir a recuperação do conceito');
+const gravityAnswer = answerFromKnowledge('o que é gravidade?');
+assert.match(gravityAnswer || '', /Gravidade/i);
+const whyAnswer = answerFromKnowledge('por que isso acontece?');
+assert.match(whyAnswer || '', /gravidade|massa|curvatura/i, 'uma pergunta curta deve continuar o último conceito explicado');
+const exampleAnswer = answerFromKnowledge('me dá um exemplo');
+assert.match(exampleAnswer || '', /bola|Lua/i, 'o pedido de exemplo deve usar o conceito da conversa');
+
 console.log(`OK — ${cases.length} perguntas naturais e continuações respondidas pela base local.`);
