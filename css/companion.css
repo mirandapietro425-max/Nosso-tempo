@@ -267,6 +267,7 @@
 .nt-companion-launcher.is-dragging { transition: none !important; cursor: grabbing; }
 .nt-chat-save-memory { display: block; margin: .38rem 0 0 auto; padding: .2rem .48rem; border: 1px solid #d9e7f7; border-radius: 30px; color: #58799f; background: #f7fbff; font-size: .59rem; cursor: pointer; }
 .nt-chat-save-memory:hover { border-color: #a9c6e8; background: #edf5ff; }
+.nt-chat-google-search { width: fit-content; margin-left: 0; text-decoration: none; font-weight: 600; }
 .nt-memory-backup { display: grid; gap: .4rem; margin: .75rem; padding: .85rem; border: 1px dashed #d9bfd0; border-radius: 16px; background: #fff9fc; }
 .nt-memory-backup strong { color: #71334f; font-family: 'Playfair Display', Georgia, serif; font-size: .9rem; }
 .nt-memory-backup p { margin: 0; color: var(--nt-muted); font-size: .68rem; line-height: 1.45; }
