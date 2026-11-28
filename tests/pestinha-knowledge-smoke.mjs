@@ -12,6 +12,11 @@ const cases = [
   ['como organizar uma tarefa grande?', /Divide|etapas/i],
   ['o que é criatividade?', /Criatividade/],
   ['o que é fato e opinião?', /Fato|opinião/i],
+  ['qual é a capital do Brasil?', /Brasília/],
+  ['quantos planetas existem no Sistema Solar?', /oito planetas/i],
+  ['qual é o maior planeta?', /Júpiter/],
+  ['qual é a fórmula da água?', /H₂O/],
+  ['quanto é 2 + 2?', /2 \+ 2 = 4/],
 ];
 
 assert.ok(getKnowledgeStats().topics >= 324, 'a base expandida deve permanecer carregada');
@@ -20,5 +25,8 @@ for (const [question, expected] of cases) {
   assert.ok(answer, `sem resposta para: ${question}`);
   assert.match(answer, expected, `resposta inadequada para: ${question}\n${answer}`);
 }
+
+assert.equal(answerFromKnowledge('uma pergunta sem conceito conhecido'), null, 'pergunta desconhecida deve ter fallback honesto');
+assert.equal(answerFromKnowledge('me dá um exemplo'), null, 'continuação sem contexto não deve reutilizar uma resposta velha');
 
 console.log(`OK — ${cases.length} perguntas naturais e continuações respondidas pela base local.`);

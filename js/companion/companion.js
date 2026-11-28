@@ -29,6 +29,7 @@ const DEFAULT_STATE = Object.freeze({
   curiosity: 62,
   interactions: 0,
   learnedTopics: {},
+  feedbackStats: { positive: 0, negative: 0, byTopic: {} },
   memories: [],
   messages: [],
   rememberConversation: false,
@@ -63,7 +64,7 @@ const STOP_WORDS = new Set([
   'duas','tambem','ja','ainda','nao','sim','aqui','ali','la','pra','pro','porque','pq','ne','ta','to',
 ]);
 
-let state = { ...DEFAULT_STATE, memories: [], messages: [], learnedTopics: {}, importedSources: [] };
+let state = { ...DEFAULT_STATE, memories: [], messages: [], learnedTopics: {}, feedbackStats: { positive: 0, negative: 0, byTopic: {} }, importedSources: [] };
 let brain = new SpikingBrain();
 let chatMessages = [];
 let activeReplyController = null;
@@ -178,6 +179,12 @@ async function loadState() {
         memories: Array.isArray(loaded.memories) ? loaded.memories.slice(-MAX_MEMORIES) : [],
         messages: loaded.rememberConversation && Array.isArray(loaded.messages) ? loaded.messages.slice(-MAX_SAVED_MESSAGES) : [],
         learnedTopics: loaded.learnedTopics && typeof loaded.learnedTopics === 'object' && !Array.isArray(loaded.learnedTopics) ? loaded.learnedTopics : {},
+        feedbackStats: {
+          positive: Math.max(0, Math.floor(Number(loaded.feedbackStats?.positive) || 0)),
+          negative: Math.max(0, Math.floor(Number(loaded.feedbackStats?.negative) || 0)),
+          byTopic: loaded.feedbackStats?.byTopic && typeof loaded.feedbackStats.byTopic === 'object' && !Array.isArray(loaded.feedbackStats.byTopic)
+            ? loaded.feedbackStats.byTopic : {},
+        },
         importedSources: Array.isArray(loaded.importedSources) ? loaded.importedSources : [],
         brainTrainingEvents: compatibleBrain ? Math.max(0, Math.floor(Number(loaded.brainTrainingEvents) || 0)) : 0,
       };
@@ -265,6 +272,21 @@ function updateLearnedTopics(topics, amount = 1) {
   const next = { ...(state.learnedTopics || {}) };
   for (const topic of topics) next[topic] = Math.max(0, Number(next[topic] || 0) + amount);
   state.learnedTopics = next;
+}
+
+function recordFeedback(topics, good) {
+  const stats = state.feedbackStats || { positive: 0, negative: 0, byTopic: {} };
+  const counter = good ? 'positive' : 'negative';
+  stats[counter] = Math.max(0, Number(stats[counter]) || 0) + 1;
+  stats.byTopic = { ...(stats.byTopic || {}) };
+  for (const topic of topics) {
+    const previous = stats.byTopic[topic] || { positive: 0, negative: 0 };
+    stats.byTopic[topic] = {
+      positive: Math.max(0, Number(previous.positive) || 0) + (good ? 1 : 0),
+      negative: Math.max(0, Number(previous.negative) || 0) + (good ? 0 : 1),
+    };
+  }
+  state.feedbackStats = stats;
 }
 
 function recordInteraction(action, text = '', voice = false) {
@@ -1252,6 +1274,7 @@ function handleFeedback(button) {
   const good = button.dataset.value === 'good';
   brain.reward(message.questionSignals, good ? 0.85 : -0.55);
   updateLearnedTopics(message.questionTopics || [], good ? 1.5 : -0.35);
+  recordFeedback(message.questionTopics || [], good);
   state.bond = clampNumber(state.bond + (good ? 1 : 0), 0, 100);
   state.interactions++;
   button.parentElement.querySelectorAll('button').forEach(item => { item.disabled = true; });
@@ -1272,6 +1295,7 @@ function exportCompanionBackup() {
     activeSpeaker: state.activeSpeaker,
     memories: state.memories.slice(-MAX_MEMORIES),
     learnedTopics: state.learnedTopics,
+    feedbackStats: state.feedbackStats,
     interactions: state.interactions,
     speakResponses: state.speakResponses,
     brainWeights: brain.exportWeights(),
@@ -1321,6 +1345,14 @@ async function importCompanionBackup(file) {
   state.memories = [...state.memories, ...fresh].slice(-MAX_MEMORIES);
   if (backup.learnedTopics && typeof backup.learnedTopics === 'object' && !Array.isArray(backup.learnedTopics)) {
     state.learnedTopics = { ...state.learnedTopics, ...Object.fromEntries(Object.entries(backup.learnedTopics).slice(0, 40).map(([key, value]) => [String(key).slice(0, 40), Math.max(0, Math.min(10000, Number(value) || 0))])) };
+  }
+  if (backup.feedbackStats && typeof backup.feedbackStats === 'object' && !Array.isArray(backup.feedbackStats)) {
+    state.feedbackStats = {
+      positive: Math.max(0, Math.min(1_000_000, Number(backup.feedbackStats.positive) || 0)),
+      negative: Math.max(0, Math.min(1_000_000, Number(backup.feedbackStats.negative) || 0)),
+      byTopic: backup.feedbackStats.byTopic && typeof backup.feedbackStats.byTopic === 'object' && !Array.isArray(backup.feedbackStats.byTopic)
+        ? backup.feedbackStats.byTopic : {},
+    };
   }
   if (backup.format === 'nosso-tempo-companion-backup-v2' && Array.isArray(backup.brainWeights) && backup.brainWeights.length === SYNAPSE_COUNT && backup.brainWeights.every(value => Number.isFinite(Number(value)))) {
     const seed = Number(backup.brainSeed) >>> 0 || createBrainSeed();

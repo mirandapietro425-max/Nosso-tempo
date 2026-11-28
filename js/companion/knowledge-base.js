@@ -291,6 +291,18 @@ const norm = value => String(value || '').normalize('NFD').replace(/[\u0300-\u03
 const words = value => [...new Set(norm(value).split(' ').filter(w => (w.length > 2 || SHORT_WORDS.has(w)) && !STOP.has(w)))];
 const closeWord = (a, b) => a === b || (a.length > 4 && b.length > 4 && (a.startsWith(b) || b.startsWith(a)));
 
+// Perguntas de alta frequência ficam determinísticas. Isso evita que uma
+// pergunta curta, com poucas palavras úteis, seja entregue ao conceito errado
+// só porque compartilha um termo genérico com ele.
+const BASIC_FACTS = [
+  [/\bcapital do brasil\b|\bbrasilia e a capital\b/, 'A capital do Brasil é Brasília, no Distrito Federal.'],
+  [/\bquantos planetas\b.*\bsistema solar\b|\bplanetas.*sistema solar\b/, 'O Sistema Solar tem oito planetas: Mercúrio, Vênus, Terra, Marte, Júpiter, Saturno, Urano e Netuno.'],
+  [/\bmaior planeta\b|\bplaneta maior\b/, 'Júpiter é o maior planeta do Sistema Solar. Ele é um gigante gasoso.'],
+  [/\bformula da agua\b|\bcomposicao da agua\b/, 'A fórmula da água é H₂O: cada molécula tem dois átomos de hidrogênio e um de oxigênio.'],
+  [/\bquanto e 2\s+2\b|\b2\s+2\s+/, '2 + 2 = 4.'],
+  [/\bquantos estados\b.*\bbrasil\b|\bestados.*brasil\b/, 'O Brasil tem 26 estados e o Distrito Federal.'],
+];
+
 function rankKnowledge(question) {
   const qWords = words(question);
   if (!qWords.length) return [];
@@ -350,8 +362,17 @@ function titleCase(value) { return value.charAt(0).toUpperCase() + value.slice(1
 
 export function answerFromKnowledge(question) {
   const q = norm(question);
-  if (!q) return null;
-  if (/\b(nossa historia|meu namoro|minha namorada|nossas memorias|o que eu fiz|o que aconteceu comigo|minha primeira viagem|nossa primeira viagem)\b/.test(q)) return null;
+  if (!q) { lastKnowledgeEntry = null; return null; }
+  if (/\b(nossa historia|meu namoro|minha namorada|nossas memorias|o que eu fiz|o que aconteceu comigo|minha primeira viagem|nossa primeira viagem)\b/.test(q)) {
+    lastKnowledgeEntry = null;
+    return null;
+  }
+
+  const direct = BASIC_FACTS.find(([rule]) => rule.test(q));
+  if (direct) {
+    lastKnowledgeEntry = { title: 'resposta básica', answer: direct[1], example: '' };
+    return direct[1];
+  }
 
   const followup = /^(e um exemplo|me da um exemplo|da um exemplo|exemplo|por exemplo|explica melhor|explica de novo|explica de um jeito simples|me explica (mais detalhes|melhor|de novo|de um jeito simples)|nao entendi|mais simples|de um jeito simples|explica como se eu fosse crianca|mais detalhes|aprofund[a-z]*|continua|resume|resuma|faz um resumo|resumo)\b/.test(q);
   if (followup && lastKnowledgeEntry) {
@@ -365,8 +386,11 @@ export function answerFromKnowledge(question) {
   const qWords = words(q);
   const ranked = rankKnowledge(question);
   const best = ranked[0];
-  if (!best || best.score < 0.58) return null;
-  if (best.matchedWords < Math.min(2, ranked.length) && !best.titleMatched && !(qWords.length === 1 && SHORT_WORDS.has(qWords[0]))) return null;
+  if (!best || best.score < 0.58) { lastKnowledgeEntry = null; return null; }
+  if (best.matchedWords < Math.min(2, ranked.length) && !best.titleMatched && !(qWords.length === 1 && SHORT_WORDS.has(qWords[0]))) {
+    lastKnowledgeEntry = null;
+    return null;
+  }
 
   const isComparison = /\b(diferenca|compare|comparar|comparacao|versus|vs|relacao entre)\b/.test(q);
   if (isComparison) {
