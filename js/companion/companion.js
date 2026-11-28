@@ -91,7 +91,7 @@ let isOpen = false;
 let currentMood = 'curioso';
 let lastQuestionSignals = null;
 let sessionReady = false;
-let firstGestureVoiceAttempted = false;
+
 let petSvgSequence = 0;
 let petOffset = { x: 0, y: 0 };
 let wanderTimer = null;
@@ -999,28 +999,6 @@ async function enableWakeListening({ conversation = false } = {}) {
   startWakeRecognition();
 }
 
-async function autoStartWakeListening() {
-  if (wakeListeningEnabled || wakeStartInFlight || document.hidden) return;
-  try {
-    // O navegador ainda mostra a pergunta nativa na primeira visita. Depois
-    // que a pessoa autoriza, a conversa começa sozinha nas próximas visitas.
-    if (navigator.permissions?.query) {
-      const permission = await navigator.permissions.query({ name: 'microphone' });
-      if (permission.state === 'denied') return;
-    }
-    await enableWakeListening({ conversation: true });
-  } catch (_) {
-    // Alguns navegadores bloqueiam o pedido automático; a primeira interação
-    // da página tenta novamente, sem exigir que a pessoa encontre o microfone.
-  }
-}
-function armVoiceOnFirstGesture() {
-  if (firstGestureVoiceAttempted || wakeListeningEnabled || document.hidden) return;
-  firstGestureVoiceAttempted = true;
-  // Fallback para navegadores que só aceitam getUserMedia após interação.
-  enableWakeListening({ conversation: true });
-}
-
 function showReplyBubble(text, thinking = false) {
   const bubble = document.getElementById('nt-companion-bubble');
   if (!bubble) return;
@@ -1083,7 +1061,7 @@ async function submitQuestion(rawText, fromVoice = false) {
   if (input) input.value = '';
 
   const youtubeUrl = question.match(/https?:\/\/(?:www\.)?(?:youtube\.com\/[^\s]+|youtu\.be\/[^\s]+)/i)?.[0] || '';
-  const asksEmilyToWatch = /\b(emilly|emily)\b/i.test(question) && /\b(video|assistir|ver)\b/i.test(question);
+  const asksEmilyToWatch = /\b(emilly|emily)\b/i.test(question) && /\b(v[ií]deo|assistir|ver)\b/i.test(question);
   if (asksEmilyToWatch) {
     if (!youtubeUrl) {
       const reply = 'Claro! Me manda o link do vídeo do YouTube que você quer compartilhar. Aí eu envio um convite para ela pelo Cinema em Dupla.';
