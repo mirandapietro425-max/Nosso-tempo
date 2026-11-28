@@ -18,6 +18,20 @@ O cartão indica licença MIT, 504 mil parâmetros, 101 classes e uma arquitetur
 
 Também foi consultado o dataset **Brazilian Customer Service Conversations**: https://huggingface.co/datasets/RichardSakaguchiMS/brazilian-customer-service-conversations. Ele informa licença Apache-2.0, idioma português e 755 conversas com metadados de intenção, sentimento e setor. A página sinaliza exemplos gerados sinteticamente. Como o domínio é atendimento ao cliente, seus sentimentos e intenções não representam perfeitamente conversas pessoais; ele fica como candidato para uma futura avaliação de sinais de sentimento, não como memória ou fonte de fatos sobre Pietro e Emily.
 
+## Entendimento de perguntas e mural de estudos
+
+O módulo `js/companion/study-intent.js` contém um classificador Naive Bayes local, treinado ao inicializar com pouco mais de 100 exemplos autorais em português brasileiro e oito categorias: explicação, resumo, exemplo, diagrama, comparação, pesquisa, pergunta factual e conversa não relacionada a estudo. Padrões explícitos para pedidos comuns têm prioridade; o classificador estatístico cobre variações e pode abster-se quando a confiança é baixa.
+
+Quando a intenção é estudar e a base de conhecimento reconhece um tópico, `getStudyMaterial` monta um objeto estruturado. O painel usa DOM e `textContent` para apresentar título, explicação, exemplo, detalhes e diagrama. O conteúdo nunca é tratado como HTML executável. Há esquemas específicos e revisados para fotossíntese, ciclo da água, cadeia alimentar, algoritmo, mitose, meiose, isomeria de função e indução eletromagnética. Para outros conceitos reconhecidos, o painel cria um mapa simples em blocos de conceito, ideia central e aplicação, sem apresentar esses blocos como uma sequência causal.
+
+Cada material pode receber as reações “Ajudou” ou “Não entendi”. O feedback é vinculado aos sinais da pergunta original e ajusta os pesos da rede LIF e os tópicos locais. “Não entendi” também apresenta uma nova explicação usando o exemplo disponível. O botão de pesquisa abre uma consulta independente no Google.
+
+Os materiais ficam em `state.studyBoards`, separados de memórias pessoais, limitados aos 40 mais recentes e incluídos no backup do Pestinha. O armazenamento continua sendo local/remoto conforme a configuração privada existente e usa o mesmo perfil autenticado do usuário.
+
+## Perguntas sem cobertura local
+
+Se o Pestinha reconhecer um pedido de estudo, mas não encontrar resposta confiável na base instalada, ele informa essa limitação e pode preparar uma consulta no Google. O link abre os resultados no site do Google; o Pestinha **não lê nem resume automaticamente a página de resultados** nesta versão. Para isso seria necessário um mecanismo de recuperação programático e uma fonte de conteúdo com acesso permitido.
+
 ## Proteção da memória
 
 - As correções explícitas continuam vinculadas ao perfil de quem perguntou.
