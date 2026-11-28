@@ -372,17 +372,20 @@ export function answerFromKnowledge(question) {
   if (!q) return null;
   if (/\b(nossa historia|meu namoro|minha namorada|nossas memorias|o que eu fiz|o que aconteceu comigo|minha primeira viagem|nossa primeira viagem)\b/.test(q)) return null;
 
-  const followup = /^(e um exemplo|me da um exemplo|da um exemplo|exemplo|por exemplo|explica melhor|explica de novo|explica de um jeito simples|me explica (mais detalhes|melhor|de novo|de um jeito simples)|nao entendi|mais simples|de um jeito simples|explica como se eu fosse crianca|mais detalhes|aprofund[a-z]*|continua|resume|resuma|faz um resumo|resumo|por que|porque|como assim|qual a relacao|o que isso significa)\b/.test(q);
+  const continuationMarker = q.lastIndexOf(' continuacao ');
+  const followupQuestion = continuationMarker >= 0 ? q.slice(continuationMarker + ' continuacao '.length) : q;
+  const contextualFollowUp = continuationMarker >= 0;
+  const followup = contextualFollowUp || /^(e um exemplo|me da um exemplo|da um exemplo|me mostra outro exemplo|mostra outro exemplo|exemplo|por exemplo|explica melhor|explica de novo|explica de um jeito simples|me explica (mais detalhes|melhor|de novo|de um jeito simples|isso)|nao entendi|mais simples|de um jeito simples|de outro jeito|outro jeito|explica como se eu fosse crianca|mais detalhes|aprofund[a-z]*|continua|resume|resuma|faz um resumo|resumo|por que|porque|como assim|qual a relacao|o que isso significa|me fala mais)\b/.test(followupQuestion);
   if (followup && lastKnowledgeEntry) {
     const key = norm(lastKnowledgeEntry.title).replace(/ /g, ' ');
-    if (/\b(exemplo|por exemplo)\b/.test(q)) return lastKnowledgeEntry.example || EXAMPLES[key] || `Um exemplo relacionado a ${lastKnowledgeEntry.title}: pense em uma situação cotidiana em que esse conceito aparece. ${lastKnowledgeEntry.answer}`;
-    if (/\b(resume|resuma|resumo)\b/.test(q)) return `${lastKnowledgeEntry.title}: ${lastKnowledgeEntry.answer.split(/[.!?]/).slice(0, 2).join('. ').trim()}.`;
-    if (/\b(por que|porque|como assim|qual a relacao|o que isso significa)\b/.test(q)) {
+    if (/\b(exemplo|por exemplo)\b/.test(followupQuestion)) return lastKnowledgeEntry.example || EXAMPLES[key] || 'Um exemplo relacionado a ' + lastKnowledgeEntry.title + ': pense em uma situação cotidiana em que esse conceito aparece. ' + lastKnowledgeEntry.answer;
+    if (/\b(resume|resuma|resumo)\b/.test(followupQuestion)) return lastKnowledgeEntry.title + ': ' + lastKnowledgeEntry.answer.split(/[.!?]/).slice(0, 2).join('. ').trim() + '.';
+    if (/\b(por que|porque|como assim|qual a relacao|o que isso significa)\b/.test(followupQuestion)) {
       const detail = DETAILS[key] || lastKnowledgeEntry.example || lastKnowledgeEntry.answer;
-      return `Boa pergunta. O ponto que explica melhor ${lastKnowledgeEntry.title} é este: ${detail}`;
+      return 'Boa pergunta. O ponto que explica melhor ' + lastKnowledgeEntry.title + ' é este: ' + detail;
     }
-    if (/\b(mais detalhes|aprofund|continua)\b/.test(q)) return `${lastKnowledgeEntry.answer}${DETAILS[key] ? `\n\nUm pouco mais a fundo: ${DETAILS[key]}` : '\n\nA ideia central é observar a definição, as condições em que ela vale e como se aplica a situações concretas.'}`;
-    if (/\b(nao entendi|mais simples|de um jeito simples|explica como se eu fosse crianca|explica melhor|explica de novo|explica de um jeito simples|me explica (mais detalhes|melhor|de novo|de um jeito simples))\b/.test(q)) return `Vamos por partes. ${lastKnowledgeEntry.example || EXAMPLES[key] || lastKnowledgeEntry.answer} O ponto principal é: ${lastKnowledgeEntry.answer.split(/[.!?]/)[0]}.`;
+    if (/\b(mais detalhes|aprofund|continua|fala mais|me fala mais)\b/.test(followupQuestion)) return lastKnowledgeEntry.answer + (DETAILS[key] ? '\n\nUm pouco mais a fundo: ' + DETAILS[key] : '\n\nA ideia central é observar a definição, as condições em que ela vale e como se aplica a situações concretas.');
+    if (/\b(nao entendi|mais simples|de um jeito simples|de outro jeito|outro jeito|explica como se eu fosse crianca|explica melhor|explica de novo|me explica (mais detalhes|melhor|de novo|de um jeito simples|isso))\b/.test(followupQuestion)) return 'Vamos por partes. ' + (lastKnowledgeEntry.example || EXAMPLES[key] || lastKnowledgeEntry.answer) + ' O ponto principal é: ' + lastKnowledgeEntry.answer.split(/[.!?]/)[0] + '.';
   }
 
   const qWords = words(q);
