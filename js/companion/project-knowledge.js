@@ -78,6 +78,21 @@ function norm(value) {
 function tokens(value) {
  return norm(value).split(' ').filter(word => word.length > 2 && !['para','com','que','uma','dos','das','por','como','isso','esse','essa','site'].includes(word));
 }
+// Tolerância conservadora a um erro de digitação em palavras relevantes.
+function closeToken(a, b) {
+ if (a === b) return true;
+ if (Math.min(a.length, b.length) < 5 || Math.abs(a.length - b.length) > 1) return false;
+ let i = 0, j = 0, edits = 0;
+ while (i < a.length && j < b.length) {
+  if (a[i] === b[j]) { i++; j++; continue; }
+  if (++edits > 1) return false;
+  if (a.length > b.length) i++;
+  else if (b.length > a.length) j++;
+  else { i++; j++; }
+ }
+ if (i < a.length || j < b.length) edits++;
+ return edits <= 1;
+}
 let lastEntry = null;
 let lastEntryProject = null;
 export function answerFromProjectKnowledge(question) {
@@ -108,9 +123,10 @@ export function answerFromProjectKnowledge(question) {
  if (asksPlay && /\b(como|significa|quer dizer|o que acontece|quando eu digo|qual comando)\b/.test(q)) {
   return ITEMS.find(item => item[0] === 'tocar musica')[2];
  }
- if (/\b(exemplo|explica melhor|mais detalhes|aprofund|nao entendi|resumo|resume)\b/.test(q) && lastEntry) {
-  if (/\b(exemplo)\b/.test(q)) return `Um exemplo: ${lastEntry[0]} aparece quando vocês estão trabalhando nessa parte do site. ${lastEntry[2]}`;
+ if (/^(e um exemplo|me da um exemplo|da um exemplo|exemplo|por exemplo|explica melhor|mais detalhes|aprofund|nao entendi|resumo|resume|por que|porque|como assim|o que isso significa|como funciona)\b/.test(q) && lastEntry) {
+  if (/\b(exemplo|por exemplo)\b/.test(q)) return `Um exemplo: ${lastEntry[0]} aparece quando vocês estão trabalhando nessa parte do site. ${lastEntry[2]}`;
   if (/\b(resumo|resume)\b/.test(q)) return `${lastEntry[0]}: ${lastEntry[2].split('.').slice(0,2).join('.') }.`;
+  if (/\b(por que|porque|como assim|o que isso significa|como funciona)\b/.test(q)) return `O motivo fica mais claro olhando para ${lastEntry[0]}: ${lastEntry[2]}`;
   return `Vamos por partes. ${lastEntry[2]}`;
  }
  const queryTokens = new Set(tokens(q));
@@ -119,7 +135,9 @@ export function answerFromProjectKnowledge(question) {
  for (const item of candidates) {
   const hay = new Set(tokens(item[0] + ' ' + item[1]));
   let overlap = 0;
-  for (const token of queryTokens) if (hay.has(token)) overlap++;
+  for (const token of queryTokens) {
+   if ([...hay].some(candidate => closeToken(candidate, token))) overlap++;
+  }
   const title = norm(item[0]);
   const titleHit = q.includes(title) || (title.split(' ').length > 1 && title.split(' ').every(part => q.includes(part)));
   const score = overlap / Math.max(2, Math.min(queryTokens.size, 5)) + (titleHit ? 0.9 : 0);
