@@ -37,7 +37,7 @@ Se o Pestinha reconhecer um pedido de estudo, mas não encontrar resposta confi�
 - As correções explícitas continuam vinculadas ao perfil de quem perguntou.
 - As frases do bootstrap são gerais e não incluem histórias, fotos, conversas ou lembranças de Pietro e Emily.
 - A base pública de referência não é misturada ao caderno pessoal.
-- O classificador funciona localmente no navegador e não envia mensagens para um serviço de IA.
+- Os classificadores funcionam localmente e não enviam mensagens a um serviço de IA. Em perguntas de estudo sem cobertura local, o módulo de recuperação pode enviar somente o texto da consulta temática à API pública da Wikimedia (Wikilivros/Wikipédia); não envia memórias, fotos ou histórico pessoal.
 
 ## Novas ações permitidas no Nosso Tempo
 
@@ -77,3 +77,36 @@ Pedidos que tentem localizar armas, drogas, substâncias perigosas, apostas, por
 ## Atribuição
 
 Luigicfilho. (2026). *SID: Synthetic Intent Dataset* (1.0). Hugging Face. https://huggingface.co/datasets/luigicfilho/sid — licença MIT.
+
+
+## Acervo do Radar EEAR e recuperação de fontes abertas
+
+O módulo `js/companion/radar-knowledge.js` conecta o Pestinha, sob demanda, ao repositório público [radar-eear](https://github.com/mirandapietro425-max/radar-eear). Ele cataloga **34 documentos**: os 28 guias autorais de Português, Inglês, Matemática e Física; o índice bíblico; o índice de apócrifos/deuterocanônicos; o guia histórico sobre formação dos cânones; o catálogo de direitos dos livros; o catálogo de acesso bibliográfico; e o índice de fontes EEAR/FAB.
+
+A recuperação não importa tudo de uma vez. Quando uma pergunta de estudo não é respondida pela base local, o Pestinha escolhe o documento mais relacionado, busca o arquivo bruto no GitHub, divide o Markdown pelos títulos, pontua os trechos com as palavras e expressões da pergunta e monta um cartão curto. O cartão preserva o nome da fonte, link para o documento, conexões temáticas e uma reação. O arquivo carregado fica em cache apenas na sessão atual do navegador.
+
+### Bíblia e livros
+
+- O índice bíblico ajuda a localizar livro, edição consultável, notas de direitos e perspectiva/tradição indicada. Ele **não é o texto integral de todos os capítulos**; quando a pergunta exige leitura do capítulo, o cartão direciona para a edição consultável.
+- O índice de apócrifos/deuterocanônicos e o guia histórico ajudam a manter separadas as tradições judaica, protestante, católica e ortodoxas, além de distinguir contexto acadêmico de interpretação confessional.
+- O catálogo de livros fornece metadados e classificação de direitos. Para obras marcadas como protegidas, o Pestinha não copia o conteúdo: exibe apenas a ficha bibliográfica e a ressalva. Para obras indicadas como domínio público, aponta a fonte catalogada, mas avisa que a tradução, a edição e a digitalização específicas ainda precisam ser verificadas. Empréstimo ou disponibilidade de um registro não são licença de republicação.
+
+### Pesquisa complementar na Wikimedia
+
+Se o Radar não possuir material suficiente, o módulo tenta uma busca de leitura na API pública do Wikilivros e, em seguida, na Wikipédia em português. Trata-se de uma interface pública de conteúdo, não de uma API de inteligência artificial: não há chave, inferência paga ou modelo hospedado. A busca pede poucos resultados, recupera um trecho introdutório curto e mostra o título, a fonte, a indicação de licença e o link para conferir a página original. O conteúdo só deve ser reutilizado conforme os avisos e a licença da página específica.
+
+A consulta temática é enviada ao serviço de busca da Wikimedia para encontrar a página. Não são enviados o perfil autenticado, memórias pessoais, conversas anteriores, fotos ou dados do casal. Perguntas pessoais são filtradas antes de entrar nessa etapa. A pesquisa externa depende de conexão; quando falhar, o Pestinha mantém a base local e pode continuar oferecendo o link de pesquisa Google já existente.
+
+### O que o feedback aprende
+
+As reações do Mural continuam ajustando os sinais da rede LIF e também pontuam o identificador do guia ou fonte usado. Essas pontuações entram no ranking da próxima recuperação, favorecendo materiais que ajudaram e reduzindo a prioridade de materiais marcados como confusos. Os cartões também sugerem temas relacionados, que podem ser abertos como uma nova pergunta.
+
+Isso é **aprendizado de recuperação e preferência**, não treinamento de pesos de uma rede neural de linguagem. O módulo não aprende a escrever livremente como um LLM, não descobre fatos sem fonte e não transforma automaticamente um texto em verdade. A qualidade das respostas depende do conteúdo disponível, do trecho selecionado e da reação de quem estuda.
+
+### Limites de coleta
+
+Não foi criado um robô para copiar em massa o Brasil Escola ou outros sites com conteúdo protegido. Os Termos de Uso do Brasil Escola reservam direitos sobre textos e outros materiais e restringem extração automatizada em massa sem autorização. A alternativa é recuperar guias do Radar, usar fontes abertas com atribuição e apontar para fontes protegidas sem republicar seus textos. Para conteúdo Wikimedia, a licença deve ser conferida por página/projeto; a Wikipédia em geral usa CC BY-SA, mas há exceções e a atribuição deve acompanhar o material.
+
+### Validação desta etapa
+
+Foi adicionado `tests/pestinha-radar-knowledge.mjs` com respostas HTTP simuladas para guias do Radar, consulta bíblica específica, livro indicado como domínio público, livro protegido e fallback da Wikipédia. Esses testes foram escritos, mas ainda não foram executados no runner do repositório nem substituem teste manual no navegador/celular.
