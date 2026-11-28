@@ -6,6 +6,10 @@ assert.equal(photosynthesis?.title, 'Fotossíntese');
 assert.equal(photosynthesis?.diagram?.type, 'flow');
 assert(photosynthesis.diagram.nodes.length >= 3);
 
+const gravity = getStudyMaterial('Me explica gravidade');
+assert.equal(gravity?.diagram?.type, 'outline');
+assert.equal(getStudyMaterial('Me explica uma coisa'), null);
+
 const waterCycle = getStudyMaterial('Me fala sobre o ciclo da água');
 assert.equal(waterCycle?.diagram?.type, 'cycle');
 
