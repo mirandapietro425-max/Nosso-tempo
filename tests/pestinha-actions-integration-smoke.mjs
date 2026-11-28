@@ -5,8 +5,13 @@ const source = readFileSync(new URL('../js/companion/companion.js', import.meta.
 assert.ok(source.includes("import { classifyBehavior, getBehaviorModelStats } from './behavior-model.js'"));
 assert.ok(source.includes("import { classifySiteAction, getSiteActionTargets } from './site-actions.js'"));
 assert.ok(source.includes("import { classifyStudyIntent, extractStudyTopic, getStudyIntentStats } from './study-intent.js'"));
-assert.ok(source.includes("import { searchRadarKnowledge, getRadarKnowledgeStats } from './radar-knowledge.js'"));
+assert.ok(source.includes("import { searchRadarKnowledge, searchRadarPracticeQuestion, getRadarKnowledgeStats } from './radar-knowledge.js'"));
 assert.ok(source.includes('searchRadarKnowledge(studyQuestion, state.learnedTopics)'));
+assert.ok(source.includes('createStudyQuizElement(board, compact)'));
+assert.ok(source.includes("button.dataset.action = 'study-quiz-answer'"));
+assert.ok(source.includes('searchRadarPracticeQuestion(studyQuestion, state.learnedTopics'));
+assert.ok(source.includes("studyIntent.intent === 'practice'"));
+assert.ok(source.includes("action === 'study-quiz-answer'"));
 assert.ok(source.includes('sourceUrl: sanitizeStudySourceUrl(value.sourceUrl)'));
 assert.ok(source.includes("button.dataset.action = 'study-related'"));
 assert.ok(source.includes("sourceLink.textContent = 'Abrir fonte original ↗'"));
