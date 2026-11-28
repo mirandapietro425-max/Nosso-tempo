@@ -123,8 +123,8 @@ export function answerFromProjectKnowledge(question) {
  if (asksPlay && /\b(como|significa|quer dizer|o que acontece|quando eu digo|qual comando)\b/.test(q)) {
   return ITEMS.find(item => item[0] === 'tocar musica')[2];
  }
- const followUpPrefixes = ['e um exemplo','me da um exemplo','da um exemplo','exemplo','por exemplo','explica melhor','mais detalhes','aprofund','nao entendi','resumo','resume','por que','porque','como assim','o que isso significa','como funciona'];
- if (followUpPrefixes.some(prefix => q === prefix || q.startsWith(prefix + ' ')) && lastEntry) {
+ const followUpExact = ['e um exemplo','me da um exemplo','da um exemplo','exemplo','por exemplo','explica melhor','mais detalhes','aprofundar','aprofund','nao entendi','resumo','resume','por que','porque','por que isso acontece','porque isso acontece','como assim','o que isso significa','como funciona'];
+ if (followUpExact.includes(q) && lastEntry) {
   if (/\b(exemplo|por exemplo)\b/.test(q)) return `Um exemplo: ${lastEntry[0]} aparece quando vocês estão trabalhando nessa parte do site. ${lastEntry[2]}`;
   if (/\b(resumo|resume)\b/.test(q)) return `${lastEntry[0]}: ${lastEntry[2].split('.').slice(0,2).join('.') }.`;
   if (/\b(por que|porque|como assim|o que isso significa|como funciona)\b/.test(q)) return `O motivo fica mais claro olhando para ${lastEntry[0]}: ${lastEntry[2]}`;
