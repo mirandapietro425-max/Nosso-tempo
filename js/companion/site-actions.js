@@ -42,6 +42,21 @@ export function classifySiteAction(rawText) {
   const text = normalize(rawText).replace(/^(?:pestinha|por favor)\s+/, '').trim();
   if (!text) return null;
 
+  const googleSearchPrefix = rawText => {
+    const source = String(rawText ?? '').trim().replace(/^(?:pestinha)[,\s:.-]*/i, '');
+    const prefixes = [
+      /^(?:pesquisa|pesquisar|pesquise|procura|procurar|procure|busca|buscar|busque)\s+(?:no|na)\s+google(?:\s+(?:por|sobre|para))?(?:\s*[:,-]\s*|\s+)?(.*)$/i,
+      /^(?:pesquisa|pesquisar|pesquise|procura|procurar|procure|busca|buscar|busque)\s+(.+?)\s+(?:no|na)\s+google$/i,
+    ];
+    for (const pattern of prefixes) {
+      const match = source.match(pattern);
+      if (match) return String(match[1] || '').trim().replace(/\s+/g, ' ').slice(0, 200);
+    }
+    return null;
+  };
+  const googleQuery = googleSearchPrefix(rawText);
+  if (googleQuery !== null) return { type: 'google_search', query: googleQuery };
+
   if (/^(?:guarda|salva|registre|registra)\b/.test(text)
       && /\b(?:isso|essa|esta|mensagem|frase|ultima mensagem|no caderno|na memoria)\b/.test(text)) {
     return { type: 'save_previous_message' };
