@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { getStudyMaterial } from '../js/companion/knowledge-base.js';
 
 const photosynthesis = getStudyMaterial('Me explica a fotossíntese');
-assert.equal(photosynthesis?.title, 'Fotossintese');
+assert.equal(photosynthesis?.title, 'Fotossíntese');
 assert.equal(photosynthesis?.diagram?.type, 'flow');
 assert(photosynthesis.diagram.nodes.length >= 3);
 
