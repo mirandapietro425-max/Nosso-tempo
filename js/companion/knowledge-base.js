@@ -319,7 +319,7 @@ function rankKnowledge(question) {
     let score = 0;
     for (const word of qWords) {
       if (allWords.includes(word)) score += word.length >= 7 ? 2.2 : 1.35;
-      else if (allWords.some(alias => closeWord(alias, word))) score += 0.65;
+      else if (allWords.some(alias => closeWord(alias, word))) score += word.length >= 7 ? 1.5 : 0.9;
     }
     const matchedWords = qWords.filter(word => allWords.some(candidate => closeWord(candidate, word))).length;
     const titleMatched = titleWords.length > 0 && titleWords.some(word => qWords.some(qw => closeWord(word, qw)));
