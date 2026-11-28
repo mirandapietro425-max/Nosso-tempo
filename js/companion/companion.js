@@ -878,6 +878,7 @@ function createStudyCardElement(board, compact = false) {
     helpful.dataset.studyId = board.id;
     helpful.textContent = board.reaction === 'helpful' ? '✓ Ajudou' : '👍 Ajudou';
     helpful.setAttribute('aria-pressed', String(board.reaction === 'helpful'));
+    helpful.disabled = Boolean(board.reaction);
 
     const unclear = document.createElement('button');
     unclear.type = 'button';
@@ -886,6 +887,7 @@ function createStudyCardElement(board, compact = false) {
     unclear.dataset.studyId = board.id;
     unclear.textContent = board.reaction === 'unclear' ? '✓ Preciso de outra explicação' : '🤔 Não entendi';
     unclear.setAttribute('aria-pressed', String(board.reaction === 'unclear'));
+    unclear.disabled = Boolean(board.reaction);
 
     const search = document.createElement('button');
     search.type = 'button';
@@ -1798,6 +1800,7 @@ async function importCompanionBackup(file) {
     if (speakerSelect) speakerSelect.value = state.activeSpeaker;
   }
   renderMemories();
+  renderStudyBoards();
   renderBrainStats();
   scheduleSave();
   createMessage('assistant', `Backup importado. Acrescentei ${fresh.length} lembranças novas; os registros repetidos foram ignorados. 📚`);
@@ -2191,6 +2194,7 @@ export async function initCompanion() {
   });
   renderChat();
   renderMemories();
+  renderStudyBoards();
   renderBrainStats();
   renderStatus();
   startNeedsClock();
