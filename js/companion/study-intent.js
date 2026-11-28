@@ -1,0 +1,125 @@
+/*
+ * Intenções de estudo do Pestinha — classificador local, sem API.
+ * Exemplos de treino são autorais e em português brasileiro.
+ * A classificação ajuda a selecionar a apresentação, não inventa fatos.
+ */
+const EXAMPLES = [
+  ['me explica fotossintese', 'explain'], ['pode explicar gravidade', 'explain'], ['fala sobre o ciclo da agua', 'explain'],
+  ['me ensina como funciona a mitose', 'explain'], ['quero entender eletricidade', 'explain'], ['explica melhor essa materia', 'explain'],
+  ['me fale a respeito de DNA', 'explain'], ['como funciona a respiracao celular', 'explain'], ['o que e energia cinetica', 'explain'],
+  ['me explica de um jeito simples a isomeria', 'explain'], ['quero aprender sobre probabilidade', 'explain'], ['me conta sobre a revolucao industrial', 'explain'],
+  ['faz um resumo da segunda guerra mundial', 'summary'], ['resume fotossintese', 'summary'], ['resuma o ciclo do nitrogenio', 'summary'],
+  ['quero um resumo sobre democracia', 'summary'], ['resume essa materia em poucas palavras', 'summary'], ['faz uma sintese da mitose', 'summary'],
+  ['me passa os pontos principais de ecossistema', 'summary'], ['resumo sobre ondas eletromagneticas', 'summary'], ['faz um resumo para estudar', 'summary'],
+  ['me da um exemplo de porcentagem', 'example'], ['pode dar um exemplo pratico de gravidade', 'example'], ['mostra um exemplo de isomeria', 'example'],
+  ['exemplifica a regra de tres', 'example'], ['quero ver na pratica a probabilidade', 'example'], ['me mostra um caso de cadeia alimentar', 'example'],
+  ['faz um exemplo resolvido de equacao', 'example'], ['me de um exemplo do dia a dia', 'example'], ['exemplo de mitose', 'example'],
+  ['desenha um esquema da fotossintese', 'diagram'], ['faz um mapa mental de biologia', 'diagram'], ['monta um fluxograma do ciclo da agua', 'diagram'],
+  ['quero um desenho explicando o atomo', 'diagram'], ['mostra um esquema visual da cadeia alimentar', 'diagram'], ['faz um diagrama de algoritmo', 'diagram'],
+  ['organiza em um mapa mental', 'diagram'], ['faz um esqueminha para estudar', 'diagram'], ['mostra os passos em um desenho', 'diagram'],
+  ['compara mitose e meiose', 'compare'], ['qual a diferenca entre alcool e eter', 'compare'], ['compare energia solar e eolica', 'compare'],
+  ['diferença entre massa e peso', 'compare'], ['coloca lado a lado democracia e ditadura', 'compare'], ['qual muda entre tempo e clima', 'compare'],
+  ['quais as diferencas entre celula animal e vegetal', 'compare'], ['compara corrente e tensao', 'compare'], ['compara juros simples e compostos', 'compare'],
+  ['pesquisa no google sobre astronomia', 'research'], ['procura fontes sobre aquecimento global', 'research'], ['quero pesquisar a historia do brasil', 'research'],
+  ['abre uma pesquisa sobre energia renovavel', 'research'], ['busca informacoes sobre vacinas', 'research'], ['pesquise referencias de astronomia', 'research'],
+  ['quero encontrar material sobre literatura', 'research'], ['pesquisa mais sobre esse conceito', 'research'],
+  ['o que e a gravidade', 'question'], ['por que acontece um eclipse', 'question'], ['como ocorre a chuva', 'question'],
+  ['qual e a funcao das mitocondrias', 'question'], ['quando ocorreu a independencia do brasil', 'question'], ['onde fica o nucleo da celula', 'question'],
+  ['para que serve o DNA', 'question'], ['quem foi dom pedro primeiro', 'question'],
+  ['oi pestinha', 'other'], ['obrigado pela ajuda', 'other'], ['vamos brincar', 'other'], ['boa noite', 'other'],
+  ['estou triste hoje', 'other'], ['abre o cinema', 'other'], ['valeu', 'other'], ['tudo bem contigo', 'other'],
+];
+
+const STOP = new Set([
+  'a','o','as','os','um','uma','uns','umas','de','da','do','das','dos','em','no','na','nos','nas',
+  'e','ou','que','qual','quais','quem','como','quando','onde','por','para','com','sem','sobre',
+  'me','te','se','eu','voce','voces','ele','ela','isso','essa','esse','foi','era','ser','estar',
+  'tem','tinha','mais','muito','muita','pouco','pouca','tambem','ja','ainda','nao','sim','aqui','ali',
+  'la','pra','pro','ne','ta','to','quero','pode','faz','faca','meu','minha','meus','minhas',
+]);
+
+export function normalizeStudyText(value) {
+  return String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+function tokenize(value) {
+  return normalizeStudyText(value).split(' ').filter(word => word.length > 1 && !STOP.has(word));
+}
+
+function train(examples) {
+  const classes = new Map();
+  const vocabulary = new Set();
+  let total = 0;
+  for (const [text, label] of examples) {
+    if (!text || !label) continue;
+    if (!classes.has(label)) classes.set(label, { documents: 0, tokens: new Map(), totalTokens: 0 });
+    const stats = classes.get(label);
+    stats.documents++;
+    total++;
+    for (const token of tokenize(text)) {
+      vocabulary.add(token);
+      stats.tokens.set(token, (stats.tokens.get(token) || 0) + 1);
+      stats.totalTokens++;
+    }
+  }
+  return { classes, vocabularySize: vocabulary.size, total, examples: examples.length };
+}
+
+const MODEL = train(EXAMPLES);
+
+function bayes(text) {
+  const tokens = tokenize(text);
+  if (!tokens.length) return { label: 'other', confidence: 0, margin: 0 };
+  const scores = [...MODEL.classes.entries()].map(([label, stats]) => {
+    let score = Math.log(stats.documents / MODEL.total);
+    for (const token of tokens) score += Math.log(((stats.tokens.get(token) || 0) + 1) / (stats.totalTokens + MODEL.vocabularySize));
+    return { label, score };
+  }).sort((a, b) => b.score - a.score);
+  const maximum = scores[0].score;
+  const probabilities = scores.map(item => Math.exp(item.score - maximum));
+  const sum = probabilities.reduce((total, value) => total + value, 0);
+  const confidence = probabilities[0] / sum;
+  const second = probabilities[1] ? probabilities[1] / sum : 0;
+  return { label: scores[0].label, confidence, margin: confidence - second };
+}
+
+export function classifyStudyIntent(value) {
+  const text = normalizeStudyText(value);
+  if (!text) return { intent: 'other', confidence: 0, isStudyRequest: false };
+  const explicit = [
+    ['research', /\b(?:pesquisa|pesquisar|pesquise|procura|procurar|procure|busca|buscar|busque)\b.*\b(?:google|fonte|referencia|material|informacao|informacoes|sobre)\b/],
+    ['diagram', /\b(?:desenha|desenhe|desenho|esquema|esqueminha|diagrama|fluxograma|mapa mental)\b/],
+    ['compare', /\b(?:compara|compare|comparar|comparacao|diferenca entre|diferença entre|lado a lado|versus|vs)\b/],
+    ['example', /\b(?:exemplo|exemplifica|exemplifique|na pratica|caso concreto)\b/],
+    ['summary', /\b(?:resumo|resuma|resumir|sintese|sintetiza|pontos principais)\b/],
+    ['explain', /\b(?:explica|explique|explicar|me ensina|ensina|ensine|fale sobre|fala sobre|me conta sobre|me fale sobre|aprender sobre|entender)\b/],
+    ['question', /^(?:o que e|por que|como funciona|como ocorre|como acontece|qual e a funcao|para que serve|quem foi|quando ocorreu|onde fica)\b/],
+  ];
+  for (const [intent, pattern] of explicit) {
+    if (pattern.test(text)) return { intent, confidence: 0.99, isStudyRequest: true };
+  }
+  const predicted = bayes(value);
+  const isStudyRequest = predicted.label !== 'other' && predicted.confidence >= 0.38 && predicted.margin >= 0.09;
+  return { intent: isStudyRequest ? predicted.label : 'other', confidence: predicted.confidence, isStudyRequest };
+}
+
+export function extractStudyTopic(value) {
+  let text = normalizeStudyText(value);
+  const prefixes = [
+    /^(?:pestinha )?(?:me )?(?:explica|explique|explicar|fala|fale|conta|conte|ensina|ensine)\s+/,
+    /^(?:pestinha )?(?:quero )?(?:aprender|entender|saber)\s+(?:mais )?(?:sobre|a respeito de)\s+/,
+    /^(?:pestinha )?(?:me )?(?:da|de|mostra|mostre)\s+(?:um )?exemplo(?: pratico)?\s+(?:de|sobre)?\s*/,
+    /^(?:pestinha )?(?:faz|faca|monta|monte)\s+(?:um |uma )?(?:resumo|mapa mental|esquema|diagrama|fluxograma|desenho)\s+(?:de|sobre|para estudar)?\s*/,
+    /^(?:pestinha )?(?:resumo|resuma|resumir)\s+(?:de|da|do|sobre)?\s*/,
+    /^(?:pestinha )?(?:compara|compare|comparar|qual a diferenca entre|diferenca entre)\s*/,
+    /^(?:pestinha )?(?:pesquisa|pesquisar|pesquise|procura|procurar|procure|busca|buscar|busque)\s+(?:no |na )?google\s+(?:sobre|por|para)?\s*/,
+    /^(?:pestinha )?(?:o que e|como funciona|como ocorre|como acontece|por que|qual e a funcao de|para que serve)\s+/,
+  ];
+  for (const pattern of prefixes) text = text.replace(pattern, '');
+  return text.replace(/^(?:a|o|as|os|um|uma)\s+/, '').trim().slice(0, 120);
+}
+
+export function getStudyIntentStats() {
+  return { examples: MODEL.examples, categories: MODEL.classes.size, vocabulary: MODEL.vocabularySize, mode: 'local-naive-bayes-plus-explicit-patterns' };
+}
