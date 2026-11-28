@@ -50,7 +50,7 @@ const bibleIndex = [
   '|---|---|---|---|',
   '| isaiah | Isaías | [Almeida 1819](https://pt.wikisource.org/wiki/Joao_Ferreira_de_Almeida_1819) | Edição histórica; verificar transcrição |',
 ].join('\n');
-const bible = await searchRadarKnowledge('Me explica Isaías', {}, {
+const bible = await searchRadarKnowledge('Me explica o livro de Isaías', {}, {
   fetch: async () => ({ ok: true, text: async () => bibleIndex }),
 });
 assert.match(bible?.title || '', /Isaías/);
