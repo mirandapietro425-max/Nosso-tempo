@@ -539,3 +539,57 @@
   .nt-companion-messages { min-height: 110px; }
   .nt-companion-prompts { display: none; }
 }
+
+
+/* Fontes e conexões exploráveis nos cartões do Mural de Estudos */
+.nt-study-related {
+  display: grid;
+  gap: .35rem;
+  padding: .55rem .62rem;
+  border: 1px solid #e7dfef;
+  border-radius: 11px;
+  background: #fbf9ff;
+}
+.nt-study-related > strong {
+  color: #75608f;
+  font-size: .62rem;
+}
+.nt-study-related-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .3rem;
+}
+.nt-study-related-links button {
+  max-width: 100%;
+  min-height: 28px;
+  border: 1px solid #ded4ed;
+  border-radius: 99px;
+  padding: .25rem .5rem;
+  color: #6f5b89;
+  background: #fff;
+  font: inherit;
+  font-size: .58rem;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.nt-study-related-links button:hover {
+  border-color: #bba8d3;
+  background: #f5f0fb;
+}
+.nt-study-related-links button:focus-visible,
+.nt-study-source-link:focus-visible {
+  outline: 2px solid #86aedd;
+  outline-offset: 2px;
+}
+.nt-study-source-link {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  gap: .25rem;
+  color: #58799f;
+  font-size: .61rem;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
