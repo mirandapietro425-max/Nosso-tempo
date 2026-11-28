@@ -8,6 +8,7 @@ import { DIALOGOS } from '../home.js';
 import { SEEDED_MEMORIES } from '../memory-of-day.js';
 import { SpikingBrain, NEURON_COUNT, SYNAPSE_COUNT } from './neural-brain.js';
 import { searchMemories, normalizeMemoryText, selectMemoriesForSpeaker } from './memory-search.js';
+import { buildContextualQuestion } from './conversation-context.js';
 import { answerFromKnowledge, getKnowledgeStats } from './knowledge-base.js';
 import { answerFromProjectKnowledge } from './project-knowledge.js';
 import { handleMusicCommand } from './music-assistant.js';
@@ -486,8 +487,17 @@ function responseFor(question) {
     const titles = top.map(memory => `“${memory.title || memory.sourceLabel || 'uma lembrança'}”`).join(', ');
     return `Tenho ${state.memories.length} lembranças guardadas. Entre as histórias do meu caderno estão ${titles}. Perguntem por uma delas que eu procuro os detalhes. 📚`;
   }
+  // Continuação contextual: perguntas curtas como “e onde?”, “e quando?” ou
+  // “me conta mais” herdam o assunto da última pergunta do usuário, mas só
+  // quando há uma pergunta anterior identificável. Isso melhora a busca sem
+  // transformar qualquer frase curta em uma suposição sobre a vida pessoal.
+  const contextualQuestion = buildContextualQuestion(chatMessages, question);
+
   // As lembranças pessoais têm prioridade sobre definições genéricas.
   if (isPersonalMemoryQuestion(question)) return answerFromMemories(question);
+  if (contextualQuestion !== question && isPersonalMemoryQuestion(contextualQuestion)) {
+    return answerFromMemories(contextualQuestion);
+  }
 
   // A base de conhecimento precisa receber primeiro as continuações curtas
   // ("exemplo", "resume", "por quê?") para manter o conceito anterior.
