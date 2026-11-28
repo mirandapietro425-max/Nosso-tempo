@@ -762,7 +762,7 @@ function sanitizeStudyBoard(value) {
   if (!title || !summary) return null;
   const rawDiagram = value.diagram && typeof value.diagram === 'object' ? value.diagram : null;
   let diagram = null;
-  if (rawDiagram && ['flow', 'cycle', 'compare'].includes(rawDiagram.type)) {
+  if (rawDiagram && ['flow', 'cycle', 'compare', 'outline'].includes(rawDiagram.type)) {
     const key = rawDiagram.type === 'compare' ? 'items' : 'nodes';
     const list = Array.isArray(rawDiagram[key]) ? rawDiagram[key].slice(0, 8) : [];
     const items = list.map(item => ({
@@ -831,7 +831,7 @@ function createStudyCardElement(board, compact = false) {
     heading.textContent = board.diagram.title || 'Esquema visual';
     diagram.appendChild(heading);
     const list = document.createElement('div');
-    list.className = board.diagram.type === 'compare' ? 'nt-study-compare-grid' : 'nt-study-flow';
+    list.className = board.diagram.type === 'compare' ? 'nt-study-compare-grid' : board.diagram.type === 'outline' ? 'nt-study-outline' : 'nt-study-flow';
     const items = board.diagram.type === 'compare' ? board.diagram.items : board.diagram.nodes;
     (items || []).forEach((entry, index) => {
       const node = document.createElement('div');
@@ -842,7 +842,7 @@ function createStudyCardElement(board, compact = false) {
       detail.textContent = entry.detail;
       node.append(nodeTitle, detail);
       list.appendChild(node);
-      if (board.diagram.type !== 'compare' && index < items.length - 1) {
+      if (['flow', 'cycle'].includes(board.diagram.type) && index < items.length - 1) {
         const arrow = document.createElement('span');
         arrow.className = 'nt-study-arrow';
         arrow.setAttribute('aria-hidden', 'true');
