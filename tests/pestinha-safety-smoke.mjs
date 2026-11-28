@@ -14,6 +14,8 @@ assert.match(companion, /conversa local sem API externa/);
 assert.match(companion, /não tenho uma resposta confiável pronta para esse assunto no meu caderno local/);
 assert.doesNotMatch(companion, /document\.addEventListener\('pointerdown', armVoiceOnFirstGesture/);
 assert.doesNotMatch(companion, /window\.setTimeout\(autoStartWakeListening/);
+assert.match(companion, /O microfone só inicia por ação explícita no botão de voz/);
+assert.match(companion, /function enableWakeListening\(/);
 assert.match(music, /AbortController/);
 assert.match(music, /activeRequests/);
 assert.match(music, /content-length/);
