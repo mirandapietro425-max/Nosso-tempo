@@ -12,8 +12,8 @@ import { buildContextualQuestion } from './conversation-context.js';
 import { answerFromKnowledge, getKnowledgeStats } from './knowledge-base.js';
 import { answerFromProjectKnowledge } from './project-knowledge.js';
 import { findLearnedCorrection, rememberCorrection } from './correction-learning.js';
-import { classifyBehavior } from './behavior-model.js';
-import { classifySiteAction } from './site-actions.js';
+import { classifyBehavior, getBehaviorModelStats } from './behavior-model.js';
+import { classifySiteAction, getSiteActionTargets } from './site-actions.js';
 import { handleMusicCommand } from './music-assistant.js';
 import { classifyWakeUtterance, isLikelySpeechEcho as isSpeechEcho, VOICE_CONVERSATION_IDLE_MS } from './voice-session.js';
 
@@ -742,6 +742,8 @@ function renderBrainStats() {
   const synapses = document.getElementById('nt-companion-synapses');
   const learned = document.getElementById('nt-companion-learned');
   const topics = document.getElementById('nt-companion-topics');
+  const behaviorInfo = document.getElementById('nt-companion-behavior-info');
+  const actionInfo = document.getElementById('nt-companion-action-info');
   if (neurons) neurons.textContent = String(stats.neurons);
   if (synapses) synapses.textContent = stats.synapses.toLocaleString('pt-BR');
   if (learned) learned.textContent = String(stats.trainingEvents);
@@ -749,6 +751,9 @@ function renderBrainStats() {
     const sorted = Object.entries(state.learnedTopics || {}).filter(([, value]) => value > 0.5).sort((a, b) => b[1] - a[1]).slice(0, 5);
     topics.textContent = sorted.length ? sorted.map(([key]) => key[0].toUpperCase() + key.slice(1)).join(' · ') : 'Ainda estou conhecendo os assuntos de vocês.';
   }
+  const behaviorStats = getBehaviorModelStats();
+  if (behaviorInfo) behaviorInfo.textContent = `${behaviorStats.examples} exemplos em português · ${behaviorStats.labels} categorias · classificação local`;
+  if (actionInfo) actionInfo.textContent = `${getSiteActionTargets().length} seções autorizadas · abas do Pestinha · ações de cuidado`;
 }
 
 function setTab(tab) {
@@ -1598,6 +1603,8 @@ function createWidget() {
           <div><strong id="nt-companion-learned">0</strong><small>reforços neurais</small></div>
         </div>
         <div class="nt-brain-topics"><span>Assuntos reconhecidos</span><p id="nt-companion-topics">Ainda estou conhecendo os assuntos de vocês.</p></div>
+        <div class="nt-brain-topics"><span>Aprendizado de comportamento</span><p id="nt-companion-behavior-info">Carregando classificador local…</p><small>Modelo pequeno treinado com exemplos escritos para o Pestinha; não é uma IA generativa nem foi treinado com todo o dataset público.</small></div>
+        <div class="nt-brain-topics"><span>Ações permitidas no site</span><p id="nt-companion-action-info">Carregando comandos disponíveis…</p></div>
         <p class="nt-brain-explanation">A rede neural controla tendências de reação. A conversa não é premiada automaticamente: os pesos mudam com avaliações de vocês e interações de cuidado. As respostas em português, por enquanto, são construídas consultando as histórias guardadas; este módulo não é um modelo de linguagem generativo como o ChatGPT.</p>
         <button class="nt-companion-secondary" type="button" data-action="reset-brain">Reiniciar aprendizado neural</button>
       </div>
