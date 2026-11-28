@@ -65,7 +65,7 @@ Conflitos de gravação retornam HTTP 409 em vez de sobrescrever silenciosamente
 
 - Esta solução não usa Supabase nem banco SQL.
 - A autenticação ainda não está ativa no domínio de produção: faltam configurar as variáveis e testar o deployment Preview.
-- Recursos estáticos (JS, CSS, imagens e fontes) continuam públicos. O conteúdo HTML é bloqueado pela camada de roteamento. O service worker foi ajustado para não armazenar páginas HTML privadas em cache/offline. Não coloque segredos ou dados pessoais em arquivos estáticos.
+- JS, CSS, fontes e o manifesto PWA continuam públicos porque não contêm dados pessoais. Páginas HTML, imagens, vídeos, áudios e demais arquivos sem extensão pública passam pelo middleware de sessão e recebem `Cache-Control: private, no-store`. O service worker não armazena páginas nem mídias privadas em cache/offline.
 - O módulo `js/companion/companion.js` já consulta a identidade autenticada, carrega a memória individual e sincroniza snapshots criptografados com o GitHub em intervalos agrupados. O IndexedDB continua como cópia local e fallback quando o GitHub estiver indisponível.
 - O GitHub pode ficar indisponível ou limitar requisições; nesse caso, o Pestinha deve continuar usando seu conhecimento local e não pode perder a conversa atual.
 - O repositório de dados deve ficar separado para evitar que cada gravação dispare build do site.
