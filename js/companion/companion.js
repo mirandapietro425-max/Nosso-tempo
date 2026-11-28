@@ -834,7 +834,7 @@ function updateWakeButton() {
     button.textContent = wakeListeningEnabled ? '🔴 Desligar conversa por voz' : '🎧 Ligar conversa por voz';
   }
   if (status) {
-    if (!wakeListeningEnabled) status.textContent = 'Conversa por voz desligada. Ao entrar, tento ligá-la automaticamente após a permissão do navegador.';
+    if (!wakeListeningEnabled) status.textContent = 'Conversa por voz desligada. Só ligo quando você tocar no botão.';
     else if (wakeConversationActive) status.textContent = 'Conversa por voz ativa: pode falar normalmente, sem repetir “Pestinha”. “Agora não” ou “fica quietinho” desliga o microfone.';
     else status.textContent = 'Estou aguardando “Pestinha”. Depois da chamada, podemos conversar sem repetir o nome em cada frase.';
   }
@@ -1789,13 +1789,11 @@ export async function initCompanion() {
   renderStatus();
   startNeedsClock();
   updateWakeButton();
-  // Tenta ligar a conversa ao entrar. Se o navegador exigir gesto, qualquer
-  // primeiro toque/tecla da página autoriza a tentativa — não só o botão do mic.
-  document.addEventListener('pointerdown', armVoiceOnFirstGesture, { capture: true, passive: true, once: false });
-  document.addEventListener('keydown', armVoiceOnFirstGesture, { capture: true, passive: true, once: false });
+  // O microfone só inicia por ação explícita no botão de voz.
+  // Ao voltar para a aba, não reativa sozinho: a pessoa decide quando ouvir.
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { stopWakeListening(); stopListening(); }
-    else window.setTimeout(autoStartWakeListening, 180);
+    else updateWakeButton();
   });
   window.addEventListener('pagehide', () => { stopWakeListening(); stopListening(); clearTimeout(remoteSaveTimer); void pushRemoteMemory(true); }, { once: true });
   document.getElementById('nt-companion-memory-search')?.addEventListener('input', event => {
