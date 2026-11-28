@@ -39,6 +39,7 @@ let _ytPlayer = null;
 let _ytReadyPromise = null;
 let _ytSyncTimer = null;
 let _ytLastState = null;
+let _pendingYtState = null;
 
 const EMOJIS_CINEMA = [
   '😂','😭','😱','🥹','❤️','💙','💗','🔥','👏','😍',
@@ -419,7 +420,7 @@ function _injectStyles() {
 .wp-shared-player { flex-shrink: 0; padding: 8px 10px; background: #080208; }
 .wp-shared-player[hidden] { display: none; }
 .wp-shared-player-title { color: #fff; font: 600 12px 'DM Sans',sans-serif; padding: 0 0 7px; }
-.wp-shared-player iframe { display: block; width: 100%; aspect-ratio: 16/9; border: 0; border-radius: 10px; background: #000; }
+.wp-shared-player iframe, .wp-shared-player #wp-shared-iframe { display: block; width: 100%; aspect-ratio: 16/9; min-height: 160px; border: 0; border-radius: 10px; background: #000; }
 
 
 /* ── Barra de reações ── */
@@ -852,7 +853,7 @@ async function showSharedVideo(value, title = 'Vídeo do YouTube') {
       width: '100%', height: '100%', videoId: parsed.id,
       playerVars: { playsinline: 1, rel: 0, origin: location.origin },
       events: {
-        onReady: () => { if (_isHost && _sessionId) publishYouTubeState(); },
+        onReady: () => { if (_isHost && _sessionId) publishYouTubeState(); else if (_pendingYtState) { const pending = _pendingYtState; _pendingYtState = null; applyYouTubeState(pending); } },
         onStateChange: event => {
           if (!_isHost || !_sessionId || ![0,1,2].includes(event.data) || _ytLastState === event.data) return;
           _ytLastState = event.data;
@@ -899,8 +900,8 @@ async function applyYouTubeState(sync) {
 
 function _handleVideoSync(vs) {
   if (vs.action === 'yt-state') {
-    if (!_ytPlayer && vs.videoId) void showSharedVideo(`https://youtu.be/${vs.videoId}`, 'Assistindo juntos');
-    void applyYouTubeState(vs);
+    if (!_ytPlayer && vs.videoId) { _pendingYtState = vs; void showSharedVideo(`https://youtu.be/${vs.videoId}`, 'Assistindo juntos'); }
+    else void applyYouTubeState(vs);
   } else if (vs.action === 'youtube' && vs.videoUrl) {
     showSharedVideo(vs.videoUrl, vs.title || 'Vídeo do YouTube');
   } else if (vs.action === 'open' && vs.itemId) {
