@@ -11,6 +11,7 @@ import { searchMemories, normalizeMemoryText, selectMemoriesForSpeaker } from '.
 import { buildContextualQuestion } from './conversation-context.js';
 import { answerFromKnowledge, getKnowledgeStats } from './knowledge-base.js';
 import { answerFromProjectKnowledge } from './project-knowledge.js';
+import { findLearnedCorrection, rememberCorrection } from './correction-learning.js';
 import { handleMusicCommand } from './music-assistant.js';
 import { classifyWakeUtterance, isLikelySpeechEcho as isSpeechEcho, VOICE_CONVERSATION_IDLE_MS } from './voice-session.js';
 
@@ -34,6 +35,7 @@ const DEFAULT_STATE = Object.freeze({
   curiosity: 62,
   interactions: 0,
   learnedTopics: {},
+  corrections: [],
   memories: [],
   messages: [],
   rememberConversation: false,
@@ -202,6 +204,7 @@ async function loadState() {
         memories: Array.isArray(loaded.memories) ? loaded.memories.slice(-MAX_MEMORIES) : [],
         messages: loaded.rememberConversation && Array.isArray(loaded.messages) ? loaded.messages.slice(-MAX_SAVED_MESSAGES) : [],
         learnedTopics: loaded.learnedTopics && typeof loaded.learnedTopics === 'object' && !Array.isArray(loaded.learnedTopics) ? loaded.learnedTopics : {},
+        corrections: Array.isArray(loaded.corrections) ? loaded.corrections.slice(-100) : [],
         importedSources: Array.isArray(loaded.importedSources) ? loaded.importedSources : [],
         brainTrainingEvents: compatibleBrain ? Math.max(0, Math.floor(Number(loaded.brainTrainingEvents) || 0)) : 0,
       };
@@ -463,6 +466,8 @@ function localConversationalReply(question) {
 
 function responseFor(question) {
   const q = normalizeText(question);
+  const learnedCorrection = findLearnedCorrection(state.corrections, question, state.activeSpeaker);
+  if (learnedCorrection) return learnedCorrection.answer;
   if (/^(oi|ola|e ai|bom dia|boa tarde|boa noite|oi pestinha)/.test(q)) {
     const who = state.activeSpeaker === 'Pietro e Emilly' ? 'vocês dois' : state.activeSpeaker;
     return `Oiii, ${who}! 🐾 Que bom ter vocês por aqui. Quer conversar sobre alguma lembrança ou me contar uma história nova?`;
@@ -1290,12 +1295,29 @@ function handleFeedback(button) {
   if (!message?.questionSignals || message.feedbackGiven) return;
   message.feedbackGiven = true;
   const good = button.dataset.value === 'good';
+  let correctionSaved = false;
+  if (!good && message.questionText) {
+    const proposed = window.prompt('Qual seria a resposta correta para esta pergunta? Se não quiser ensinar uma resposta específica, deixe em branco.');
+    if (proposed && proposed.trim().length >= 3) {
+      const next = rememberCorrection(state.corrections, {
+        question: message.questionText,
+        answer: proposed,
+        speaker: message.author || state.activeSpeaker,
+      });
+      correctionSaved = next !== state.corrections && next.length > state.corrections.length - (state.corrections.length >= 100 ? 0 : 1);
+      if (correctionSaved) state.corrections = next;
+    }
+  }
   brain.reward(message.questionSignals, good ? 0.85 : -0.55);
   updateLearnedTopics(message.questionTopics || [], good ? 1.5 : -0.35);
   state.bond = clampNumber(state.bond + (good ? 1 : 0), 0, 100);
   state.interactions++;
   button.parentElement.querySelectorAll('button').forEach(item => { item.disabled = true; });
-  const feedbackText = good ? 'Obrigado por me ensinar! Vou reforçar esse caminho. 💛' : 'Obrigado por avisar. Vou ajustar essa associação e continuar aprendendo.';
+  const feedbackText = good
+    ? 'Obrigado pelo feedback! Vou reforçar esse caminho. 💛'
+    : correctionSaved
+      ? 'Correção guardada. Vou reutilizá-la quando reconhecer esta mesma pergunta no mesmo perfil. 💛'
+      : 'Obrigado por avisar. Ajustei o feedback, mas não vou inventar uma resposta nova sem uma correção explícita.';
   const note = document.createElement('small');
   note.className = 'nt-feedback-note';
   note.textContent = feedbackText;
@@ -1312,6 +1334,7 @@ function exportCompanionBackup() {
     activeSpeaker: state.activeSpeaker,
     memories: state.memories.slice(-MAX_MEMORIES),
     learnedTopics: state.learnedTopics,
+    corrections: state.corrections,
     interactions: state.interactions,
     speakResponses: state.speakResponses,
     brainWeights: brain.exportWeights(),
@@ -1359,6 +1382,9 @@ async function importCompanionBackup(file) {
     existingContent.add(fingerprint);
   }
   state.memories = [...state.memories, ...fresh].slice(-MAX_MEMORIES);
+  if (Array.isArray(backup.corrections)) {
+    state.corrections = backup.corrections.slice(-100).filter(item => item && ['Pietro', 'Emilly', 'Pietro e Emilly'].includes(item.speaker) && typeof item.question === 'string' && typeof item.answer === 'string');
+  }
   if (backup.learnedTopics && typeof backup.learnedTopics === 'object' && !Array.isArray(backup.learnedTopics)) {
     state.learnedTopics = { ...state.learnedTopics, ...Object.fromEntries(Object.entries(backup.learnedTopics).slice(0, 40).map(([key, value]) => [String(key).slice(0, 40), Math.max(0, Math.min(10000, Number(value) || 0))])) };
   }
