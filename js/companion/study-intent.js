@@ -28,6 +28,21 @@ const EXAMPLES = [
   ['para que serve o DNA', 'question'], ['quem foi dom pedro primeiro', 'question'],
   ['oi pestinha', 'other'], ['obrigado pela ajuda', 'other'], ['vamos brincar', 'other'], ['boa noite', 'other'],
   ['estou triste hoje', 'other'], ['abre o cinema', 'other'], ['valeu', 'other'], ['tudo bem contigo', 'other'],
+  ['me explica esse assunto desde o comeco', 'explain'], ['me ajuda a entender como acontece a fotossintese', 'explain'],
+  ['pode falar um pouco de eletrons', 'explain'], ['quero compreender o que causa a chuva acida', 'explain'],
+  ['me ensina esse conteudo passo a passo', 'explain'], ['explica o conceito de selecao natural', 'explain'],
+  ['faz um resumo bem curto de ecologia', 'summary'], ['resume os principais pontos de genetica', 'summary'],
+  ['sintetiza a explicacao sobre gravidade', 'summary'], ['quais sao as ideias centrais de iluminismo', 'summary'],
+  ['me mostra outro exemplo de juros compostos', 'example'], ['da um exemplo cotidiano de inercia', 'example'],
+  ['tem como ilustrar com uma situacao real', 'example'], ['um exemplo simples de cadeia alimentar', 'example'],
+  ['faz um mapa de conceitos sobre celulas', 'diagram'], ['organiza esse tema num esquema', 'diagram'],
+  ['monta um desenho mostrando as fases da lua', 'diagram'], ['quero visualizar as etapas de uma reacao', 'diagram'],
+  ['me mostra o que muda entre atomos e moleculas', 'compare'], ['faz uma comparacao entre clima e tempo', 'compare'],
+  ['coloca em paralelo as duas teorias', 'compare'], ['o que distingue fotossintese de respiracao celular', 'compare'],
+  ['procura material de estudo sobre quimica organica', 'research'], ['acha fontes confiaveis sobre o sistema solar', 'research'],
+  ['pesquisa a historia da energia eletrica', 'research'], ['busca informacoes para estudar geografia', 'research'],
+  ['qual a importancia das mitocondrias', 'question'], ['o que acontece durante a meiose', 'question'],
+  ['como a eletricidade chega nas casas', 'question'], ['por que a lua tem fases', 'question'],
 ];
 
 const STOP = new Set([
