@@ -1050,7 +1050,7 @@ async function _handlePhotoUpload(input) {
 
   try {
     const compressed = await optimizeImageFile(file);
-    const localUrl = await fileToDataURL(compressed, { maxBytes: 8 * 1024 * 1024 });
+    const localUrl = await fileToDataURL(compressed, { maxBytes: 100 * 1024 });
     loading.remove();
     const msg = {
       id   : Date.now().toString(36),
