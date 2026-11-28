@@ -59,6 +59,14 @@ export function classifySiteAction(rawText) {
   }
 
   if (/^(?:abre|abrir|abra|mostra|mostre|vai para|vai pra|me leva para|me leva pra)\b/.test(text)) {
+    if (/\b(?:series|serie)\b/.test(text)) return { type: 'cinema_tab', tab: 'series', label: 'séries' };
+    if (/\bfilmes\b/.test(text)) return { type: 'cinema_tab', tab: 'filmes', label: 'filmes' };
+    if (/\bromance\b/.test(text)) return { type: 'cinema_tab', tab: 'romance', label: 'romance' };
+    if (/\bdoramas\b/.test(text)) return { type: 'cinema_tab', tab: 'doramas', label: 'doramas' };
+    if (/\b(?:animacoes|animacao)\b/.test(text)) return { type: 'cinema_tab', tab: 'animacoes', label: 'animação' };
+    if (/\b(?:quiz|perguntas)\b/.test(text)) return { type: 'home_tab', tab: 'quiz', label: 'quiz da Casinha' };
+    if (/\b(?:pet da casinha|aba pet)\b/.test(text)) return { type: 'home_tab', tab: 'pet', label: 'pet da Casinha' };
+    if (/\b(?:rpg da casinha|aba nossa casa|jogo da casinha)\b/.test(text)) return { type: 'home_tab', tab: 'rpg', label: 'Nossa Casa' };
     if (/\b(?:caderno do pestinha|memorias do pestinha|minhas memorias do pestinha)\b/.test(text)) {
       return { type: 'companion_tab', tab: 'memorias' };
     }
