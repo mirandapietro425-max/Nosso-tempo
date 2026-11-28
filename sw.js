@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════
-   PIETRO & EMILLY — sw.js v100
+   PIETRO & EMILLY — sw.js v101
    Service Worker · Cache · Offline Support
 
    BUGS CORRIGIDOS nesta versão (v57):
@@ -29,7 +29,7 @@
    BUG-R:  todos os domínios de streaming PT-BR em externalHosts.
    ═══════════════════════════════════════════════ */
 
-const CACHE_VERSION = 'v100'; // Conversa por voz automática, saudações naturais e senha pi do Mural
+const CACHE_VERSION = 'v101'; // Continuação contextual do Pestinha
 const CACHE_STATIC  = `pe-static-${CACHE_VERSION}`;
 const CACHE_DYNAMIC = `pe-dynamic-${CACHE_VERSION}`;
 const CACHE_IMAGES  = `pe-images-${CACHE_VERSION}`;
@@ -87,6 +87,7 @@ const STATIC_ASSETS = [
   '/js/companion/voice-session.js',
   '/js/companion/neural-brain.js',
   '/js/companion/memory-search.js',
+  '/js/companion/conversation-context.js',
   '/js/companion/generated-knowledge.js',
   '/js/museum.js',
   '/js/memory-album.js',
