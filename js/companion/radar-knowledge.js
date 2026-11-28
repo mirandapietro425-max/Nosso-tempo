@@ -308,8 +308,16 @@ async function findLibraryMaterial(question, doc, fetcher) {
   };
 }
 function isBibleQuestion(question) {
-  const q = normalize(question);
-  return /\\b(biblia|testamento|tanakh|torah|evangelho|profeta|profecia|salmo|genesis|exodo|levitico|deuteronomio|josue|juizes|samuel|cronicas|salmos|proverbios|eclesiastes|isaias|jeremias|ezequiel|daniel|mateus|marcos|lucas|joao|atos|romanos|corintios|galatas|efesios|apocalipse|enoque|jubileus|tobias|judite|siracida|baruc|macabeus|versiculo|capitulo)\\b/.test(q);
+  const terms = new Set(tokens(question));
+  const bibleTerms = [
+    'biblia','testamento','tanakh','torah','evangelho','profeta','profecia','salmo',
+    'genesis','exodo','levitico','deuteronomio','josue','juizes','samuel','cronicas',
+    'salmos','proverbios','eclesiastes','isaias','jeremias','ezequiel','daniel',
+    'mateus','marcos','lucas','joao','atos','romanos','corintios','galatas','efesios',
+    'apocalipse','enoque','jubileus','tobias','judite','siracida','baruc','macabeus',
+    'versiculo','capitulo',
+  ];
+  return bibleTerms.some(term => terms.has(term));
 }
 function isLibraryQuestion(question) {
   return /\b(livro|romance|autor|biblioteca|obra|dom casmurro|memorias postumas|machado de assis|tolstoi|dostoievski|camus|foucault|paulo freire|milton santos|hannah arendt|santo agostinho|confissoes|aristoteles|platao|nietzsche|descartes|newton|darwin|pascal|locke)\b/i.test(String(question || ''));
