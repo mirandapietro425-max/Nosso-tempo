@@ -96,10 +96,10 @@ export default async function handler(req, res) {
   }
   if (req.method === 'GET') {
     const id = String(req.query?.id || '');
-    if (!['session', 'invite'].includes(id)) return res.status(400).json({ error: 'Documento inválido.' });
+    if (!['session', 'invite', 'all'].includes(id)) return res.status(400).json({ error: 'Documento inválido.' });
     try {
       const { state } = await readState();
-      return res.status(200).json({ data: state.docs[id] || null });
+      return res.status(200).json({ data: id === 'all' ? state.docs : (state.docs[id] || null) });
     } catch (error) { return res.status(503).json({ error: error.message }); }
   }
   if (req.method !== 'POST') return res.status(405).json({ error: 'Método não permitido.' });
