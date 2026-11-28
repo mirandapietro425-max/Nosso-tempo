@@ -10,7 +10,7 @@ assert.match(companion, /function localConversationalReply\(question\)/);
 assert.match(companion, /const reply = responseFor\(question\)/);
 assert.doesNotMatch(companion, /fetch\('\/api\/pestinha\/chat'/);
 assert.doesNotMatch(companion, /nt-companion-ai-enabled/);
-assert.match(companion, /O Pestinha não envia a conversa para uma IA externa/);
+assert.match(companion, /conversa local sem API externa/);
 assert.match(companion, /não tenho uma resposta confiável pronta para esse assunto no meu caderno local/);
 assert.doesNotMatch(companion, /document\.addEventListener\('pointerdown', armVoiceOnFirstGesture/);
 assert.doesNotMatch(companion, /window\.setTimeout\(autoStartWakeListening/);
