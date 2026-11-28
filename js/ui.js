@@ -382,7 +382,6 @@ export function initScrollReveal() {
     { sel: '.book-card',    cls: 'pe-reveal' },
     { sel: '.cinema-card',  cls: 'pe-reveal-scale' },
     { sel: '.mood-card',    cls: 'pe-reveal' },
-    { sel: '.mural-lock-card', cls: 'pe-reveal' },
     { sel: '.divider',      cls: 'pe-reveal' },
     { sel: '.section-label', cls: 'pe-reveal-left' },
     { sel: '.section-title', cls: 'pe-reveal' },

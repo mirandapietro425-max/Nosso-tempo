@@ -387,7 +387,7 @@ const EASTER_EGGS = {
   ],
   halloween: [
     {
-      selector: '.mural-lock-card',
+      selector: '.mural-add',
       message: '👻 Boo! Você descobriu o segredo do Halloween! "A única coisa assustadora na minha vida seria um mundo sem você, Emilly. Feliz Halloween, meu amor." 🎃',
       animation: 'spooky',
     },

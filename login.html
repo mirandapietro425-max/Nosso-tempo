@@ -1,5 +1,62 @@
 <!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Entrar — Nosso-tempo</title>
-<style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#10111a;color:#f7f7fb;font:16px system-ui;padding:24px}main{width:min(100%,390px);padding:30px;border:1px solid #343548;border-radius:20px;background:#191a27}h1{margin:0 0 8px}p{color:#b8bacb;line-height:1.5}label{display:block;margin:18px 0 7px}input{width:100%;padding:13px;border:1px solid #44465c;border-radius:10px;background:#10111a;color:white;font:inherit}button{width:100%;margin-top:22px;padding:13px;border:0;border-radius:10px;background:#8b75ff;color:white;font-weight:700;font-size:16px}button:disabled{opacity:.6}#status{min-height:24px;color:#ffb5b5;font-size:14px}</style></head>
-<body><main><h1>Nosso-tempo</h1><p>Área privada. Entre com uma conta autorizada.</p><form id="login"><label for="username">Usuário</label><input id="username" name="username" autocomplete="username" required><label for="password">Senha</label><input id="password" name="password" type="password" autocomplete="current-password" required><button id="submit">Entrar</button><p id="status" role="status" aria-live="polite"></p></form></main>
-<script>const f=document.querySelector("#login"),b=document.querySelector("#submit"),s=document.querySelector("#status");f.addEventListener("submit",async e=>{e.preventDefault();b.disabled=true;s.textContent="Verificando...";try{const r=await fetch("/api/auth/login",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({username:f.username.value,password:f.password.value})}),d=await r.json();if(!r.ok)throw Error(d.error||"Falha ao entrar.");location.replace("/")}catch(e){s.textContent=e.message}finally{b.disabled=false}});</script></body></html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Autorizar aparelho — Nosso-tempo</title>
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;display:grid;place-items:center;background:#10111a;color:#f7f7fb;font:16px system-ui,sans-serif;padding:24px}
+    main{width:min(100%,420px);padding:30px;border:1px solid #343548;border-radius:20px;background:#191a27;box-shadow:0 20px 70px #0005}
+    h1{margin:0 0 8px;font-size:1.55rem}
+    p{color:#b8bacb;line-height:1.55}
+    label{display:block;margin:22px 0 8px;font-weight:650}
+    input{width:100%;padding:13px;border:1px solid #44465c;border-radius:10px;background:#10111a;color:white;font:inherit}
+    input:focus{outline:2px solid #b79cff;outline-offset:2px}
+    button{width:100%;margin-top:20px;padding:13px;border:0;border-radius:10px;background:#8b75ff;color:white;font-weight:700;font-size:16px;cursor:pointer}
+    button:disabled{opacity:.6;cursor:wait}
+    #status{min-height:24px;color:#ffb5b5;font-size:14px}
+    .hint{font-size:.88rem}
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Nosso-tempo</h1>
+    <p>Autorize este aparelho uma vez com o código de pareamento. Depois, o acesso fica salvo neste navegador por até 180 dias.</p>
+    <form id="pair-form">
+      <label for="pairing-code">Código de pareamento</label>
+      <input id="pairing-code" name="code" type="text" inputmode="text" autocomplete="one-time-code" autocapitalize="none" spellcheck="false" maxlength="256" required>
+      <button id="submit" type="submit">Autorizar este aparelho</button>
+      <p id="status" role="status" aria-live="polite"></p>
+    </form>
+    <p class="hint">O código só é necessário ao parear um aparelho novo ou se a sessão deste navegador expirar.</p>
+  </main>
+  <script>
+    const form = document.querySelector('#pair-form');
+    const button = document.querySelector('#submit');
+    const status = document.querySelector('#status');
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      button.disabled = true;
+      status.textContent = 'Autorizando…';
+      try {
+        const response = await fetch('/api/auth/pair', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          cache: 'no-store',
+          body: JSON.stringify({ code: form.elements.code.value.trim() }),
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'Não foi possível autorizar este aparelho.');
+        location.replace('/');
+      } catch (error) {
+        status.textContent = error.message || 'Falha ao autorizar. Tente novamente.';
+      } finally {
+        button.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

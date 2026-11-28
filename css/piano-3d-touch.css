@@ -96,3 +96,34 @@
 button:disabled{opacity:.55;cursor:not-allowed;filter:saturate(.55);box-shadow:none}
 @media(max-width:860px){.tab,.action,.small-action,.challenge-toolbar select{min-height:40px}}
 @media(prefers-reduced-motion:no-preference){.tab,.action,.small-action,.sienna-track{transition:transform .14s ease,box-shadow .14s ease,background .14s ease,border-color .14s ease}.tab:hover,.action:hover,.small-action:hover,.sienna-track:hover{transform:translateY(-1px)}.tab:active,.action:active,.small-action:active,.sienna-track:active{transform:translateY(1px)}}
+
+/* === Noite romântica v2: estados de tecla, guia do jogador e escuta === */
+:root{--rose:#f2a1c3;--pearl:#fff6fa;--blush:#f3dbe8;--hit:#8ce7c3}
+html,body{background:radial-gradient(ellipse 80% 45% at 50% 0%,#5a3563 0%,transparent 70%),radial-gradient(ellipse at 50% 100%,#3a1f3f 0%,#150d22 55%,#0e0818 100%) fixed,#0e0818}
+.brand h1{letter-spacing:.01em;text-shadow:0 0 22px #f2a1c355}
+.stage::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse at 50% 115%,#f2a1c333,transparent 58%),radial-gradient(ellipse at 50% 45%,transparent 58%,#0a051299 100%)}
+.scene-caption,.note-toast,.sound-hint{z-index:2}
+.piano-key.white{background:linear-gradient(180deg,var(--pearl) 0%,#f6e6ef 70%,var(--blush) 100%)}
+.piano-key.is-sustained:not([aria-pressed="true"]){background:linear-gradient(180deg,#efe3ff,#cdb6f2);box-shadow:inset 0 -3px 0 #a98bd8,0 0 14px #c8a8ff66;transform:translateY(2px)}
+.piano-key.black.is-sustained:not([aria-pressed="true"]){background:linear-gradient(180deg,#7e68a8,#3c2d5c);color:#fff}
+.piano-key.is-target{animation:targetPulse 1.4s ease-in-out infinite}
+@keyframes targetPulse{0%,100%{box-shadow:0 0 0 3px #ffd98b66,0 0 14px #ffd98baa}50%{box-shadow:0 0 0 5px #ffd98b88,0 0 26px #ffd98bee}}
+.piano-key[data-finger]::after{content:attr(data-finger);position:absolute;top:8px;left:50%;transform:translateX(-50%);width:22px;height:22px;border-radius:50%;background:var(--gold);color:#2d1830;font:800 .78rem/22px system-ui,sans-serif;text-align:center;box-shadow:0 2px 6px #0006}
+.piano-key.is-hit,.piano-key.black.is-hit{animation:keyHit .5s ease-out;background:linear-gradient(180deg,#d9fff0,var(--hit));box-shadow:inset 0 -3px 0 #4cbf96,0 0 20px #8ce7c3aa;color:#123}
+@keyframes keyHit{from{transform:translateY(4px) scale(.98)}to{transform:none}}
+.piano-key.is-miss{box-shadow:inset 0 0 0 3px var(--rose),0 0 12px #f2a1c377}
+.coach{display:grid;gap:6px;margin-top:8px;padding:8px 10px;border-radius:12px;background:linear-gradient(135deg,#ffd98b14,#f2a1c314);border:1px solid #ffd98b3a}
+.coach-goal{margin:0;color:#fff1cf;font-size:.8rem;font-weight:650;line-height:1.35}
+.coach-bar{width:100%;height:6px;appearance:none;-webkit-appearance:none;border:0;border-radius:6px;background:#ffffff22;overflow:hidden}
+.coach-bar[hidden]{display:none}
+.coach-bar::-webkit-progress-bar{background:#ffffff22;border-radius:6px}
+.coach-bar::-webkit-progress-value{background:linear-gradient(90deg,var(--rose),var(--gold));border-radius:6px}
+.coach-bar::-moz-progress-bar{background:linear-gradient(90deg,var(--rose),var(--gold));border-radius:6px}
+.challenge-note.done::before{content:"✓ "}
+.primary:hover,.small-action.primary:hover{background:linear-gradient(135deg,#f49cc4,#bf9cf2);color:#27132d}
+.artist-name{margin:10px 0 5px;color:#ffe5f0;font:700 .78rem Georgia,serif;letter-spacing:.02em}
+.youtube-actions{display:inline-flex;gap:6px;flex-wrap:wrap}
+.youtube-actions a.small-action{text-decoration:none;display:inline-flex;align-items:center}
+.youtube-fallback{margin:6px 0 0;padding:7px 9px;border:1px solid #f2a1c366;border-radius:10px;background:#f2a1c31a;color:#ffe5f0;font-size:.68rem;line-height:1.35}
+.youtube-fallback[hidden]{display:none}
+@media(prefers-reduced-motion:reduce){.piano-key.is-target,.piano-key.is-hit{animation:none!important}.piano-key.is-target{box-shadow:0 0 0 4px var(--gold),0 0 12px #ffd98baa}}

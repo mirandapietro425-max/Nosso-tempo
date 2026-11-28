@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main]
+    branches: ['**']
 
 permissions:
   contents: read
@@ -37,9 +37,17 @@ jobs:
         run: node --experimental-default-type=module tests/pestinha-safety-smoke.mjs
       - name: Integração da interface e consentimentos
         run: node --experimental-default-type=module tests/ui-wiring-smoke.mjs
-      - name: Sintaxe dos endpoints
+      - name: Acesso por pareamento
+        run: node tests/private-access-smoke.mjs
+      - name: Piano das Estrelas 3D — projeto completo
+        run: node tests/piano3d-smoke.mjs
+      - name: Sintaxe dos endpoints e middleware existentes
         run: |
-          node --check api/pestinha/chat.mjs
+          node --check proxy.js
+          node --check api/auth/pair.js
+          node --check api/auth/me.js
+          node --check api/auth/logout.js
+          node --check api/pestinha-memory.js
           node --check api/pestinha/music-search.mjs
       - name: Sintaxe do Pestinha e do player
         run: |
@@ -50,3 +58,7 @@ jobs:
           node --experimental-default-type=module --check js/companion/project-knowledge.js
           node --experimental-default-type=module --check js/companion/voice-session.js
           node --experimental-default-type=module --check js/music.js
+          node --experimental-default-type=module --check js/app.js
+          node --experimental-default-type=module --check js/config.js
+          node --experimental-default-type=module --check js/ui.js
+          node --experimental-default-type=module --check js/experience.js

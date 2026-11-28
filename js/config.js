@@ -24,9 +24,6 @@ export const BDAY_DAY         = 9;
 export const EMILLY_BDAY_MONTH = 3;  // Abril (0-indexed) — aniversário Emilly: 24 abr
 export const EMILLY_BDAY_DAY   = 24;
 
-// ── Senha do Mural ──
-export const SENHA_MURAL = 'pi';
-
 // ── Galeria ──
 export const GALLERY_SLOTS = 6;
 

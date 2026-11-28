@@ -10,7 +10,7 @@ import { initDataManager } from './data-manager.js';
 
 // ── Config ──
 import {
-  TMDB_KEY, SENHA_MURAL, GALLERY_SLOTS, LS_DAILY_POPUP,
+  TMDB_KEY, GALLERY_SLOTS, LS_DAILY_POPUP,
   PLAYLIST, RECADINHOS, MOOD_OPTIONS, EVENTOS,
   START_DATE, ANNIVERSARY_DAY, BDAY_MONTH, BDAY_DAY, EMILLY_BDAY_MONTH, EMILLY_BDAY_DAY,
 } from './config.js';
@@ -610,62 +610,6 @@ renderMovies();
 // FIX Bug Enter: movie-input e movie-modal-comment-input respondem à tecla Enter
 document.getElementById('movie-input')?.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addMovie(); } });
 document.getElementById('movie-modal-comment-input')?.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addMovieComment(); } });
-
-/* ════════════════════════════════════════════
-   SENHA MURAL
-   ════════════════════════════════════════════ */
-let muralDesbloqueado = false;
-
-function abrirSenhaMural() {
-  document.getElementById('senha-overlay').classList.add('show');
-  setTimeout(() => document.getElementById('senha-input')?.focus(), 350);
-}
-
-function fecharSenhaMural(e) {
-  if (e && e.target !== document.getElementById('senha-overlay')) return;
-  document.getElementById('senha-overlay').classList.remove('show');
-  const inp = document.getElementById('senha-input');
-  if (inp) inp.value = '';
-  inp?.classList.remove('errado');
-  document.getElementById('senha-erro')?.classList.remove('show');
-}
-
-function verificarSenha() {
-  const val   = document.getElementById('senha-input').value;
-  const modal = document.getElementById('senha-modal');
-  const input = document.getElementById('senha-input');
-  const erro  = document.getElementById('senha-erro');
-
-  if (val === SENHA_MURAL) {
-    fecharSenhaMural(null);
-    document.getElementById('mural-locked').style.display   = 'none';
-    document.getElementById('mural-conteudo').style.display = 'block';
-    muralDesbloqueado = true;
-    // Reset author para Pietro ao desbloquear
-    muralAuthor = 'Pietro';
-    document.getElementById('btn-pietro')?.classList.add('active');
-    document.getElementById('btn-emilly')?.classList.remove('active');
-    renderMural();
-    showToast('🔓 Recados desbloqueados! 💕');
-  } else {
-    input?.classList.add('errado');
-    erro?.classList.add('show');
-    modal?.classList.add('shake');
-    setTimeout(() => { modal?.classList.remove('shake'); }, 500);
-  }
-}
-
-function bloquearMural() {
-  document.getElementById('mural-locked').style.display   = 'block';
-  document.getElementById('mural-conteudo').style.display = 'none';
-  muralDesbloqueado = false;
-  showToast('🔒 Mural bloqueado novamente.');
-}
-
-window.abrirSenhaMural  = abrirSenhaMural;
-window.fecharSenhaMural = fecharSenhaMural;
-window.verificarSenha   = verificarSenha;
-window.bloquearMural    = bloquearMural;
 
 /* ════════════════════════════════════════════
    MURAL
@@ -1891,11 +1835,10 @@ if (LOC_DOC) onSnapshot(
 );
 
 // ── Mural: escuta em tempo real para atualizar automaticamente ──
+void renderMural();
 if (MURAL_DOC) onSnapshot(
   MURAL_DOC,
   (snap) => {
-    // Só re-renderiza se o mural estiver desbloqueado (senha já inserida)
-    if (!muralDesbloqueado) return;
     renderMural();
   },
   (err) => console.warn('[Firebase] onSnapshot mural:', err.message)

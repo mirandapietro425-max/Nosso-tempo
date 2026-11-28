@@ -162,11 +162,12 @@ async function connectRemoteMemory() {
     const identity = await identityResponse.json();
     const id = identity.user?.id;
     if (!['pietro', 'emilly'].includes(id)) return null;
-    remoteUserId = id;
     STORAGE_REF = doc(getFirestore(), 'companion', 'pestinha-v1-' + id);
     const response = await fetch('/api/pestinha-memory', { credentials: 'same-origin', cache: 'no-store' });
+    if (response.status === 503) return null;
     if (!response.ok) throw new Error('Não foi possível carregar a memória remota: HTTP ' + response.status);
     const result = await response.json();
+    remoteUserId = id;
     return result.updated && result.memory && typeof result.memory === 'object' ? result.memory : null;
   } catch (error) {
     console.warn('[Pestinha] Memória remota indisponível; usando armazenamento local:', error);

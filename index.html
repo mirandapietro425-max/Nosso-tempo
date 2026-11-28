@@ -68,12 +68,6 @@
     .mural-msg-text{font-style:italic;font-size:1.05rem;line-height:1.7;color:#4a1020}
     .mural-msg-date{font-size:.68rem;color:#c9a9b0;margin-top:.5rem}
     .mural-msg-del{position:absolute;top:.6rem;right:.8rem;background:none;border:none;color:#a06070;cursor:pointer;font-size:1rem;font-weight:700}
-    .mural-lock-card{background:linear-gradient(135deg,#590d22,#800020);border-radius:24px;padding:2.5rem 2rem;text-align:center;color:white}
-    .mural-lock-icon{font-size:3rem;margin-bottom:1rem}
-    .mural-lock-title{font-size:1.3rem;font-weight:700;margin-bottom:.5rem}
-    .mural-lock-sub{font-style:italic;opacity:.8;margin-bottom:1.5rem}
-    .mural-lock-btn{background:rgba(255,255,255,.2);color:white;border:2px solid rgba(255,255,255,.4);padding:.7rem 1.8rem;border-radius:50px;cursor:pointer;font-size:.9rem;font-weight:600}
-    .mural-lock-again{background:none;border:1px solid #ffd6de;color:#b06070;padding:.5rem 1.2rem;border-radius:50px;cursor:pointer;font-size:.8rem;margin-top:1rem;display:block}
     .mural-add{display:flex;flex-direction:column;gap:.8rem}
     .mural-author-row{display:flex;gap:.6rem}
     .mural-author-btn{flex:1;padding:.6rem 1rem;border-radius:50px;border:2px solid #ffd6de;background:white;font-family:'DM Sans',sans-serif;font-size:.85rem;font-weight:600;cursor:pointer;color:#b06070}
@@ -295,21 +289,6 @@
     <div class="daily-popup-text" id="daily-popup-text"></div>
     <button class="daily-popup-close" onclick="closeDailyPopup()">Com amor 💕</button>
     <div class="daily-popup-date" id="daily-popup-date"></div>
-  </div>
-</div>
-
-<!-- ── MODAL SENHA MURAL ── -->
-<div class="senha-overlay" id="senha-overlay" onclick="fecharSenhaMural(event)">
-  <div class="senha-modal" id="senha-modal">
-    <div class="senha-icon">🔐</div>
-    <div class="senha-title">Mural com cadeado visual</div>
-    <div class="senha-sub">A senha só oculta a tela; não protege os dados contra inspeção.</div>
-    <input class="senha-input" id="senha-input" type="password"
-           placeholder="••••••••••"
-           onkeydown="if(event.key==='Enter') verificarSenha()"
-           autocomplete="off">
-    <div class="senha-erro" id="senha-erro">Senha incorreta 😕</div>
-    <button class="senha-btn" onclick="verificarSenha()">Entrar 💕</button>
   </div>
 </div>
 
@@ -908,16 +887,7 @@
   <div class="section-label">Só pra nós dois</div>
   <h2 class="section-title" id="sec-mural-title">Mural de <em>recados</em></h2>
 
-  <div id="mural-locked">
-    <div class="mural-lock-card">
-      <div class="mural-lock-icon">🔒</div>
-      <div class="mural-lock-title">Conteúdo privado</div>
-      <div class="mural-lock-sub">Nossos recadinhos secretos ficam guardados aqui</div>
-      <button class="mural-lock-btn" onclick="abrirSenhaMural()">Ler recados 💌</button>
-    </div>
-  </div>
-
-  <div id="mural-conteudo" style="display:none">
+  <div id="mural-conteudo">
     <div class="mural-list" id="mural-list"></div>
     <div class="mural-add">
       <div class="mural-author-row">
@@ -933,7 +903,6 @@
       </div>
       <button class="mural-btn" onclick="addMural()">Enviar recado 💌</button>
     </div>
-    <button class="mural-lock-again" onclick="bloquearMural()">🔒 Bloquear novamente</button>
   </div>
 </section>
 
