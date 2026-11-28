@@ -40,6 +40,18 @@ Comandos reconhecidos nesta etapa:
 
 Ações destrutivas, exclusão de lembranças, envio de fotos e mudanças nas configurações privadas não foram habilitadas por voz nesta etapa. Música e convites de vídeo continuam usando os fluxos especializados já existentes.
 
+## Pesquisa no Google
+
+O Pestinha reconhece pedidos explícitos como “pesquisa no Google sobre a aurora boreal” e “procura sobre a história da fotografia no Google”. Ele prepara um link para `https://www.google.com/search?q=...`, codificando a consulta e abrindo os resultados em uma nova aba quando a pessoa clica no link da conversa.
+
+Essa primeira etapa **não lê, copia nem resume os resultados**. Ela abre a pesquisa real do Google no navegador, sem chave de API, serviço intermediário ou scraping. A consulta é limitada a 200 caracteres e a URL usa domínio fixo do Google; o texto não é interpretado como HTML ou código.
+
+Há uma limitação importante da plataforma: a Custom Search JSON API do Google está fechada a novos clientes desde 20 de janeiro de 2026. O Search Element gratuito para novos mecanismos é voltado a até 50 domínios específicos; pesquisa de toda a Web exige solicitação de acesso a uma solução separada. Por isso esta versão usa o próprio Google Search como destino, não uma API programática.
+
+O parser não usa nem precisa de uma rede neural para pesquisar. O Google já executa indexação, recuperação e ranking; o Pestinha só precisa reconhecer a intenção e extrair a consulta. Uma rede neural de linguagem não melhoraria a qualidade da busca em si. O comando usa um parser explícito e previsível.
+
+Pedidos que tentem localizar armas, drogas, substâncias perigosas, apostas, pornografia ou outros conteúdos impróprios são bloqueados antes de criar o link. Perguntas que apenas mencionam “Google” sem pedir uma pesquisa não acionam o comando.
+
 ## Limitações e próximos passos
 
 - O modelo inicial tem poucos exemplos; gírias e frases ambíguas ainda podem ser classificadas incorretamente.
