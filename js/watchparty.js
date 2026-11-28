@@ -66,7 +66,7 @@ export function initWatchParty(_localDb, _legacyName) {
     if (parsed && title) parsed.title = String(title).slice(0, 120);
     if (!parsed) { window.showToast?.('Cole um link válido de vídeo do YouTube.'); return; }
     _pendingVideo = parsed;
-    await _sendInvite();
+    return await _sendInvite();
   };
   window._wpAccept = _acceptInvite;
   window._wpDecline = _declineInvite;
@@ -615,7 +615,7 @@ async function _checkExistingSession() {
    CONVITE
 ──────────────────────────────────────────── */
 async function _sendInvite() {
-  if (!_db || !_myName) return;
+  if (!_db || !_myName) return false;
   const btn = document.getElementById('wp-invite-action-btn');
   if (btn) { btn.disabled = true; btn.textContent = '⏳ Enviando…'; }
 
@@ -666,9 +666,11 @@ async function _sendInvite() {
     _subscribeSession();
 
     if (btn) { btn.textContent = '⏳ Aguardando…'; }
+    return true;
   } catch(e) {
     if (btn) { btn.disabled = false; btn.textContent = 'Tentar novamente'; }
     if (hint) hint.textContent = '❌ Erro ao enviar. Tente de novo.';
+    return false;
   }
 }
 
