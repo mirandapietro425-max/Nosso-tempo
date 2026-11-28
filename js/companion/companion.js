@@ -916,6 +916,48 @@ function renderStudyBoards() {
     .forEach(board => list.appendChild(createStudyCardElement(board, false)));
 }
 
+function handleStudyBoardAction(button) {
+  const board = state.studyBoards.find(item => item.id === button.dataset.studyId);
+  if (!board) return;
+  const action = button.dataset.action;
+
+  if (action === 'study-open') {
+    setTab('estudos');
+    return;
+  }
+
+  if (action === 'study-search') {
+    const query = String(board.title || '').trim().slice(0, 200);
+    if (!query) return;
+    setTab('conversa');
+    const reply = 'Preparei uma pesquisa complementar sobre "' + query + '". Os resultados abrem no Google para você conferir as fontes.';
+    createMessage('assistant', reply, { googleSearchQuery: query });
+    showReplyBubble(reply);
+    if (state.speakResponses) speak(reply);
+    return;
+  }
+
+  if (action !== 'study-reaction' || board.reaction) return;
+  const helpful = button.dataset.value === 'helpful';
+  board.reaction = helpful ? 'helpful' : 'unclear';
+  if (board.questionSignals) brain.reward(board.questionSignals, helpful ? 0.7 : -0.45);
+  updateLearnedTopics(board.questionTopics || [], helpful ? 0.45 : -0.15);
+  state.interactions++;
+  renderStudyBoards();
+  renderChat();
+  renderBrainStats();
+  scheduleSave();
+
+  if (!helpful) {
+    const extra = board.example
+      ? 'Vamos tentar com um exemplo mais concreto: ' + board.example
+      : 'Vou reorganizar a ideia em partes menores: ' + board.summary;
+    createMessage('assistant', extra);
+    showReplyBubble(extra);
+    if (state.speakResponses) speak(extra);
+  }
+}
+
 function renderBrainStats() {
   const stats = brain.getStats();
   const neurons = document.getElementById('nt-companion-neurons');
@@ -1953,6 +1995,7 @@ function bindEvents() {
       const id = button.dataset.memory;
       if (window.confirm('Remover esta lembrança do Pestinha?')) removeMemory(id);
     } else if (action === 'feedback') handleFeedback(button);
+    else if (action === 'study-reaction' || action === 'study-search' || action === 'study-open') handleStudyBoardAction(button);
     else if (action === 'clear-chat') {
       if (window.confirm('Apagar o histórico de conversa salvo neste aparelho?')) {
         activeReplyController?.abort();
