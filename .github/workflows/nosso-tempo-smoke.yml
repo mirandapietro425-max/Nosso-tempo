@@ -39,6 +39,8 @@ jobs:
         run: node --experimental-default-type=module tests/pestinha-safety-smoke.mjs
       - name: Integração da interface e consentimentos
         run: node --experimental-default-type=module tests/ui-wiring-smoke.mjs
+      - name: Cinema em Dupla remoto e notificações
+        run: node --experimental-default-type=module tests/watchparty-remote-smoke.mjs
       - name: Sintaxe dos endpoints
         run: |
           node --check api/pestinha/chat.mjs
@@ -53,3 +55,6 @@ jobs:
           node --experimental-default-type=module --check js/companion/project-knowledge.js
           node --experimental-default-type=module --check js/companion/voice-session.js
           node --experimental-default-type=module --check js/music.js
+          node --experimental-default-type=module --check js/watchparty.js
+          node --experimental-default-type=module --check js/watchparty-remote.js
+          node --check api/watchparty.js
