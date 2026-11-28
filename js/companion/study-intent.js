@@ -88,7 +88,7 @@ export function classifyStudyIntent(value) {
   const text = normalizeStudyText(value);
   if (!text) return { intent: 'other', confidence: 0, isStudyRequest: false };
   const explicit = [
-    ['research', /\b(?:pesquisa|pesquisar|pesquise|procura|procurar|procure|busca|buscar|busque)\b.*\b(?:google|fonte|referencia|material|informacao|informacoes|sobre)\b/],
+    ['research', /^(?:pestinha )?(?:pesquisa|pesquisar|pesquise|procura|procurar|procure|busca|buscar|busque)\b/],
     ['diagram', /\b(?:desenha|desenhe|desenho|esquema|esqueminha|diagrama|fluxograma|mapa mental)\b/],
     ['compare', /\b(?:compara|compare|comparar|comparacao|diferenca entre|diferença entre|lado a lado|versus|vs)\b/],
     ['example', /\b(?:exemplo|exemplifica|exemplifique|na pratica|caso concreto)\b/],
