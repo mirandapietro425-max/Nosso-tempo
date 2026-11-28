@@ -53,8 +53,10 @@ async function saveState(mutator) {
   for (let attempt = 0; attempt < 3; attempt++) {
     const { state, sha } = await readState();
     mutator(state);
+    const serialized = JSON.stringify(state);
+    if (Buffer.byteLength(serialized, 'utf8') > MAX_BYTES) throw new Error('A sala atingiu o limite de armazenamento. Remova algumas fotos ou mensagens antigas.');
     const c = config();
-    const body = { message: 'Atualiza sala privada do Cinema em Dupla', content: Buffer.from(JSON.stringify(state)).toString('base64'), branch: c.branch, ...(sha ? { sha } : {}) };
+    const body = { message: 'Atualiza sala privada do Cinema em Dupla', content: Buffer.from(serialized).toString('base64'), branch: c.branch, ...(sha ? { sha } : {}) };
     const response = await fetch(`${API}/repos/${c.repo}/contents/${PATH}`, {
       method: 'PUT',
       headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${c.token}`, 'X-GitHub-Api-Version': '2022-11-28', 'Content-Type': 'application/json' },
