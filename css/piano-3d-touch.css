@@ -127,3 +127,30 @@ html,body{background:radial-gradient(ellipse 80% 45% at 50% 0%,#5a3563 0%,transp
 .youtube-fallback{margin:6px 0 0;padding:7px 9px;border:1px solid #f2a1c366;border-radius:10px;background:#f2a1c31a;color:#ffe5f0;font-size:.68rem;line-height:1.35}
 .youtube-fallback[hidden]{display:none}
 @media(prefers-reduced-motion:reduce){.piano-key.is-target,.piano-key.is-hit{animation:none!important}.piano-key.is-target{box-shadow:0 0 0 4px var(--gold),0 0 12px #ffd98baa}}
+
+
+/* Refinamento tátil: teclas com leitura de marfim/ébano, relevo e feedback legível. */
+.touch-keyboard-panel{padding:clamp(10px,1.5vw,16px);box-shadow:0 16px 38px #05020a66,inset 0 1px #ffffff12}
+.touch-keyboard-head{min-height:32px}
+.touch-keyboard-head strong{font-size:.92rem;letter-spacing:.015em}
+.touch-keys{isolation:isolate;overflow:visible;height:clamp(142px,19vh,188px);margin-top:10px;padding:0 0 5px;border-radius:9px 9px 12px 12px;background:linear-gradient(180deg,#241624 0%,#120c15 100%);box-shadow:0 9px 16px #07040b88,inset 0 1px #ffffff1b}
+.piano-key.white{border-color:#d2c6d1;background:linear-gradient(180deg,#fffefa 0%,#f8f3f5 64%,#e9e0e8 100%);box-shadow:inset 0 1px #fff, inset 0 -7px 0 #ddd2dc,0 4px 5px #07030a66}
+.piano-key.white:first-child{border-left:1px solid #d2c6d1;border-radius:8px 0 9px 9px}
+.piano-key.white:last-of-type{border-radius:0 8px 9px 9px}
+.piano-key.black{height:64%;min-width:0;max-width:none;border:1px solid #100d17;border-radius:0 0 7px 7px;background:linear-gradient(90deg,#302738 0%,#17131d 24%,#0b0910 58%,#292230 100%);box-shadow:inset 0 1px #ffffff25,inset 0 -5px 0 #08060b,0 6px 8px #050309b3}
+.piano-key.black::after{content:"";position:absolute;inset:0 0 auto;height:72%;border-radius:0 0 6px 6px;background:linear-gradient(110deg,#ffffff0c,transparent 55%);pointer-events:none}
+.piano-key[aria-pressed="true"]{transform:translateY(3px);box-shadow:inset 0 2px 3px #6c3f5c44,inset 0 -2px 0 #ce91ae,0 1px 2px #07030a66;background:linear-gradient(180deg,#f5c4d9,#e6a6c4)}
+.piano-key.black[aria-pressed="true"]{background:linear-gradient(90deg,#8d6582,#523857 55%,#7d587a);box-shadow:inset 0 1px #ffffff35,0 2px 3px #05030999}
+.piano-key.is-sustained:not([aria-pressed="true"]){background:linear-gradient(180deg,#f1e9ff,#d5c6ee);box-shadow:inset 0 -5px 0 #ad96d4,0 0 13px #c8a8ff77}
+.piano-key.black.is-sustained:not([aria-pressed="true"]){background:linear-gradient(90deg,#705b91,#3d2f59 55%,#665283);box-shadow:inset 0 1px #ffffff2b,0 0 12px #c8a8ff66}
+.piano-key.is-hit{background:linear-gradient(180deg,#f0fff8,#aeead3);box-shadow:inset 0 -5px 0 #70c9a7,0 0 18px #8ce7c399;color:#163629}
+.piano-key.black.is-hit{background:linear-gradient(90deg,#438b70,#28624f 55%,#397b63);color:#f3fff9}
+.piano-key.is-miss{box-shadow:inset 0 0 0 3px #f2a1c3,0 0 12px #f2a1c377}
+.piano-key.is-target{outline:3px solid var(--gold);outline-offset:-4px;box-shadow:0 0 0 2px #21152b,0 0 16px #ffd98bcc;z-index:4}
+.touch-keyboard-hint{margin-top:8px}
+.control-main,.control-side{box-shadow:0 14px 34px #07030b55,inset 0 1px #ffffff10}
+.volume input{min-height:28px}
+@media(max-width:860px){.touch-keys{height:clamp(140px,19dvh,176px)}.touch-keyboard-panel{padding:9px 10px}.control-side{gap:10px}}
+@media(max-width:520px){.touch-keys{height:clamp(136px,18dvh,160px);margin-top:8px}.piano-key{font-size:clamp(.58rem,2.2vw,.68rem)}.piano-key.black{font-size:clamp(.5rem,1.9vw,.6rem)}.control-main,.control-side{border-radius:16px}.touch-keyboard-head span{font-size:.66rem}}
+@media(max-height:560px) and (orientation:landscape){.touch-keys{height:clamp(92px,22dvh,130px)}.touch-keyboard-panel{padding:7px 9px}.touch-keyboard-hint{display:none}}
+@media(prefers-reduced-motion:reduce){.piano-key,.piano-key::before,.piano-key::after{transition:none!important;animation:none!important}.piano-key.is-target{outline-width:4px}}
