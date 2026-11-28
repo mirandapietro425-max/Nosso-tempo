@@ -291,7 +291,7 @@ async function findLibraryMaterial(question, doc, fetcher) {
   const licenseNote = isProtected
     ? 'O catálogo classifica esta obra como protegida. O Pestinha não copia nem redistribui o texto; apresenta apenas a referência bibliográfica.'
     : 'O Radar EEAR indica domínio público para a obra original; a tradução, a edição e a digitalização específicas ainda precisam ser conferidas.';
-  const title = cells[1] ? cleanMarkdown(cells[1]) : doc.title;
+  const title = cells[2] ? cleanMarkdown(cells[2]) : doc.title;
   return {
     intent: 'research', title: 'Biblioteca · ' + title,
     summary: best.clean.slice(0, 1250) + '. ' + licenseNote,
