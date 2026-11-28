@@ -1818,6 +1818,5 @@ export async function initCompanion() {
   if (speakEnabled) speakEnabled.checked = state.speakResponses;
   setMood('curioso', 'Oi! Sou o Pestinha. 🐾');
   startIdleBehavior();
-  window.setTimeout(autoStartWakeListening, 650);
   console.info(`[Pestinha] ativo: ${NEURON_COUNT} neurônios, ${SYNAPSE_COUNT} conexões esparsas; conversa local sem API externa`);
 }
