@@ -52,6 +52,7 @@ async function pollAll() {
 export function onSnapshot(reference, next, error) {
   const watcher = { reference, next, error };
   watchers.add(watcher);
+  lastValues.delete(reference.id);
   if (!pollTimer) pollTimer = window.setInterval(pollAll, POLL_MS);
   void pollAll();
   return () => {
