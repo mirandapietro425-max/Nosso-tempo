@@ -985,7 +985,7 @@ async function enableWakeListening({ conversation = false } = {}) {
       stream.getTracks().forEach(track => track.stop());
     } catch (_) {
       wakeStartInFlight = false;
-      showReplyBubble('Para eu ouvir “Pestinha”, permita o microfone neste site. Depois disso, a escuta inicia sozinha quando você entrar.');
+      showReplyBubble('Para eu ouvir “Pestinha”, permita o microfone neste site. Depois, toque novamente no botão de voz para ligar quando quiser.');
       return;
     }
   }
