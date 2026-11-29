@@ -30,6 +30,7 @@ import { shouldSubmitChatOnEnter } from './chat-input.js';
 import { getCompanionViewportMetrics } from './panel-viewport.js';
 import { createMotionController } from './motion-state.js';
 import { applyAvatarInteractionToElement, createAvatarInteractionController } from './avatar-interaction-state.js';
+import { getCinemaNotice } from './cinema-notice.js';
 
 const motion = createMotionController();
 let avatarInteraction = null;
@@ -121,6 +122,7 @@ let panelCloseTimer = null;
 let currentMood = 'curioso';
 let lastQuestionSignals = null;
 let sessionReady = false;
+let lastCinemaNoticeKey = '';
 
 const VOICE_PREFERENCE_KEY = 'nosso-tempo:soso-voice-opt-in:v1';
 
@@ -2937,6 +2939,17 @@ export async function initCompanion() {
     showReplyBubble(message);
     if (state.speakResponses) speak(message);
     setMood('surpreso', 'Chegou um convite de cinema! 🎬');
+  });
+  window.addEventListener('watchparty:video-state', event => {
+    const detail = event.detail || {};
+    const notice = getCinemaNotice(detail);
+    const key = `${detail.id || detail.url || detail.title || 'cinema'}:${detail.status || ''}`;
+    if (!notice || key === lastCinemaNoticeKey) return;
+    lastCinemaNoticeKey = key;
+    createMessage('assistant', notice, { welcome: true, source: 'watchparty-state' });
+    showReplyBubble(notice);
+    if (state.speakResponses) speak(notice);
+    if (detail.status === 'received') setMood('surpreso', 'Chegou um convite de cinema! 🎬');
   });
   renderChat();
   renderMemories();

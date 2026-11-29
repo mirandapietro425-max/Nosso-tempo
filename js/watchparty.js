@@ -190,6 +190,7 @@ function _injectHTML() {
     </section>
 
     <section class="wp-video-library" id="wp-video-library" aria-labelledby="wp-video-library-title">
+      <img class="wp-video-library-art" src="assets/cinema-library-card.png" alt="Ilustração abstrata de uma sessão de cinema noturna para a Caixa particular" width="2368" height="1776" loading="lazy" decoding="async">
       <div class="wp-video-library-heading">
         <div><span class="wp-video-library-kicker">Caixa particular</span><strong id="wp-video-library-title">Vídeos do nosso Cinema</strong></div>
         <span id="wp-video-library-count" class="wp-video-library-count">0/24</span>
@@ -410,7 +411,8 @@ function _injectStyles() {
 .wp-received-video-copy span { color: rgba(255,255,255,.58); font-size: .7rem; }
 .wp-received-video-actions { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px; }
 .wp-received-video-actions .wp-btn { padding: 6px 9px; font-size: .68rem; }
-.wp-video-library { margin: 8px 12px 0; padding: 11px 12px; border: 1px solid rgba(201,185,232,.24); border-radius: 18px; background: linear-gradient(145deg, rgba(61,53,101,.28), rgba(255,255,255,.035)); flex-shrink: 0; }
+	.wp-video-library { margin: 8px 12px 0; padding: 11px 12px; border: 1px solid rgba(201,185,232,.24); border-radius: 18px; background: linear-gradient(145deg, rgba(61,53,101,.28), rgba(255,255,255,.035)); flex-shrink: 0; }
+	.wp-video-library-art { display: block; width: 100%; height: 54px; object-fit: cover; object-position: center 58%; border-radius: 12px; margin-bottom: 9px; opacity: .78; }
 .wp-video-library-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .wp-video-library-heading > div { display: grid; gap: 2px; min-width: 0; }
 .wp-video-library-kicker { color: #e8c98f; font-size: .62rem; letter-spacing: .08em; text-transform: uppercase; }

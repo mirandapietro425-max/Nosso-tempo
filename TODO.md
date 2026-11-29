@@ -85,3 +85,8 @@
 - [x] Adicionar `css/cantinho.css` com tokens Midnight Garden, alvos táteis, foco visível, layout mobile-first, `prefers-reduced-motion` e pausa quando a aba fica oculta; incluir a folha no precache existente.
 - [x] Testes focais do estado: 4/4; suíte completa: 105/105; `node --check` dos módulos tocados e `git diff --check` passaram.
 - [ ] Conferir visualmente o bloco em sessão autenticada nas larguras 360, 390 e 768 px e em aparelho físico; essa validação não foi realizada nesta etapa.
+
+## Soso — confirmação posterior do Cinema (bloco em andamento)
+- [x] Converter estados confirmados do Cinema em avisos locais honestos da Soso, distinguindo `sent` de `received` e deduplicando transições repetidas.
+- [x] Integrar `cinema-library-card.png` como cabeçalho visual compacto da Caixa particular, sem usar a arte para alegar sincronização.
+- [ ] Validar visualmente os avisos na conversa e a Caixa em sessão autenticada e em aparelhos físicos.

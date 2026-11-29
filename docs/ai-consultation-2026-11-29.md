@@ -81,3 +81,11 @@ Uso de arte sugerido: um lampião/lanterna com chama e halo em camadas. No repos
 Testes sugeridos pelo Claude: transições válidas e ações desconhecidas sem mutação; persistência corrompida/desconhecida/indisponível retornando padrão sem lançar; recado cortado, trimado e tratado como texto literal. Riscos: escopo crescer para recados/fotos/sincronização, dado íntimo legível no aparelho e arte pesada no mobile. Mitigações adotadas: bloco local-only, botão para apagar recado, `maxlength`, `loading="lazy"`, dimensões explícitas, `object-fit: cover` e animações apenas em `opacity`/`transform`.
 
 **Status:** recomendação consultiva registrada; implementação abaixo é adaptação própria ao código existente, não código fornecido pelo Claude nem alegação de que Claude alterou o repositório.
+
+## Continuação após publicação — confirmação posterior da Soso e arte da Caixa do Cinema
+
+O pedido de nova auditoria foi tentado no My Browser em 2026-11-29 após a publicação de `d56241e`; o GPT e o Claude ficaram sem resposta/timeout nessa retomada, portanto nenhuma nova recomendação é atribuída a eles. A implementação desta etapa usa somente os históricos já salvos e o código real.
+
+Foi adicionado `js/companion/cinema-notice.js`, módulo puro que converte estados confirmados `sent`, `received`, `deferred`, `viewed` e `error` em avisos honestos para a conversa local da Soso. O aviso de `sent` distingue claramente confirmação de envio de recebimento remoto. `companion.js` escuta `watchparty:video-state`, deduplica a mesma transição e registra o aviso local na conversa; não executa envio, não cria sincronização e não afirma que a outra pessoa recebeu.
+
+A arte original `assets/cinema-library-card.png` foi integrada ao cabeçalho da Caixa particular do Cinema em `watchparty.js`, com função visual concreta, `alt`, dimensões explícitas e recorte compacto responsivo. O Lampião já havia integrado `assets/cantinho-midnight-garden.png` no bloco local do Cantinho.
