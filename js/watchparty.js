@@ -11,6 +11,7 @@ import { doc, setDoc, getDoc, onSnapshot, updateDoc, deleteDoc, arrayUnion, enab
 
 import { optimizeImageFile, fileToDataURL } from './local-media.js';
 import { containsExternalLink, makeInviteConfirmationText, makeLinkConfirmationText, makePhotoConfirmationText } from './watchparty-confirmation.js';
+import { createVideoDraft, transitionVideoStatus, getVideoStatusLabel } from './companion/watchparty-video-state.js';
 
 /* ────────────────────────────────────────────
    ESTADO GLOBAL
@@ -64,7 +65,7 @@ export function initWatchParty(_localDb, _legacyName) {
     const parsed = parseYouTubeVideo(url);
     if (parsed && title) parsed.title = String(title).slice(0, 120);
     if (!parsed) { window.showToast?.('Cole um link válido de vídeo do YouTube.'); return; }
-    _pendingVideo = parsed;
+    _pendingVideo = createVideoDraft({ source: 'youtube', url: parsed.url, title: parsed.title });
     return await _sendInvite();
   };
   window._wpAccept = _acceptInvite;
@@ -645,6 +646,8 @@ async function _sendInvite() {
       sessionId  : _sessionId,
       content    : title,
       videoUrl   : videoUrl,
+      videoStatus: 'sent',
+      videoMode  : 'remote',
       messages   : [],
       reactions  : [],
       createdAt  : Date.now(),
@@ -656,12 +659,16 @@ async function _sendInvite() {
       to        : _myName === 'pietro' ? 'emilly' : 'pietro',
       content   : title,
       videoUrl  : videoUrl,
+      videoStatus: 'sent',
+      videoMode  : 'remote',
       sessionId : _sessionId,
       ts        : Date.now(),
       status    : 'pending',
     });
 
     if (videoUrl) showSharedVideo(videoUrl, title);
+    const sentVideo = transitionVideoStatus(_pendingVideo, 'sent');
+    if (sentVideo) window.dispatchEvent(new CustomEvent('watchparty:video-state', { detail: sentVideo }));
     _pendingVideo = null;
     if (hint) hint.textContent = `⏳ Aguardando ${recipient} entrar…`;
     const dot = document.getElementById('wp-status-dot');
@@ -810,7 +817,8 @@ function _renderReceivedInvite(data) {
   const youtube = document.getElementById('wp-received-video-youtube');
   const sender = data.from === 'pietro' ? 'Pietro' : 'Emilly';
   if (title) title.textContent = data.content || 'Vídeo do YouTube';
-  if (from) from.textContent = `Enviado por ${sender} · ${data.status === 'deferred' ? 'guardado para depois' : 'aguardando você'}`;
+  const videoState = data.videoStatus ? { status: data.videoStatus, mode: data.videoMode || 'remote' } : null;
+  if (from) from.textContent = `Enviado por ${sender} · ${videoState ? getVideoStatusLabel(videoState) : (data.status === 'deferred' ? 'guardado para depois' : 'aguardando você')}`;
   const parsed = parseYouTubeVideo(data.videoUrl);
   if (parsed?.id && thumb) { thumb.src = `https://i.ytimg.com/vi/${encodeURIComponent(parsed.id)}/hqdefault.jpg`; thumb.hidden = false; }
   if (youtube && parsed?.url) { youtube.href = parsed.url; youtube.hidden = false; }

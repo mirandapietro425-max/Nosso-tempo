@@ -14,6 +14,9 @@ for (const label of [
 assert.match(source, /_saveDeferredInvite\(data\)/);
 assert.match(source, /localStorage\.setItem\(key, JSON\.stringify\(data\)\)/);
 assert.match(source, /status: 'deferred'/);
+assert.match(source, /videoStatus\s*:\s*'sent'/);
+assert.match(source, /videoMode\s*:\s*'remote'/);
+assert.match(source, /watchparty:video-state/);
 assert.match(source, /_clearDeferredInvite\(\)/);
 assert.match(source, /i\.ytimg\.com\/vi\//);
 assert.match(source, /target="_blank" rel="noopener noreferrer"/);
