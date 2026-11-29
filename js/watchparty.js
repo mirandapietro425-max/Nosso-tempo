@@ -69,6 +69,7 @@ export function initWatchParty(_localDb, _legacyName) {
   };
   window._wpAccept = _acceptInvite;
   window._wpDecline = _declineInvite;
+  window._wpDefer = _deferInvite;
   window._wpSendMsg = _sendMessage;
   window._wpSendReaction = _sendReaction;
   window._wpToggleCam = _toggleCam;
@@ -104,6 +105,7 @@ export function initWatchParty(_localDb, _legacyName) {
     .then(({ user }) => {
       if (!['pietro', 'emilly'].includes(user?.id)) throw new Error('Conta não autorizada para o Cinema em Dupla.');
       _myName = user.id;
+      _restoreDeferredInvite();
       _listenForInvite();
       if ('Notification' in window && Notification.permission === 'granted') enableWatchPartyNotifications().catch(() => {});
       if (new URLSearchParams(location.search).get('watchparty') === '1') _openPanel();
@@ -130,7 +132,7 @@ function _injectHTML() {
       </div>
       <div class="wp-notif-actions">
         <button class="wp-btn wp-btn--accept" onclick="window._wpAccept()">Entrar 💕</button>
-        <button class="wp-btn wp-btn--decline" onclick="window._wpDecline()">Agora não</button>
+        <button class="wp-btn wp-btn--decline" onclick="window._wpDefer()">Ver depois</button>
       </div>
     </div>
   `;
@@ -153,6 +155,23 @@ function _injectHTML() {
         <button class="wp-icon-btn wp-icon-btn--close" onclick="window._wpClose()" title="Minimizar">✕</button>
       </div>
     </div>
+
+    <section class="wp-received-video" id="wp-received-video" hidden aria-labelledby="wp-received-video-title">
+      <div class="wp-received-video-kicker">📨 Vídeo que chegou para você</div>
+      <div class="wp-received-video-main">
+        <img id="wp-received-video-thumb" class="wp-received-video-thumb" alt="Prévia do vídeo recebido" hidden>
+        <div class="wp-received-video-copy">
+          <strong id="wp-received-video-title">Vídeo recebido</strong>
+          <span id="wp-received-video-from">Enviado por alguém especial</span>
+        </div>
+      </div>
+      <div class="wp-received-video-actions">
+        <button class="wp-btn wp-btn--accept" type="button" onclick="window._wpAccept()">Entrar</button>
+        <button class="wp-btn wp-btn--decline" type="button" onclick="window._wpDefer()">Ver depois</button>
+        <button class="wp-btn wp-btn--decline" type="button" onclick="window._wpDecline()">Recusar</button>
+        <a class="wp-btn wp-btn--youtube" id="wp-received-video-youtube" target="_blank" rel="noopener noreferrer" hidden>Abrir no YouTube</a>
+      </div>
+    </section>
 
     <div id="wp-shared-player" class="wp-shared-player" hidden>
       <div class="wp-shared-player-title" id="wp-shared-player-title">Assistindo juntos</div>
@@ -273,6 +292,7 @@ function _injectStyles() {
 .wp-btn:active { transform: scale(0.95); }
 .wp-btn--accept { background: linear-gradient(135deg, #e8536f, #c73a57); color: white; box-shadow: 0 3px 12px rgba(232,83,111,0.4); }
 .wp-btn--decline { background: rgba(255,255,255,0.1); color: rgba(255,255,255,0.7); }
+.wp-btn--youtube { display: inline-flex; align-items: center; text-decoration: none; background: rgba(255,255,255,0.1); color: rgba(255,255,255,0.82); }
 .wp-btn--primary { background: linear-gradient(135deg, #e8536f, #590d22); color: white; box-shadow: 0 4px 20px rgba(232,83,111,0.4); }
 .wp-btn--lg { padding: 12px 28px; font-size: 0.9rem; border-radius: 50px; }
 
@@ -302,6 +322,19 @@ function _injectStyles() {
   }
 }
 .wp-panel.open { transform: translateY(0); visibility: visible; pointer-events: all; transition: transform 0.4s cubic-bezier(0.32, 1.2, 0.5, 1), visibility 0s linear 0s; }
+.wp-received-video { margin: 10px 12px 0; padding: 12px; border: 1px solid rgba(232,83,111,.28); border-radius: 18px; background: linear-gradient(145deg, rgba(232,83,111,.16), rgba(255,255,255,.04)); flex-shrink: 0; }
+.wp-received-video-kicker { color: #f6b6c3; font-size: .68rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.wp-received-video-main { display: flex; gap: 10px; align-items: center; margin-top: 8px; min-width: 0; }
+.wp-received-video-thumb { width: 84px; height: 52px; object-fit: cover; border-radius: 9px; background: #2a0b17; }
+.wp-received-video-copy { display: grid; gap: 3px; min-width: 0; }
+.wp-received-video-copy strong { overflow: hidden; color: white; font-size: .83rem; text-overflow: ellipsis; white-space: nowrap; }
+.wp-received-video-copy span { color: rgba(255,255,255,.58); font-size: .7rem; }
+.wp-received-video-actions { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px; }
+.wp-received-video-actions .wp-btn { padding: 6px 9px; font-size: .68rem; }
+@media (max-width: 420px) {
+  .wp-received-video-actions .wp-btn { flex: 1 1 calc(50% - 5px); justify-content: center; text-align: center; }
+  .wp-notif-actions { flex-wrap: wrap; justify-content: flex-end; }
+}
 
 /* ── Header ── */
 .wp-panel-header {
@@ -671,13 +704,15 @@ function _listenForInvite() {
     if (!notif) return;
 
     const other = data.from === 'pietro' ? 'Pietro 💙' : 'Emilly 💗';
+    _activeInviteData = { ...data };
+    _renderReceivedInvite(_activeInviteData);
     const titleEl = document.getElementById('wp-notif-title');
     const subEl   = document.getElementById('wp-notif-sub');
     if (titleEl) titleEl.textContent = `${other} te convidou!`;
-    if (subEl)   subEl.textContent   = `🎬 ${data.content}`;
+    if (subEl)   subEl.textContent   = `🎬 ${data.content || 'Um vídeo especial'} · toque para entrar ou ver depois`;
 
     notif.classList.add('show');
-    window.dispatchEvent(new CustomEvent('pestinha:watch-invite', { detail: { from: data.from, content: data.content } }));
+    window.dispatchEvent(new CustomEvent('pestinha:watch-invite', { detail: { from: data.from, content: data.content, videoUrl: data.videoUrl || '', status: data.status } }));
 
     // FIX BUG-5: usa variável de módulo _inviteDismissTimer (não prop de função)
     clearTimeout(_inviteDismissTimer);
@@ -696,12 +731,15 @@ async function _acceptInvite() {
     const snap = await getDoc(_notifDoc);
     if (!snap.exists()) return;
     const inviteData = snap.data();
+    if (inviteData.status !== 'pending' && inviteData.status !== 'deferred') return;
+    _activeInviteData = { ...inviteData };
     _sessionId = inviteData.sessionId;
     if (inviteData.videoUrl) showSharedVideo(inviteData.videoUrl, inviteData.content);
 
     // Atualiza status
     await setDoc(_wpDoc, { status: 'active', guest: _myName }, { merge: true });
     await setDoc(_notifDoc, { status: 'accepted' }, { merge: true });
+    _clearDeferredInvite();
 
     // FIX: pré-popula _lastKnownStatus — o guest mesmo acaba de entrar, não precisa de notificação de transição
     _lastKnownStatus = 'active';
@@ -721,6 +759,62 @@ async function _declineInvite() {
   try {
     await setDoc(_notifDoc, { status: 'declined' }, { merge: true });
   } catch(e) {}
+  _activeInviteData = null;
+  _clearDeferredInvite();
+  _hideReceivedInvite();
+}
+
+async function _deferInvite() {
+  document.getElementById('wp-notif')?.classList.remove('show');
+  clearTimeout(_inviteDismissTimer);
+  _inviteDismissTimer = null;
+  const data = _activeInviteData;
+  if (!data) return;
+  _saveDeferredInvite(data);
+  try { await setDoc(_notifDoc, { status: 'deferred' }, { merge: true }); } catch(e) {}
+  window.showToast?.('Guardei o vídeo no Cinema em Dupla para você ver depois.');
+}
+
+function _deferredInviteKey() {
+  return _myName ? `nosso-tempo:watchparty:deferred:${_myName}` : '';
+}
+
+function _saveDeferredInvite(data) {
+  try { const key = _deferredInviteKey(); if (key) localStorage.setItem(key, JSON.stringify(data)); } catch(e) {}
+}
+
+function _clearDeferredInvite() {
+  try { const key = _deferredInviteKey(); if (key) localStorage.removeItem(key); } catch(e) {}
+}
+
+function _restoreDeferredInvite() {
+  try {
+    const key = _deferredInviteKey();
+    const saved = key ? JSON.parse(localStorage.getItem(key) || 'null') : null;
+    if (saved?.videoUrl) { _activeInviteData = saved; _renderReceivedInvite(saved); }
+  } catch(e) {}
+}
+
+function _hideReceivedInvite() {
+  const card = document.getElementById('wp-received-video');
+  if (card) card.hidden = true;
+}
+
+function _renderReceivedInvite(data) {
+  if (!data?.videoUrl) return;
+  const card = document.getElementById('wp-received-video');
+  if (!card) return;
+  const title = document.getElementById('wp-received-video-title');
+  const from = document.getElementById('wp-received-video-from');
+  const thumb = document.getElementById('wp-received-video-thumb');
+  const youtube = document.getElementById('wp-received-video-youtube');
+  const sender = data.from === 'pietro' ? 'Pietro' : 'Emilly';
+  if (title) title.textContent = data.content || 'Vídeo do YouTube';
+  if (from) from.textContent = `Enviado por ${sender} · ${data.status === 'deferred' ? 'guardado para depois' : 'aguardando você'}`;
+  const parsed = parseYouTubeVideo(data.videoUrl);
+  if (parsed?.id && thumb) { thumb.src = `https://i.ytimg.com/vi/${encodeURIComponent(parsed.id)}/hqdefault.jpg`; thumb.hidden = false; }
+  if (youtube && parsed?.url) { youtube.href = parsed.url; youtube.hidden = false; }
+  card.hidden = false;
 }
 
 /* ────────────────────────────────────────────
