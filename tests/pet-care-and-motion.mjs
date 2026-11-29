@@ -1,0 +1,23 @@
+import assert from 'node:assert/strict';
+import { applyPetCareAction, getCareReaction, normalizePetCareState } from '../js/pet-care.js';
+import { getEffectiveMotionMode, normalizeVisualPreferences } from '../js/motion-preferences.js';
+import { toSpeechText } from '../js/companion/voice-text.js';
+
+const initial = normalizePetCareState(null);
+assert.deepEqual(Object.keys(initial).sort(), ['emilly', 'pietro']);
+assert.equal(initial.pietro.energy, 78);
+const afterPlay = applyPetCareAction(initial, 'pietro', 'brincar', 1234);
+assert.equal(afterPlay.pietro.joy, 74);
+assert.equal(afterPlay.pietro.energy, 71);
+assert.equal(afterPlay.pietro.updatedAt, 1234);
+assert.equal(applyPetCareAction(afterPlay, 'pietro', 'hack').pietro.energy, 71);
+assert.equal(getCareReaction('emilly', 'carinho'), 'A Emilly recebeu um carinho e sorriu.');
+assert.equal(normalizePetCareState({ emilly: { bond: 140, energy: -5, joy: 'x' } }).emilly.bond, 100);
+assert.equal(normalizeVisualPreferences({ mode: 'bogus', petals: false }).mode, 'normal');
+assert.equal(normalizeVisualPreferences({ mode: 'soft', petals: false }).petals, false);
+assert.equal(getEffectiveMotionMode('normal', true), 'off');
+assert.equal(getEffectiveMotionMode('soft', false), 'soft');
+assert.equal(toSpeechText('## Olá **mundo** 👋 [site](https://exemplo.test)\n- item'), 'Olá mundo site item');
+assert.equal(toSpeechText('https://exemplo.test 👋').trim(), '');
+assert.equal(toSpeechText('abcdef', 3), 'abc');
+console.log('OK — cuidado local, limites de movimento e preparação de fala.');

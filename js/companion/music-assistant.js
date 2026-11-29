@@ -118,8 +118,18 @@ export function createMusicAssistant({
 
     const intent = classifyMusicIntent(input);
     if (!intent) return { handled: false };
-    if (intent.type === 'pause') { player.pause(); return { handled: true, reply: 'Música pausada. 🎵' }; }
-    if (intent.type === 'resume') { player.resume(); return { handled: true, reply: 'Continuando a reprodução. 🎶' }; }
+    if (intent.type === 'pause') {
+      const paused = player.pause();
+      return { handled: true, reply: paused === false
+        ? 'Não consegui pausar a música agora: o player ainda não está pronto. Tente novamente em instantes.'
+        : 'Música pausada. 🎵' };
+    }
+    if (intent.type === 'resume') {
+      const resumed = player.resume();
+      return { handled: true, reply: resumed === false
+        ? 'Não consegui retomar a reprodução agora. Confira se há uma faixa selecionada e tente novamente quando o player estiver pronto.'
+        : 'Continuando a reprodução. 🎶' };
+    }
     if (intent.type === 'next') { player.next(); return { handled: true, reply: 'Pulando para a próxima faixa. 🎵' }; }
     if (intent.type === 'previous') { player.previous(); return { handled: true, reply: 'Voltando para a faixa anterior. 🎵' }; }
     if (!intent.query) return { handled: true, reply: 'Qual é o nome da música ou do artista? Por exemplo: “adiciona Photograph”.' };

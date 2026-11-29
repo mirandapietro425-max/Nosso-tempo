@@ -37,6 +37,23 @@
   100% { transform: translate3d(var(--drift, 0px), 110vh, 0) rotate(720deg) scale(0.6); opacity: 0; }
 }
 
+.site-petal {
+  position: fixed;
+  top: -2rem;
+  z-index: 9996;
+  display: block;
+  pointer-events: none;
+  user-select: none;
+  font-size: clamp(1rem, 2.5vw, 1.6rem);
+  line-height: 1;
+  animation: petalFall var(--petal-duration, 9s) linear forwards;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-petal { display: none; animation: none !important; }
+}
+
 @keyframes fadeIn {
   from { opacity: 0; }
   to   { opacity: 1; }
@@ -71,8 +88,6 @@
 }
 
 /* glowPulse removido — box-shadow infinite repaint */
-  50%       { box-shadow: 0 0 30px rgba(232,83,111,0.7), 0 0 60px rgba(232,83,111,0.3); }
-}
 
 @keyframes shimmer {
   0%   { background-position: -200% center; }

@@ -3,19 +3,6 @@
    Configurações centralizadas do projeto
    ═══════════════════════════════════════════════ */
 
-// ── TMDB (mantido para referência — player agora usa PlayLT) ──
-export const TMDB_KEY = '8265bd1679663a7ea12ac168da84d2e8';
-
-// ── PLAYLT API ─────────────────────────────────────────────────
-// Para trocar de provider: altere apenas PLAYLT_API_BASE e PLAYLT_API_KEY.
-// O arquivo js/cinema/cinema-playlt.js consome essas duas constantes
-// e é o único ponto de integração com a API externa.
-// PlayLT API desativada — domínio offline (ERR_NAME_NOT_RESOLVED).
-// Deixe vazio para ir direto aos servidores de fallback (SuperFlixAPI, VidLink, etc.)
-// Quando a API estiver ativa, cole a URL aqui.
-export const PLAYLT_API_BASE = '';
-export const PLAYLT_API_KEY  = '';
-
 // ── Datas especiais ──
 export const START_DATE       = new Date('2024-10-11T03:00:00Z'); // início — meia-noite horário de Brasília (UTC-3)
 export const ANNIVERSARY_DAY  = 11;                    // dia do mesversário

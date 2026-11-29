@@ -16,8 +16,10 @@ assert.match(app, /passport:\s*\{\s*load:\s*\(\)\s*=>\s*import\('\.\/date-passpo
 assert.match(app, /initDatePassport\(db\)/, 'o passaporte precisa ser inicializado com o banco local');
 assert.match(moduleSource, /setDoc\(reference, \{ entries \}\)/, 'os encontros precisam ser salvos localmente');
 assert.match(moduleSource, /data-passport-action/, 'as ações do passaporte precisam ser delegadas');
-assert.ok(serviceWorker.includes("'/js/date-passport.js'"), 'o módulo precisa entrar no cache offline');
+assert.doesNotMatch(serviceWorker, /['"]\/js\/date-passport\.js['"]/, 'o módulo adiado não deve ser baixado durante a instalação');
+assert.match(serviceWorker, /if \(ext === 'js'\) \{[\s\S]*?networkFirst\(request\)/, 'módulos JavaScript devem usar network-first');
+assert.match(serviceWorker, /caches\.open\(CACHE_DYNAMIC\)[\s\S]*?cache\.put\(key, response\.clone\(\)\)/, 'o JavaScript solicitado deve ser guardado no cache dinâmico depois do primeiro fetch');
 assert.ok(serviceWorker.includes("'/css/date-passport.css'"), 'os estilos precisam entrar no cache offline');
 assert.ok(manifest.shortcuts.some(item => item.url === '/#sec-encontros'), 'o PWA precisa ter atalho para o passaporte');
 
-console.log('OK — Passaporte dos Encontros ligado à navegação, ao armazenamento local e ao cache offline.');
+console.log('OK — Passaporte dos Encontros ligado à navegação, ao armazenamento local e ao cache dinâmico sob demanda.');

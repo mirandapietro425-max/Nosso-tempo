@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { classifyStudyIntent, extractStudyTopic, getStudyIntentStats } from '../js/companion/study-intent.js';
+import { classifyStudyIntent, classifyStudyFollowUp, extractStudyTopic, getStudyIntentStats } from '../js/companion/study-intent.js';
 
 const cases = [
   ['Me explica a fotossíntese', 'explain'],
@@ -27,5 +27,17 @@ assert(stats.categories >= 7);
 const practice = classifyStudyIntent('Me passa uma questão de cinemática');
 assert.equal(practice.intent, 'practice');
 assert.equal(practice.isStudyRequest, true);
+const geographyQuiz = classifyStudyIntent('quiz de geografia');
+assert.equal(geographyQuiz.intent, 'practice');
+assert.equal(extractStudyTopic('quiz de geografia'), 'geografia');
+assert.equal(classifyStudyFollowUp('quiz de geografia'), null, 'tema explícito não é follow-up');
+assert.notEqual(classifyStudyIntent('O que é uma questão de física?').intent, 'practice');
+assert.equal(classifyStudyFollowUp('repete')?.intent, 'repeat');
+assert.equal(classifyStudyFollowUp('explica mais simples')?.intent, 'simplify');
+assert.equal(classifyStudyFollowUp('faz um quiz disso')?.intent, 'practice');
+assert.equal(classifyStudyFollowUp('Mais um exemplo disso')?.intent, 'example');
+assert.equal(classifyStudyFollowUp('e por quê?')?.intent, 'explain');
+assert.equal(classifyStudyFollowUp('faz um mapa mental disso')?.intent, 'diagram');
+assert.equal(classifyStudyFollowUp('me explica fotossíntese'), null, 'um pedido com tema deve manter o classificador normal');
 
-console.log('OK — intents de estudo, extração do tema e abstenção para conversa comum.');
+console.log('OK — intents de estudo, follow-ups contextuais, extração do tema e abstenção para conversa comum.');

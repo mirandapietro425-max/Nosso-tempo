@@ -5,6 +5,8 @@
  * camada preserva fatos e cálculos verificáveis.
  */
 
+import { requiresFreshInformation } from './current-info.js';
+
 const normalize = value => String(value || '')
   .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
   .toLowerCase().replace(/[^a-z0-9.,%+\-*/=\s]/g, ' ')
@@ -70,6 +72,7 @@ function safeConversion(question) {
 export function answerBasicQuestion(question) {
   const q = normalize(question);
   if (!q) return null;
+  if (requiresFreshInformation(question)) return null;
   const arithmetic = safeArithmetic(question);
   if (arithmetic) return arithmetic;
   const conversion = safeConversion(question);

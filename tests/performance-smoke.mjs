@@ -27,9 +27,13 @@ assert.doesNotMatch(css, /display\s*:\s*none|content-visibility\s*:\s*hidden/,
   'A otimização não pode ocultar nem desmontar conteúdo.');
 assert.doesNotMatch(css, /#sec-mural|#sec-cinema|#sec-jogos|#sec-localizacao|#sec-biblioteca/,
   'Áreas interativas e componentes de mídia devem ficar fora da primeira rodada.');
-assert.match(sw, /CACHE_VERSION\s*=\s*'v108'/,
+assert.match(sw, /CACHE_VERSION\s*=\s*'v111'/,
   'O Service Worker deve invalidar os estilos anteriores.');
 assert.match(sw, /'\/css\/performance\.css'/,
   'O novo CSS deve ser pré-cacheado pelo Service Worker.');
+assert.match(sw, /'\/css\/family-areas\.css'[\s\S]*'\/js\/app\.js'/,
+  'Os estilos públicos das áreas familiares devem entrar no pré-cache.');
+assert.doesNotMatch(sw, /location-map-illustration-optimized\.webp|avatar-emilly-2d\.webp|avatar-pietro-2d\.webp/,
+  'Imagens pessoais e ilustrativas seguem fora do pré-cache de mídia.');
 
 console.log('OK — renderização gradual limitada a quatro seções estáticas, com DOM e estado preservados.');

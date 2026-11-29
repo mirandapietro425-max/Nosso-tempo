@@ -3,14 +3,14 @@
  * O parser só reconhece alvos conhecidos; nunca executa texto arbitrário.
  */
 const TARGETS = Object.freeze([
+  { id: 'sec-estudos', label: 'Estudos', aliases: ['estudos', 'estudio de estudos', 'mural de estudos', 'sala de estudos', 'estudar'] },
+  { id: 'sec-dueto', label: 'Cinema em Dupla', aliases: ['cinema', 'cinema em dupla', 'duo', 'assistir juntos', 'filmes', 'filme', 'series', 'serie', 'doramas', 'romance', 'animacoes', 'animacao'] },
   { id: 'sec-carta', label: 'cartinha', aliases: ['carta', 'cartinha'] },
   { id: 'sec-fotos', label: 'fotos', aliases: ['fotos', 'fotografias'] },
   { id: 'sec-galeria', label: 'galeria', aliases: ['galeria'] },
   { id: 'sec-musica', label: 'música', aliases: ['musica', 'musicas', 'playlist', 'player de musica'] },
   { id: 'sec-museu', label: 'memórias', aliases: ['memorias', 'lembrancas', 'museu'] },
   { id: 'sec-casinha', label: 'Casinha', aliases: ['casinha', 'nossa casa'] },
-  { id: 'sec-filmes', label: 'filmes', aliases: ['filmes', 'series', 'doramas'] },
-  { id: 'sec-cinema', label: 'Cinema', aliases: ['cinema'] },
   { id: 'sec-fantasia', label: 'fantasia', aliases: ['fantasia'] },
   { id: 'sec-calendario', label: 'calendário', aliases: ['calendario', 'datas'] },
   { id: 'sec-humor', label: 'humor', aliases: ['humor'] },
@@ -21,6 +21,8 @@ const TARGETS = Object.freeze([
   { id: 'sec-biblioteca', label: 'biblioteca', aliases: ['biblioteca', 'livros'] },
   { id: 'sec-jogos', label: 'jogos', aliases: ['jogos', 'arcade'] },
   { id: 'sec-album-memorias', label: 'álbum de memórias', aliases: ['album', 'album de fotos', 'album de memorias'] },
+  { id: 'sec-gatinhos', label: 'Gatinhos', aliases: ['gatinhos', 'gatos', 'gatinhas', 'pelagens dos gatos'] },
+  { id: 'sec-avatares', label: 'Avatares', aliases: ['avatares', 'avatar', 'cuidados dos avatares'] },
   { id: 'sec-dados-locais', label: 'backup', aliases: ['backup', 'dados locais', 'dados salvos'] },
 ]);
 
@@ -80,12 +82,8 @@ export function classifySiteAction(rawText) {
     return { type: 'pet', action: 'descansar' };
   }
 
-  if (/^(?:abre|abrir|abra|mostra|mostre|vai para|vai pra|me leva para|me leva pra)\b/.test(text)) {
-    if (/\b(?:series|serie)\b/.test(text)) return { type: 'cinema_tab', tab: 'series', label: 'séries' };
-    if (/\bfilmes\b/.test(text)) return { type: 'cinema_tab', tab: 'filmes', label: 'filmes' };
-    if (/\bromance\b/.test(text)) return { type: 'cinema_tab', tab: 'romance', label: 'romance' };
-    if (/\bdoramas\b/.test(text)) return { type: 'cinema_tab', tab: 'doramas', label: 'doramas' };
-    if (/\b(?:animacoes|animacao)\b/.test(text)) return { type: 'cinema_tab', tab: 'animacoes', label: 'animação' };
+  const opens = /^(?:abre|abrir|abra|mostra|mostre|vai para|vai pra|me leva para|me leva pra)\b/.test(text);
+  if (opens) {
     if (/\b(?:quiz|perguntas)\b/.test(text)) return { type: 'home_tab', tab: 'quiz', label: 'quiz da Casinha' };
     if (/\b(?:pet da casinha|aba pet)\b/.test(text)) return { type: 'home_tab', tab: 'pet', label: 'pet da Casinha' };
     if (/\b(?:rpg da casinha|aba nossa casa|jogo da casinha)\b/.test(text)) return { type: 'home_tab', tab: 'rpg', label: 'Nossa Casa' };

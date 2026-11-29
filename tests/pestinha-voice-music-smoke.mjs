@@ -49,11 +49,15 @@ assert.equal(classifyMusicIntent('Soso, pode tocar Photograph?'), null);
 
 const companion = readFileSync(new URL('../js/companion/companion.js', import.meta.url), 'utf8');
 const music = readFileSync(new URL('../js/music.js', import.meta.url), 'utf8');
-assert.match(companion, /speakResponses: true/);
-assert.match(companion, /loaded\.speakResponses === undefined \? true/);
+assert.match(companion, /speakResponses: false/);
+assert.match(companion, /speakPreferenceSet: Boolean\(loaded\.speakPreferenceSet\)/);
+assert.match(companion, /speakResponses: Boolean\(loaded\.speakPreferenceSet && loaded\.speakResponses\)/);
+assert.doesNotMatch(companion, /const entryGreeting =/, 'A saudação ao abrir deve permanecer escrita, sem TTS automático.');
 assert.match(companion, /if \(isSpeaking\)[\s\S]*speechSynthesis\?\.cancel/);
 assert.match(companion, /function interruptSpeech\(\)/, 'A fala deve ter uma rotina explícita de interrupção.');
 assert.match(companion, /event\.key === 'Escape'[\s\S]*interruptSpeech\(\)/, 'Escape deve interromper a síntese atual.');
+assert.match(companion, /function startListening[\s\S]*interruptSpeech\(\)[\s\S]*recognition\.start\(\)/, 'Ativar o microfone deve cancelar qualquer fala anterior.');
+assert.match(companion, /showReplyBubble\(reply\);\s*if \(state\.speakResponses\) speak\(reply\)/, 'O balão escrito deve aparecer mesmo quando a voz está desligada.');
 assert.match(companion, /id="nt-companion-mic"[\s\S]*aria-pressed="false"/, 'O botão de voz deve expor seu estado acessível.');
 assert.match(companion, /button\?\.setAttribute\('aria-pressed', 'true'\)/, 'O botão de voz deve marcar quando está ouvindo.');
 assert.match(companion, /handleMusicCommand\(question\)/);

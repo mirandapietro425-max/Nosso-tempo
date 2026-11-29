@@ -30,33 +30,17 @@
   <link rel="stylesheet" href="css/stickers.css?v=63">
   <link rel="stylesheet" href="css/home.css?v=63">
   <link rel="stylesheet" href="css/games.css?v=48">
-  <link rel="stylesheet" href="css/cinema.css?v=63">
   <link rel="stylesheet" href="css/companion.css?v=5">
+  <link rel="stylesheet" href="css/study-hub.css?v=1">
   <link rel="stylesheet" href="css/memory-album.css?v=1">
   <link rel="stylesheet" href="css/mobile.css?v=2">
   <link rel="stylesheet" href="css/retrospectiva.css?v=1">
   <link rel="stylesheet" href="css/time-capsule.css?v=1">
+  <link rel="stylesheet" href="css/family-areas.css?v=1">
   <link rel="preload" as="image" href="assets/hero-nosso-tempo.webp" type="image/webp" fetchpriority="high">
 
   <!-- CSS crítico inline (garante render mesmo com service worker antigo) -->
   <style>
-    /* Watchlist */
-    .movies-list{display:flex;flex-direction:column;gap:.8rem;margin-bottom:1.2rem}
-    .movies-add{display:flex;gap:.6rem;flex-wrap:wrap;margin-top:1rem}
-    .movies-input{flex:1;min-width:180px;padding:.7rem 1.2rem;border:1px solid #ffd6de;border-radius:50px;font-family:'DM Sans',sans-serif;font-size:.9rem;outline:none;background:white;color:#590d22}
-    .movies-input:focus{border-color:#e8536f;box-shadow:0 0 0 3px rgba(232,83,111,.1)}
-    .movies-btn{background:#e8536f;color:white;border:none;padding:.7rem 1.5rem;border-radius:50px;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:.85rem;font-weight:600;white-space:nowrap}
-    .movie-item{display:flex;align-items:center;gap:1rem;background:white;border:1px solid #ffd6de;border-radius:16px;padding:1rem 1.2rem;margin-bottom:.5rem}
-    .movie-item.watched{opacity:.55;background:#f9f9f9}
-    .movie-item.watched .movie-name{text-decoration:line-through}
-    .movie-icon{font-size:1.3rem;flex-shrink:0}
-    .movie-name{flex:1;font-family:'DM Sans',sans-serif;font-size:.95rem;color:#4a1020;cursor:pointer}
-    .movie-name:hover{color:#e8536f}
-    .movie-check{background:none;border:2px solid #f4a0b0;color:transparent;width:28px;height:28px;border-radius:50%;cursor:pointer;font-size:.85rem;flex-shrink:0;display:flex;align-items:center;justify-content:center}
-    .movie-item.watched .movie-check{background:#e8536f;border-color:#e8536f;color:white}
-    .movie-del{background:none;border:none;color:#e0b0b8;cursor:pointer;font-size:1rem}
-    .movie-del:hover{color:#e8536f}
-
     /* Mural */
     .mural-list{display:flex;flex-direction:column;gap:1rem;margin-bottom:1.8rem}
     .mural-msg{border-radius:18px;padding:1.4rem 1.6rem;position:relative}
@@ -215,30 +199,6 @@
   <link rel="stylesheet" href="css/performance.css?v=1">
 </head>
 <body>
-<!-- ── MODAL FILME ── -->
-<div class="movie-modal-overlay" id="movie-modal-overlay" onclick="if(event.target===this)closeMovieModal()">
-  <div class="movie-modal">
-    <button class="movie-modal-close" onclick="closeMovieModal()">✕</button>
-    <div id="movie-modal-poster-area"></div>
-    <div class="movie-modal-body">
-      <div class="movie-modal-title" id="movie-modal-title"></div>
-      <div class="movie-modal-trailer" id="movie-modal-trailer"></div>
-      <div class="movie-modal-comments-label">💬 O que achamos</div>
-      <div class="movie-modal-comments" id="movie-modal-comments"></div>
-      <div class="movie-modal-add">
-        <div class="movie-modal-author-row">
-          <button class="mural-author-btn active" id="movie-btn-pietro" onclick="selectMovieAuthor('Pietro')">Pietro 💙</button>
-          <button class="mural-author-btn"         id="movie-btn-emilly" onclick="selectMovieAuthor('Emilly')">Emilly 💗</button>
-        </div>
-        <div class="movie-modal-input-row">
-          <input class="movie-modal-input" id="movie-modal-comment-input" type="text" placeholder="O que achei desse filme...">
-          <button class="movie-modal-send" onclick="addMovieComment()">Enviar 💌</button>
-        </div>
-      </div>
-    </div>
-  </div>
-</div>
-
 <!-- ── BANNER EVENTO ── -->
 <div class="event-banner" id="event-banner">🌸 Dia especial 🌸</div>
 
@@ -405,17 +365,36 @@
   <details class="hero-nav-more">
     <summary><span aria-hidden="true">＋</span> Explorar todas as áreas</summary>
     <nav class="hero-nav-secondary" aria-label="Todas as áreas">
-      <a href="#sec-galeria">📸 Galeria</a><a href="#sec-filmes">🎬 Filmes</a><a href="#sec-cinema">🍿 Cinema</a>
+      <a href="#sec-galeria">📸 Galeria</a><a href="#sec-estudos">📚 Estudos</a><a href="#sec-dueto">🎬 Cinema em Dupla</a>
       <a href="#sec-fantasia">🌙 Fantasia</a><a href="#sec-calendario">📅 Calendário</a><a href="#sec-humor">😊 Humor</a>
       <a href="#sec-sonhos">🌟 Sonhos</a><a href="#sec-encontros">💌 Encontros</a><a href="#sec-mural">💬 Recados</a><a href="#sec-localizacao">📍 Localização</a>
       <a href="#sec-biblioteca">📚 Biblioteca</a><a href="#sec-jogos">🎮 Arcade</a><a href="#sec-album-memorias">📷 Álbum</a>
-      <a href="#sec-dados-locais">💾 Backup</a>
+      <a href="#sec-gatinhos">🐈 Gatinhos</a><a href="#sec-avatares">🧑‍🤝‍🧑 Avatares</a>
+  <a href="#sec-dados-locais">💾 Backup</a>
     </nav>
   </details>
   <p class="hero-nav-hint"><span aria-hidden="true">↓</span> Escolha um atalho ou role para continuar</p>
 
+  <fieldset class="animation-preferences" aria-label="Preferências de movimento">
+    <legend>Movimento</legend>
+    <label for="animation-mode">Animações</label>
+    <select id="animation-mode" aria-describedby="motion-help"><option value="normal">Normal</option><option value="soft">Suave</option><option value="off">Desligadas</option></select>
+    <label class="petals-toggle"><input id="petals-enabled" type="checkbox"> Pétalas</label>
+    <small id="motion-help">Movimento reduzido do aparelho sempre tem prioridade.</small>
+  </fieldset>
+
   <div class="scroll-hint" aria-hidden="true">↓</div>
 </header>
+
+<nav class="mobile-quick-nav" aria-label="Acessos rápidos">
+  <a href="#sec-estudos" data-area-target="sec-estudos">📚<span>Estudos</span></a>
+  <a href="#sec-dueto" data-area-target="sec-dueto">🎬<span>Dupla</span></a>
+  <a href="#sec-musica" data-area-target="sec-musica">🎵<span>Música</span></a>
+  <a href="#sec-carta" data-area-target="sec-carta">💌<span>Carta</span></a>
+  <a href="#sec-gatinhos" data-area-target="sec-gatinhos">🐈<span>Gatinhos</span></a>
+  <a href="#sec-avatares" data-area-target="sec-avatares">🧑‍🤝‍🧑<span>Avatares</span></a>
+</nav>
+<div class="mobile-area-indicator" id="mobile-area-indicator" aria-live="polite">Área: <span>Início</span></div>
 
 <main id="main-content" tabindex="-1">
 <!-- ── PRÓXIMO MESVERSÁRIO ── -->
@@ -801,39 +780,59 @@
   </div>
 </section>
 
-<!-- ── FILMES ── -->
-<section id="sec-filmes" aria-labelledby="sec-filmes-title">
-  <div class="divider"><span class="divider-icon">🎬</span></div>
-  <div class="section-label">Para assistir juntos</div>
-  <h2 class="section-title" id="sec-filmes-title">Nossa <em>watchlist</em></h2>
-  <div class="movies-list" id="movies-list"></div>
-  <div class="movies-add">
-    <input class="movies-input" id="movie-input" type="text" placeholder="Nome do filme ou série...">
-    <button class="movies-btn" onclick="addMovie()">Adicionar 🎬</button>
+<!-- ── ESTÚDIO DE ESTUDOS ── -->
+<section id="sec-estudos" aria-labelledby="sec-estudos-title">
+  <div class="divider"><span class="divider-icon">📚</span></div>
+  <div class="section-label">Pergunte, entenda, pratique</div>
+  <h2 class="section-title" id="sec-estudos-title">Estúdio de <em>Estudos</em></h2>
+  <p class="study-hub-intro">Um espaço próprio para estudar com a Soso: peça explicações, exemplos, comparações, esquemas ou questões. As respostas usam primeiro o conhecimento local do site e deixam claro quando não há uma explicação confiável disponível.</p>
+  <figure class="study-hub-hero">
+    <img src="assets/study-hub-hero.webp" alt="Ilustração aquarelada de um cantinho de estudos acolhedor, com livros, caderno, lápis e luz suave." width="1920" height="1080" loading="lazy" decoding="async">
+    <figcaption>Aprender também pode ser um momento tranquilo.</figcaption>
+  </figure>
+  <div class="study-hub-compose">
+    <form id="study-question-form" class="study-question-form">
+      <label for="study-question-input">O que você quer entender?</label>
+      <div class="study-question-controls">
+        <input id="study-question-input" maxlength="500" placeholder="Ex.: Por que a Lua tem fases?" autocomplete="off">
+        <button id="study-question-mic" type="button" aria-label="Falar uma pergunta para a Soso" aria-pressed="false">🎙️</button>
+        <button type="submit">Perguntar</button>
+      </div>
+    </form>
+    <p class="study-privacy-note">A pergunta usa a mesma Soso e a mesma conversa do widget; não criamos um segundo histórico nem mudamos a sincronização atual.</p>
+  </div>
+  <section class="study-answer-panel" aria-label="Conversa de estudos">
+    <h3>Conversa com a Soso</h3>
+    <div id="study-answer-log" class="study-answer-log" aria-live="polite" aria-relevant="additions text"></div>
+  </section>
+  <div class="study-hub-columns">
+    <section class="study-timer-card" data-study-timer aria-labelledby="study-timer-heading">
+      <div class="study-timer-heading"><div><h3 id="study-timer-heading">Bloco de foco</h3><span data-study-timer-mode>Foco</span></div><small data-study-timer-sessions>0 blocos concluídos</small></div>
+      <div class="study-timer-display" data-study-timer-display role="timer" aria-live="polite">25:00</div>
+      <div class="study-timer-settings"><label>Foco <input data-study-timer-focus type="number" min="1" max="180" inputmode="numeric" value="25"> min</label><label>Pausa <input data-study-timer-break type="number" min="1" max="180" inputmode="numeric" value="5"> min</label></div>
+      <div class="study-timer-actions"><button type="button" data-action="study-timer-toggle" aria-pressed="false">Começar</button><button type="button" data-action="study-timer-reset">Reiniciar</button></div>
+      <small>Este é o mesmo timer local que já existia no widget da Soso; o relógio não ganha um segundo estado.</small>
+    </section>
+    <section class="study-board-panel" aria-labelledby="study-board-heading">
+      <div class="study-board-heading"><h3 id="study-board-heading">Fichas de estudo</h3><span><b data-study-count>0</b> salvas</span></div>
+      <div id="study-board-list" class="study-board-list"></div>
+    </section>
   </div>
 </section>
 
-<!-- ── NOSSO CINEMA ── -->
-<section id="sec-cinema" aria-labelledby="sec-cinema-title">
+<!-- ── CINEMA EM DUPLA ── -->
+<section id="sec-dueto" aria-labelledby="sec-dueto-title">
   <div class="divider"><span class="divider-icon">🍿</span></div>
-  <div class="section-label">Séries e filmes pra assistir juntos</div>
-  <h2 class="section-title" id="sec-cinema-title">Nosso <em>Cinema</em> 🍿</h2>
-
+  <div class="section-label">Um convite, uma sessão, um momento a dois</div>
+  <h2 class="section-title" id="sec-dueto-title">Cinema em <em>Dupla</em></h2>
   <figure class="cinema-art">
-    <img src="assets/cinema-noite.webp" alt="Ilustração de duas poltronas diante de uma tela iluminada, com projetor e pipoca para uma noite de cinema a dois." width="1600" height="900" loading="lazy" decoding="async">
-    <figcaption>Uma sessão juntos, e mais uma lembrança pra guardar.</figcaption>
+    <img src="assets/cinema-noite.webp" alt="Ilustração de duas poltronas diante de uma tela iluminada, com projetor e pipoca para uma noite a dois." width="1600" height="900" loading="lazy" decoding="async">
+    <figcaption>Escolham juntos o vídeo e aproveitem a sessão.</figcaption>
   </figure>
-
-  <div class="cinema-tabs">
-    <button class="cinema-tab active" data-tab="series"    onclick="window._cinemaSwitchTab('series')">📺 Séries</button>
-    <button class="cinema-tab"        data-tab="filmes"    onclick="window._cinemaSwitchTab('filmes')">🎬 Filmes</button>
-    <button class="cinema-tab"        data-tab="romance"   onclick="window._cinemaSwitchTab('romance')">💕 Romance</button>
-    <button class="cinema-tab"        data-tab="doramas"   onclick="window._cinemaSwitchTab('doramas')">🇰🇷 Doramas</button>
-    <button class="cinema-tab"        data-tab="animacoes" onclick="window._cinemaSwitchTab('animacoes')">🎨 Animação</button>
-  </div>
-
-  <div class="cinema-catalog" id="cinema-catalog">
-    <div style="text-align:center;padding:2rem;color:#c9a9b0;font-style:italic;grid-column:1/-1;">⏳ Carregando catálogo...</div>
+  <div class="dueto-notice">
+    <p>Catálogos e trailers externos foram retirados. Aqui vocês escolhem o link do YouTube que querem assistir. O convite fica preparado para revisão e só é enviado quando você confirmar.</p>
+    <p>Os avisos são notificações de convite, não uma ligação telefônica. A prévia local de câmera/microfone, quando disponível, não é prova de transmissão WebRTC. O compartilhamento seguro de vídeo gravado ainda não está implementado.</p>
+    <button type="button" class="dueto-open-button" onclick="window._wpOpen?.()">Abrir Cinema em Dupla</button>
   </div>
 </section>
 
@@ -854,34 +853,6 @@
     </figure>
   </div>
 </section>
-
-<!-- ── CINEMA MODAL (player) ── -->
-<div class="cinema-modal-overlay" id="cinema-modal-overlay">
-  <div class="cinema-modal">
-    <div class="cinema-modal-header">
-      <button class="cinema-modal-back" onclick="window._closeCinemaModal()">✕</button>
-      <div class="cinema-modal-title" id="cinema-modal-title">Carregando...</div>
-      <div class="cinema-modal-ep-indicator" id="cinema-ep-indicator" style="display:none"></div>
-    </div>
-    <div class="cinema-modal-player" id="cinema-modal-player"></div>
-
-    <!-- Painel de servidores: Dub e Leg PT-BR -->
-    <div class="cinema-server-panel" id="cinema-server-panel">
-      <div class="cinema-server-panel-label">🇧🇷 Dublado</div>
-      <div class="cinema-server-panel-group" id="cinema-srv-dub"></div>
-      <div class="cinema-server-panel-sep"></div>
-      <div class="cinema-server-panel-label">🔤 Legenda</div>
-      <div class="cinema-server-panel-group" id="cinema-srv-sub"></div>
-    </div>
-
-    <div class="cinema-modal-meta" id="cinema-modal-meta"></div>
-    <div class="cinema-modal-mark">
-      <button class="cinema-modal-markbtn" id="cinema-modal-markbtn">☑ Marcar como assistido</button>
-    </div>
-    <div class="cinema-modal-eplabel" id="cinema-modal-eplabel">EPISÓDIOS</div>
-    <div class="cinema-modal-eplist" id="cinema-modal-eplist"></div>
-  </div>
-</div>
 
 <!-- ── MURAL ── -->
 <section id="sec-mural" aria-labelledby="sec-mural-title">
@@ -1280,6 +1251,59 @@
     </div>
   </div>
 
+</section>
+
+<section id="sec-gatinhos" aria-labelledby="sec-gatinhos-title" aria-busy="true">
+  <div class="divider"><span class="divider-icon">🐈</span></div>
+  <div class="section-label">Seis pelagens, sem nomes inventados</div>
+  <h2 class="section-title" id="sec-gatinhos-title">Nossos <em>Gatinhos</em> 🐾</h2>
+  <p class="cat-gallery-note">Foram informados seis padrões de pelagem: laranja/amarelo, preto, preto e branco, rajado, cinza e branco com cinza. Também sabemos que são dois gatos da Emilly e quatro do Pietro, mas não qual desenho corresponde a cada tutor.</p>
+  <p class="cat-gallery-caption">Os desenhos são esquemáticos; as cores são interpretações visuais provisórias, não retratos nem identificações dos gatos reais.</p>
+  <div class="cat-coat-grid" data-cat-gallery aria-live="polite"></div>
+  <noscript><p class="cat-gallery-note">Ative JavaScript para ver as ilustrações esquemáticas das pelagens.</p></noscript>
+  <a class="family-area-link" href="#sec-avatares">Ir para os avatares cuidáveis de Emilly e Pietro →</a>
+</section>
+
+<section id="sec-avatares" aria-labelledby="sec-avatares-title">
+  <div class="divider"><span class="divider-icon">🧑‍🤝‍🧑</span></div>
+  <div class="section-label">Cuidados lúdicos, neste aparelho</div>
+  <h2 class="section-title" id="sec-avatares-title">Avatares <em>Cuidáveis</em> ✨</h2>
+  <p class="avatar-care-note">Retratos ilustrados preliminares, inspirados em fotos já existentes no site. Carinho, brincadeira, lanche e descanso alteram apenas o estado local do avatar; nada é sincronizado ou enviado para a nuvem.</p>
+  <div class="avatar-care-grid">
+    <article class="avatar-care-card" aria-labelledby="avatar-emilly-title">
+      <img class="avatar-care-portrait" src="assets/avatar-emilly-2d.webp" width="640" height="800" loading="lazy" decoding="async" alt="Ilustração preliminar da Emilly, inspirada em uma foto já existente no site.">
+      <h3 id="avatar-emilly-title">Emilly</h3>
+      <div class="avatar-care-metrics" aria-label="Estado do avatar da Emilly">
+        <div class="avatar-care-metric"><span>Vínculo</span><div class="avatar-care-track"><span class="avatar-care-fill" data-care-bar="emilly-bond" role="progressbar" aria-label="Vínculo de Emilly" aria-valuemin="0" aria-valuemax="100" aria-valuenow="42"></span></div><output data-care-value="emilly-bond">42%</output></div>
+        <div class="avatar-care-metric"><span>Energia</span><div class="avatar-care-track"><span class="avatar-care-fill" data-care-bar="emilly-energy" role="progressbar" aria-label="Energia de Emilly" aria-valuemin="0" aria-valuemax="100" aria-valuenow="78"></span></div><output data-care-value="emilly-energy">78%</output></div>
+        <div class="avatar-care-metric"><span>Alegria</span><div class="avatar-care-track"><span class="avatar-care-fill" data-care-bar="emilly-joy" role="progressbar" aria-label="Alegria de Emilly" aria-valuemin="0" aria-valuemax="100" aria-valuenow="66"></span></div><output data-care-value="emilly-joy">66%</output></div>
+      </div>
+      <p class="avatar-care-reaction" data-care-reaction="emilly" role="status" aria-live="polite">Pronta para um carinho, uma brincadeira ou uma pausa.</p>
+      <div class="avatar-care-actions" aria-label="Cuidados para Emilly">
+        <button type="button" data-care-person="emilly" data-care-action="carinho">💗 Fazer carinho</button>
+        <button type="button" data-care-person="emilly" data-care-action="brincar">🎾 Brincar</button>
+        <button type="button" data-care-person="emilly" data-care-action="lanche">🍓 Lanchinho</button>
+        <button type="button" data-care-person="emilly" data-care-action="descanso">🌙 Descansar</button>
+      </div>
+    </article>
+    <article class="avatar-care-card" aria-labelledby="avatar-pietro-title">
+      <img class="avatar-care-portrait" src="assets/avatar-pietro-2d.webp" width="640" height="800" loading="lazy" decoding="async" alt="Ilustração preliminar do Pietro, inspirada em uma foto já existente no site.">
+      <h3 id="avatar-pietro-title">Pietro</h3>
+      <div class="avatar-care-metrics" aria-label="Estado do avatar do Pietro">
+        <div class="avatar-care-metric"><span>Vínculo</span><div class="avatar-care-track"><span class="avatar-care-fill" data-care-bar="pietro-bond" role="progressbar" aria-label="Vínculo de Pietro" aria-valuemin="0" aria-valuemax="100" aria-valuenow="42"></span></div><output data-care-value="pietro-bond">42%</output></div>
+        <div class="avatar-care-metric"><span>Energia</span><div class="avatar-care-track"><span class="avatar-care-fill" data-care-bar="pietro-energy" role="progressbar" aria-label="Energia de Pietro" aria-valuemin="0" aria-valuemax="100" aria-valuenow="78"></span></div><output data-care-value="pietro-energy">78%</output></div>
+        <div class="avatar-care-metric"><span>Alegria</span><div class="avatar-care-track"><span class="avatar-care-fill" data-care-bar="pietro-joy" role="progressbar" aria-label="Alegria de Pietro" aria-valuemin="0" aria-valuemax="100" aria-valuenow="66"></span></div><output data-care-value="pietro-joy">66%</output></div>
+      </div>
+      <p class="avatar-care-reaction" data-care-reaction="pietro" role="status" aria-live="polite">Pronto para um carinho, uma brincadeira ou uma pausa.</p>
+      <div class="avatar-care-actions" aria-label="Cuidados para Pietro">
+        <button type="button" data-care-person="pietro" data-care-action="carinho">💗 Fazer carinho</button>
+        <button type="button" data-care-person="pietro" data-care-action="brincar">🎾 Brincar</button>
+        <button type="button" data-care-person="pietro" data-care-action="lanche">🍓 Lanchinho</button>
+        <button type="button" data-care-person="pietro" data-care-action="descanso">🌙 Descansar</button>
+      </div>
+    </article>
+  </div>
+  <a class="family-area-link" href="#sec-gatinhos">Voltar para os gatinhos →</a>
 </section>
 
 <section id="sec-museu" aria-labelledby="sec-museu-title">

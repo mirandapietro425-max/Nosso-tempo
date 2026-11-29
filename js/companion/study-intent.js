@@ -103,7 +103,7 @@ export function classifyStudyIntent(value) {
   const text = normalizeStudyText(value);
   if (!text) return { intent: 'other', confidence: 0, isStudyRequest: false };
   const explicit = [
-    ['practice', /\b(?:questao|questoes|exercicio|exercicios|simulado|quiz|teste seus conhecimentos)\b/],
+    ['practice', /^(?:(?:soso|pestinha) )?(?:me )?(?:passa|passe|manda|mande|cria|crie|faz|faca|monta|monte|gera|gere|elabora|prepare|prepara|da|quero|preciso)\b.*\b(?:questao|questoes|exercicio|exercicios|simulado|quiz|teste seus conhecimentos)\b|^(?:questao|questoes|exercicio|exercicios|simulado|quiz)\b.*\b(?:de|sobre|para)\b/],
     ['research', /^(?:(?:soso|pestinha) )?(?:pesquisa|pesquisar|pesquise|procura|procurar|procure|busca|buscar|busque)\b/],
     ['diagram', /\b(?:desenha|desenhe|desenho|esquema|esqueminha|diagrama|fluxograma|mapa mental)\b/],
     ['compare', /\b(?:compara|compare|comparar|comparacao|diferenca entre|diferença entre|lado a lado|versus|vs)\b/],
@@ -120,9 +120,26 @@ export function classifyStudyIntent(value) {
   return { intent: isStudyRequest ? predicted.label : 'other', confidence: predicted.confidence, isStudyRequest };
 }
 
+export function classifyStudyFollowUp(value) {
+  const text = normalizeStudyText(value).replace(/[?!.]+$/g, '').trim();
+  if (!text || text.length > 48) return null;
+  const patterns = [
+    ['repeat', /^(?:repete(?: isso| essa parte| esse trecho| essa explicacao)?|repita(?: isso| essa parte| esse trecho| essa explicacao)?|de novo|outra vez|fala de novo|pode repetir)$/],
+    ['simplify', /^(?:(?:me )?(?:explica|explique)(?: isso)? (?:mais simples|mais facil|de forma simples|de um jeito mais simples|de maneira mais simples|de outro jeito|de outra forma|como se eu tivesse \d+ anos)|(?:(?:pode|consegue) )?(?:me )?(?:explicar|explica|explique)(?: isso)? (?:de outro jeito|de outra forma|mais simples|melhor)|(?:nao entendi|nao compreendi) (?:explica|explique)(?: isso)? (?:de outro jeito|de outra forma|mais simples|melhor)|(?:(?:pode|consegue) )?simplificar(?: isso)?|mais simples|simplifica(?: isso)?)$/],
+    ['practice', /^(?:(?:faz|faca|cria|crie|monta|monte|prepara|prepare|me da|me de)(?: um| uma)? (?:quiz|teste|perguntas?)(?: disso| sobre isso)?|me testa|testa meu conhecimento|quiz disso|teste disso)$/],
+    ['example', /^(?:(?:me )?(?:da|de|mostra) (?:mais um|mais uma|mais|outro|outros|um|uma) exemplos?(?: disso)?|mais (?:um )?exemplos?(?: disso)?|outro(?:s)? exemplos?(?: disso)?|mais na pratica|na pratica|pode mostrar na pratica|tem como mostrar na pratica)$/],
+    ['summary', /^(?:(?:me )?(?:resume|resuma)(?: isso)?|faz um resumo(?: disso)?|faz outro resumo(?: disso)?|faz mais um resumo(?: disso)?|outro resumo(?: disso)?|mais detalhes resumidos)$/],
+    ['diagram', /^(?:faz|monta|desenha) (?:um )?(?:esquema|diagrama|mapa mental)(?: disso)?$/],
+    ['explain', /^(?:(?:e|entao) )?(?:continua|continue|continua daqui|continue daqui|fala mais|me conta mais|me fala mais|mais detalhes|detalha|aprofunda|me explica|explica melhor|me explica melhor|e onde|onde|e quando|quando|e quem|quem|e qual|qual|e como|como|e por que|por que|e depois|e antes)(?: isso)?$/],
+  ];
+  const match = patterns.find(([, pattern]) => pattern.test(text));
+  return match ? { intent: match[0], confidence: 0.96, isStudyRequest: true, requiresContext: true } : null;
+}
+
 export function extractStudyTopic(value) {
   let text = normalizeStudyText(value);
   const prefixes = [
+    /^(?:(?:soso|pestinha) )?(?:quiz|simulado|questoes|exercicios?)\s+(?:de|da|do|das|dos|sobre|para)\s*/,
     /^(?:(?:soso|pestinha) )?(?:me )?(?:passa|passe|da|de|faca|faz|monta|monte|cria|prepare)\s+(?:(?:uma|um)\s+)?(?:questao|exercicio|problema|simulado|teste|quiz)\s+(?:de|da|do|das|dos|sobre)?\s*/,
     /^(?:(?:soso|pestinha) )?(?:me )?(?:explica|explique|explicar|fala|fale|conta|conte|ensina|ensine)\s+(?:(?:um pouco )?sobre|a respeito de)?\s*/,
     /^(?:(?:soso|pestinha) )?(?:quero )?(?:aprender|entender|saber)\s+(?:mais )?(?:sobre|a respeito de)\s+/,

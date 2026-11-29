@@ -1,16 +1,16 @@
 /* ═══════════════════════════════════════════════════════════
    PIETRO & EMILLY — watchparty.js
    Cinema em Dupla 🎬💕
-   · UI mantida; convites entre aparelhos ficam pausados no armazenamento local
+   · Convites remotos somente após confirmação explícita
    · Chat com emojis, fotos e reações
-   · Convites remotos, Web Push e player YouTube sincronizado
-   · Painel flutuante sobre o player existente
-   · Zero impacto no cinema.js original
+   · Player opcional para links do YouTube escolhidos pelo usuário
+   · Cinema em Dupla permanece separado dos catálogos/player antigos
    ═══════════════════════════════════════════════════════════ */
 
 import { doc, setDoc, getDoc, onSnapshot, updateDoc, deleteDoc, arrayUnion, enableWatchPartyNotifications } from './watchparty-remote.js';
 
 import { optimizeImageFile, fileToDataURL } from './local-media.js';
+import { containsExternalLink, makeInviteConfirmationText, makeLinkConfirmationText, makePhotoConfirmationText } from './watchparty-confirmation.js';
 
 /* ────────────────────────────────────────────
    ESTADO GLOBAL
@@ -35,7 +35,6 @@ let _lastKnownStatus   = null;  // BUG-W1/W3 FIX: rastreia transição de status
 let _lastReactionTs    = 0;     // BUG-W2 FIX: rastreia timestamp da última reação (evita floating loop)
 let _lastSyncTs        = 0;     // rastreia timestamp do último videoSync processado
 let _pendingVideo = null;
-let _lastCinemaSelection = null;
 let _ytPlayer = null;
 let _ytReadyPromise = null;
 let _ytSyncTimer = null;
@@ -115,47 +114,9 @@ export function initWatchParty(_localDb, _legacyName) {
       if (hint) hint.textContent = 'Entre na sua conta para chamar a outra pessoa.';
     });
 
-  window._wpOnCinemaOpen = async (itemId, epIdx, serverIdx) => {
-    _lastCinemaSelection = { itemId, epIdx, serverIdx };
-    if (!_isHost || !_sessionId) return;
-    try { await setDoc(_wpDoc, { videoSync: { action: 'open', itemId, epIdx, serverIdx, updatedAt: Date.now() } }, { merge: true }); } catch (_) {}
-  };
-  window._wpOnCinemaEpSwitch = async epIdx => {
-    if (!_isHost || !_sessionId) return;
-    try { await setDoc(_wpDoc, { videoSync: { action: 'ep', epIdx, updatedAt: Date.now() } }, { merge: true }); } catch (_) {}
-  };
-  window._wpOnServerChange = async serverIdx => {
-    if (!_isHost || !_sessionId) return;
-    try { await setDoc(_wpDoc, { videoSync: { action: 'server', serverIdx, updatedAt: Date.now() } }, { merge: true }); } catch (_) {}
-  };
 }
 
 function _injectHTML() {
-  // Botão "Duo" injetado no header do cinema modal — aparece só quando o modal está aberto
-  // Remove o botão quando o modal fecha via _closeCinemaModal
-  const observer = new MutationObserver(() => {
-    const overlay = document.getElementById('cinema-modal-overlay');
-    const header  = document.querySelector('.cinema-modal-header');
-    const btn     = document.getElementById('wp-invite-btn');
-    const isOpen  = overlay?.classList.contains('show');
-
-    if (isOpen && header && !btn) {
-      // Modal abriu — injeta o botão
-      const newBtn = document.createElement('button');
-      newBtn.id        = 'wp-invite-btn';
-      newBtn.className = 'wp-invite-btn';
-      newBtn.title     = 'Assistir juntos 🎬';
-      newBtn.innerHTML = `<span>🎬</span><span class="wp-invite-label">Duo</span>`;
-      newBtn.onclick   = () => _openPanel();
-      header.appendChild(newBtn);
-    } else if (!isOpen && btn) {
-      // Modal fechou — remove o botão e fecha o painel
-      btn.remove();
-      _closePanel();
-    }
-  });
-  observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
-
   // Notificação de convite (aparece para quem NÃO iniciou)
   const notif = document.createElement('div');
   notif.id = 'wp-notif';
@@ -279,20 +240,6 @@ function _injectStyles() {
   const s = document.createElement('style');
   s.id = 'wp-styles';
   s.textContent = `
-/* ══ BOTÃO NO HEADER DO CINEMA ══ */
-.wp-invite-btn {
-  display: flex; align-items: center; gap: 4px;
-  background: linear-gradient(135deg, #e8536f, #590d22);
-  color: white; border: none; border-radius: 20px;
-  padding: 5px 12px; font-family: 'DM Sans', sans-serif;
-  font-size: 0.72rem; font-weight: 700; cursor: pointer;
-  letter-spacing: 0.03em; transition: transform 0.15s, box-shadow 0.15s;
-  box-shadow: 0 2px 12px rgba(232,83,111,0.4);
-  margin-left: auto; flex-shrink: 0;
-}
-.wp-invite-btn:active { transform: scale(0.95); }
-.wp-invite-label { display: inline; }
-
 /* ══ NOTIFICAÇÃO DE CONVITE ══ */
 .wp-notif {
   position: fixed; bottom: -200px; left: 50%; transform: translateX(-50%);
@@ -619,18 +566,35 @@ async function _checkExistingSession() {
 /* ────────────────────────────────────────────
    CONVITE
 ──────────────────────────────────────────── */
+function _shareRecipient() {
+  return _myName === 'pietro' ? 'Emilly' : _myName === 'emilly' ? 'Pietro' : 'a outra pessoa';
+}
+
+function _confirmRemoteSend(message) {
+  if (typeof window.confirm !== 'function') {
+    window.showToast?.('Não foi possível abrir a confirmação; nada foi enviado.');
+    return false;
+  }
+  return window.confirm(message) === true;
+}
+
 async function _sendInvite() {
-  if (!_db || !_myName) return false;
+  if (!_db || !_myName) return 'failed';
+  const recipient = _shareRecipient();
+  const title = _pendingVideo?.title || 'Cinema em Dupla';
+  const videoUrl = _pendingVideo?.url || '';
+  if (!_confirmRemoteSend(makeInviteConfirmationText({ recipient, title, url: videoUrl }))) {
+    _pendingVideo = null;
+    const cancelledHint = document.getElementById('wp-waiting-hint');
+    if (cancelledHint) cancelledHint.textContent = 'Convite cancelado; nada foi enviado.';
+    return 'cancelled';
+  }
+
   const btn = document.getElementById('wp-invite-action-btn');
   if (btn) { btn.disabled = true; btn.textContent = '⏳ Enviando…'; }
 
   const hint = document.getElementById('wp-waiting-hint');
   if (hint) hint.textContent = '';
-
-  // Descobre qual item está aberto no cinema
-  const titleEl = document.getElementById('cinema-modal-title');
-  const title = _pendingVideo?.title || (titleEl ? titleEl.textContent.trim() : 'um conteúdo');
-  const videoUrl = _pendingVideo?.url || '';
 
   _sessionId = Date.now().toString(36);
   _isHost    = true;
@@ -643,7 +607,6 @@ async function _sendInvite() {
       sessionId  : _sessionId,
       content    : title,
       videoUrl   : videoUrl,
-      cinemaSelection: _lastCinemaSelection,
       messages   : [],
       reactions  : [],
       createdAt  : Date.now(),
@@ -655,7 +618,6 @@ async function _sendInvite() {
       to        : _myName === 'pietro' ? 'emilly' : 'pietro',
       content   : title,
       videoUrl  : videoUrl,
-      cinemaSelection: _lastCinemaSelection,
       sessionId : _sessionId,
       ts        : Date.now(),
       status    : 'pending',
@@ -663,7 +625,7 @@ async function _sendInvite() {
 
     if (videoUrl) showSharedVideo(videoUrl, title);
     _pendingVideo = null;
-    if (hint) hint.textContent = '⏳ Aguardando ela entrar…';
+    if (hint) hint.textContent = `⏳ Aguardando ${recipient} entrar…`;
     const dot = document.getElementById('wp-status-dot');
     if (dot) { dot.className = 'wp-status-dot waiting'; }
 
@@ -671,11 +633,11 @@ async function _sendInvite() {
     _subscribeSession();
 
     if (btn) { btn.textContent = '⏳ Aguardando…'; }
-    return true;
+    return 'sent';
   } catch(e) {
     if (btn) { btn.disabled = false; btn.textContent = 'Tentar novamente'; }
     if (hint) hint.textContent = '❌ Erro ao enviar. Tente de novo.';
-    return false;
+    return 'failed';
   }
 }
 
@@ -731,12 +693,6 @@ async function _acceptInvite() {
     const inviteData = snap.data();
     _sessionId = inviteData.sessionId;
     if (inviteData.videoUrl) showSharedVideo(inviteData.videoUrl, inviteData.content);
-    if (inviteData.cinemaSelection?.itemId && typeof window._openCinemaItem === 'function') {
-      await window._openCinemaItem(inviteData.cinemaSelection.itemId);
-      if (inviteData.cinemaSelection.epIdx > 0 && typeof window._cinemaSwitchEp === 'function') {
-        window._cinemaSwitchEp(inviteData.cinemaSelection.epIdx);
-      }
-    }
 
     // Atualiza status
     await setDoc(_wpDoc, { status: 'active', guest: _myName }, { merge: true });
@@ -818,7 +774,7 @@ function _subscribeSession() {
 }
 
 /* ────────────────────────────────────────────
-   SINCRONIZAÇÃO DE VÍDEO (guest recebe, host envia via cinema.js hooks)
+   SINCRONIZAÇÃO DE VÍDEO (link do YouTube escolhido no convite)
 ──────────────────────────────────────────── */
 function parseYouTubeVideo(value) {
   try {
@@ -920,66 +876,8 @@ function _handleVideoSync(vs) {
     if (!_ytPlayer && vs.videoId) { _pendingYtState = vs; void showSharedVideo(`https://youtu.be/${vs.videoId}`, 'Assistindo juntos'); }
     else void applyYouTubeState(vs);
   } else if (vs.action === 'youtube' && vs.videoUrl) {
-    showSharedVideo(vs.videoUrl, vs.title || 'Vídeo do YouTube');
-  } else if (vs.action === 'open' && vs.itemId) {
-    // Acompanha a seleção automaticamente; a reprodução continua sujeita ao clique do usuário.
-    _appendStatusMsg(`🎬 ${_myName === 'pietro' ? 'Emilly' : 'Pietro'} abriu um conteúdo novo`);
-    if (typeof window._openCinemaItem === 'function') {
-      Promise.resolve(window._openCinemaItem(vs.itemId)).then(() => {
-        if (vs.epIdx > 0 && typeof window._cinemaSwitchEp === 'function') window._cinemaSwitchEp(vs.epIdx);
-      }).catch(() => _showSyncToast(vs));
-    } else _showSyncToast(vs);
-  } else if (vs.action === 'ep' && vs.epIdx != null) {
-    _appendStatusMsg(`▶ Episódio ${vs.epIdx + 1} selecionado pelo host`);
-    if (typeof window._cinemaSwitchEp === 'function') {
-      try { window._cinemaSwitchEp(vs.epIdx); } catch (_) { _showSyncToast(vs); }
-    } else _showSyncToast(vs);
-  } else if (vs.action === 'server') {
-    // Troca de servidor é silenciosa — aplica direto se o modal estiver aberto
-    if (typeof window._cinemaSelectServer === 'function' && vs.serverIdx != null) {
-      window._cinemaSelectServer(vs.serverIdx);
-    }
+    void showSharedVideo(vs.videoUrl, vs.title || 'Vídeo do YouTube');
   }
-}
-
-function _showSyncToast(vs) {
-  // Remove toast anterior se existir
-  document.getElementById('wp-sync-toast')?.remove();
-
-  const toast = document.createElement('div');
-  toast.id = 'wp-sync-toast';
-  toast.style.cssText = `
-    position:fixed; bottom:90px; left:50%; transform:translateX(-50%);
-    background:linear-gradient(135deg,#1a0510,#2d0a1a);
-    border:1px solid rgba(232,83,111,0.4); border-radius:16px;
-    padding:10px 16px; display:flex; align-items:center; gap:10px;
-    z-index:10600; font-family:'DM Sans',sans-serif; font-size:0.8rem;
-    color:white; box-shadow:0 8px 32px rgba(0,0,0,0.5);
-    animation:wpMsgIn 0.3s ease;
-  `;
-  toast.innerHTML = `
-    <span>🎬 Sincronizar com o host?</span>
-    <button style="background:linear-gradient(135deg,#e8536f,#c73a57);color:white;border:none;
-      border-radius:12px;padding:5px 12px;font-size:0.75rem;font-weight:700;cursor:pointer;"
-      id="wp-sync-btn">Sincronizar</button>
-    <button style="background:rgba(255,255,255,0.1);color:rgba(255,255,255,0.6);border:none;
-      border-radius:12px;padding:5px 10px;font-size:0.75rem;cursor:pointer;"
-      id="wp-sync-dismiss">✕</button>
-  `;
-  document.body.appendChild(toast);
-
-  document.getElementById('wp-sync-btn').addEventListener('click', () => {
-    toast.remove();
-    if (vs.action === 'open' && vs.itemId && typeof window._openCinemaItem === 'function') {
-      window._openCinemaItem(vs.itemId);
-    } else if (vs.action === 'ep' && vs.epIdx != null && typeof window._cinemaSwitchEp === 'function') {
-      window._cinemaSwitchEp(vs.epIdx);
-    }
-  });
-  document.getElementById('wp-sync-dismiss').addEventListener('click', () => toast.remove());
-
-  // Auto-remove após 20s
-  setTimeout(() => toast.remove(), 20000);
 }
 
 /* ────────────────────────────────────────────
@@ -989,6 +887,7 @@ async function _sendMessage() {
   if (!_chatInput || !_db) return;
   const text = _chatInput.value.trim();
   if (!text) return;
+  if (containsExternalLink(text) && !_confirmRemoteSend(makeLinkConfirmationText({ recipient: _shareRecipient(), message: text }))) return;
 
   _chatInput.value = '';
   _closeEmojiPicker();
@@ -1045,6 +944,15 @@ async function _handlePhotoUpload(input) {
   const file = input.files?.[0];
   if (!file) return;
   input.value = '';
+  if (!file.type?.startsWith('image/') || file.type === 'image/svg+xml') {
+    window.showToast?.('Escolha um arquivo de imagem para compartilhar.');
+    return;
+  }
+  const confirmation = makePhotoConfirmationText({ recipient: _shareRecipient(), fileName: file.name, sizeBytes: file.size });
+  if (!_confirmRemoteSend(confirmation)) {
+    window.showToast?.('Foto cancelada; nada foi enviado.');
+    return;
+  }
 
   const chat = document.getElementById('wp-chat');
   const loading = document.createElement('div');

@@ -7,14 +7,22 @@ function normalize(value) {
 }
 const QUESTION_START = /^(como|qual|quais|o que|oq|por que|porque|quando|onde|me explica|me explicar|me diz|me dizer|me conta|me contar|me fala|me falar|me ensina|me ensinar|me ajuda|me ajudar|explica|explique|conta|fala|ensina|ajuda|pode explicar|pode me explicar|sabe me dizer|quero saber|queria saber|quero entender|nao entendi|nao sei|gostaria de saber|uma pergunta|pergunta sobre)\b/;
 const VERBS = /^(adiciona|adicionar|coloca|colocar|bota|botar|inclui|incluir|toca|tocar|reproduz|reproduzir|pesquisa|pesquisar|procura|procurar|busca|buscar|remove|remover|exclui|excluir|pausa|pausar|continua|continuar|retoma|retomar|proxima|proximo|avanca|volta|anterior)\b/;
+const ADD_VERBS = /\b(adiciona|adicionar|inclui|incluir)\b/;
+const PLACEMENT_VERBS = /\b(coloca|colocar|bota|botar)\b/;
+const PLAY_VERBS = /\b(toca|tocar|reproduz|reproduzir)\b/;
 function extractQuery(raw) {
   let query = String(raw || '').trim().replace(/^(?:ei\s+)?soso\b[,: ]*/i, '');
   query = query.replace(/^(?:por favor[, ]*)?/i, '');
   query = query.replace(/^(?:pode|poderia)\s+/i, '');
   query = query.replace(/^(?:adiciona|adicionar|coloca|colocar|bota|botar|inclui|incluir|toca|tocar|reproduz|reproduzir|pesquisa|pesquisar|procura|procurar|busca|buscar|remove|remover|exclui|excluir)\b/i, '');
   query = query.replace(/^\s*(?:e\s+)?(?:adiciona|adicionar|coloca|colocar|bota|botar|inclui|incluir|toca|tocar|reproduz|reproduzir)\b/i, '');
-  query = query.replace(/^\s*(?:(?:a|o|uma|um)\s+)?(?:m[uú]sica|faixa|can[cç][aã]o)\s+/i, '');
+  query = query.replace(/\s+(?:(?:e|tambem)\s+)?(?:pra|para)\s+(?:eu\s+)?(?:tocar|ouvir|reproduzir)(?:\s+(?:agora|ai|aqui))?\s*$/i, '');
+  query = query.replace(/\s+e\s+(?:toca|toque|tocar|reproduz|reproduza|reproduzir)(?:\s+(?:agora|a[ií]|aqui))?\s*$/i, '');
   query = query.replace(/\b(?:na playlist|no playlist|a playlist|à playlist|para a playlist|na fila|sem tocar|e tocar|e reproduzir|e adicionar|por favor|pra mim|para mim)\b/gi, ' ');
+  query = query.replace(/^\s*(?:(?:a[ií]|aqui|ali|por favor|pra mim|para mim)\s+)+/i, '');
+  query = query.replace(/^\s*(?:(?:a|o|uma|um)\s+)?(?:m[uú]sica|faixa|can[cç][aã]o)\s+/i, '');
+  query = query.replace(/^(?:um|uma)\s+/i, '');
+  query = query.replace(/\s+(?:por favor|agora)\s*$/i, '');
   return query.replace(/^[\s,:-]+|[\s,?!.-]+$/g, '').replace(/\s+/g, ' ').trim();
 }
 export function classifyMusicIntent(input) {
@@ -30,8 +38,11 @@ export function classifyMusicIntent(input) {
   if (/^(continua|continuar|retoma|retomar)( a)?( musica)?$/.test(command)) return { type: 'resume' };
   if (/^(proxima|proximo|avanca)( musica)?$/.test(command)) return { type: 'next' };
   if (/^(anterior|volta)( a)?( musica)?$/.test(command)) return { type: 'previous' };
-  const hasAdd = /\b(adiciona|adicionar|coloca|colocar|bota|botar|inclui|incluir)\b/.test(text);
-  const hasPlay = /\b(toca|tocar|reproduz|reproduzir)\b/.test(text);
+  const hasPlay = PLAY_VERBS.test(normalizedCommand);
+  const explicitAdd = ADD_VERBS.test(normalizedCommand) || /\b(?:na playlist|no playlist|na fila)\b/.test(normalizedCommand);
+  const placement = PLACEMENT_VERBS.test(normalizedCommand);
+  const combinedPlacement = placement && hasPlay && /\b(?:e|depois|tambem)\b.*\b(?:toca|tocar|reproduz|reproduzir)\b/.test(normalizedCommand);
+  const hasAdd = explicitAdd || (placement && (!hasPlay || combinedPlacement));
   const hasSearch = /\b(pesquisa|pesquisar|procura|procurar|busca|buscar)\b/.test(text);
   const hasRemove = /\b(remove|remover|exclui|excluir)\b/.test(text);
   if (hasRemove) return { type: 'remove', query: extractQuery(original) };

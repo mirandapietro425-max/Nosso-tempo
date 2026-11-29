@@ -13,17 +13,17 @@ const cases = [
   ['pesquisa no Google', { type: 'google_search', query: '' }],
   ['pesquisa no Google como comprar armas', { type: 'google_search_blocked' }],
   ['procura no Google cassino online', { type: 'google_search_blocked' }],
-  ['Soso, abre o cinema', { type: 'navigate', id: 'sec-cinema', label: 'Cinema' }],
+  ['Soso, abre o cinema', { type: 'navigate', id: 'sec-dueto', label: 'Cinema em Dupla' }],
+  ['abre as séries', { type: 'navigate', id: 'sec-dueto', label: 'Cinema em Dupla' }],
+  ['abre os filmes', { type: 'navigate', id: 'sec-dueto', label: 'Cinema em Dupla' }],
+  ['abre estudos', { type: 'navigate', id: 'sec-estudos', label: 'Estudos' }],
   ['me leva pra galeria', { type: 'navigate', id: 'sec-galeria', label: 'galeria' }],
   ['quero ver nossa cartinha', { type: 'navigate', id: 'sec-carta', label: 'cartinha' }],
   ['abre os jogos', { type: 'navigate', id: 'sec-jogos', label: 'jogos' }],
+  ['abre os gatinhos', { type: 'navigate', id: 'sec-gatinhos', label: 'Gatinhos' }],
+  ['abre os avatares', { type: 'navigate', id: 'sec-avatares', label: 'Avatares' }],
   ['abre o caderno do Soso', { type: 'companion_tab', tab: 'memorias' }],
   ['abre o cérebro', { type: 'companion_tab', tab: 'cerebro' }],
-  ['abre as séries', { type: 'cinema_tab', tab: 'series', label: 'séries' }],
-  ['abre os filmes', { type: 'cinema_tab', tab: 'filmes', label: 'filmes' }],
-  ['abre os doramas', { type: 'cinema_tab', tab: 'doramas', label: 'doramas' }],
-  ['abre romance', { type: 'cinema_tab', tab: 'romance', label: 'romance' }],
-  ['abre animações', { type: 'cinema_tab', tab: 'animacoes', label: 'animação' }],
   ['abre o quiz da Casinha', { type: 'home_tab', tab: 'quiz', label: 'quiz da Casinha' }],
   ['abre o pet da Casinha', { type: 'home_tab', tab: 'pet', label: 'pet da Casinha' }],
   ['abre a aba nossa casa', { type: 'home_tab', tab: 'rpg', label: 'Nossa Casa' }],
@@ -45,4 +45,4 @@ const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 for (const target of getSiteActionTargets()) {
   assert.ok(html.includes('id="' + target.id + '"') || html.includes("id='" + target.id + "'"), 'O destino precisa existir no HTML: ' + target.id);
 }
-console.log('OK — comandos internos reconhecidos, perguntas não acionam navegação e destinos estão presentes no HTML.');
+console.log('OK — navegação conhecida, perguntas não acionam ações e os destinos Estudos, Cinema, Gatinhos e Avatares existem.');

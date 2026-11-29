@@ -10,17 +10,22 @@ import { SpikingBrain, NEURON_COUNT, SYNAPSE_COUNT } from './neural-brain.js';
 import { searchMemories, normalizeMemoryText, selectMemoriesForSpeaker } from './memory-search.js';
 import { buildContextualQuestion } from './conversation-context.js';
 import { answerFromKnowledge, getKnowledgeStats, getStudyMaterial } from './knowledge-base.js';
+import { answerBasicQuestion } from './basic-answers.js';
 import { answerFromProjectKnowledge } from './project-knowledge.js';
 import { findLearnedCorrection, rememberCorrection } from './correction-learning.js';
 import { classifyBehavior, getBehaviorModelStats } from './behavior-model.js';
 import { classifySiteAction, getSiteActionTargets } from './site-actions.js';
-import { classifyStudyIntent, extractStudyTopic, getStudyIntentStats } from './study-intent.js';
-import { searchRadarKnowledge, searchRadarPracticeQuestion, getRadarKnowledgeStats } from './radar-knowledge.js';
+import { classifyStudyIntent, classifyStudyFollowUp, extractStudyTopic, getStudyIntentStats } from './study-intent.js';
+import { getRecentStudyFollowUpContext, resolveLocalStudyFollowUp } from './study-local.js';
+import { getFreshInformationReply, requiresFreshInformation } from './current-info.js';
+import { toSpeechText } from './voice-text.js';
+import { searchRadarKnowledge, getRadarKnowledgeStats } from './radar-knowledge.js';
 import { handleMusicCommand } from './music-assistant.js';
 import { createStudyTimerState, formatStudyTimer, setStudyTimerDurations, tickStudyTimer, toggleStudyTimer } from './study-timer.js';
 import { parseWatchInviteRequest } from './watchparty-intent.js';
 import { chooseStudyAdaptation, makeStudyVerification, recordStudyDifficulty } from './adaptive-study.js';
 import { classifyWakeUtterance, isLikelySpeechEcho as isSpeechEcho, VOICE_CONVERSATION_IDLE_MS } from './voice-session.js';
+import { shouldStartSosoFlight } from './jetpack-motion.js';
 
 const LEGACY_STORAGE_REF = doc(getFirestore(), 'companion', 'pestinha-v1');
 let STORAGE_REF = LEGACY_STORAGE_REF;
@@ -50,7 +55,8 @@ const DEFAULT_STATE = Object.freeze({
   memories: [],
   messages: [],
   rememberConversation: false,
-  speakResponses: true,
+  speakResponses: false,
+  speakPreferenceSet: false,
   aiEnabled: false,
   // Mantido apenas para compatibilidade com estados antigos; não há mais
   // um segundo pedido de autorização para usar memórias.
@@ -90,6 +96,7 @@ let saveTimer = null;
 let saveQueue = Promise.resolve();
 let recognition = null;
 let isListening = false;
+let listeningSurface = 'widget';
 let wakeRecognition = null;
 let wakeListeningEnabled = false;
 let wakeStartInFlight = false;
@@ -205,7 +212,8 @@ async function loadState() {
         ...DEFAULT_STATE, ...loaded, version: 2,
         name: 'Soso',
         activeSpeaker: ['Pietro', 'Emilly', 'Pietro e Emilly'].includes(loaded.activeSpeaker) ? loaded.activeSpeaker : (remoteUserId === 'emilly' ? 'Emilly' : 'Pietro'),
-        speakResponses: loaded.speakResponses === undefined ? true : Boolean(loaded.speakResponses),
+        speakPreferenceSet: Boolean(loaded.speakPreferenceSet),
+        speakResponses: Boolean(loaded.speakPreferenceSet && loaded.speakResponses),
         aiEnabled: false, aiMemoryConsent: true,
         rememberConversation: Boolean(loaded.rememberConversation),
         energy: clampNumber(loaded.energy ?? DEFAULT_STATE.energy, 24, 100),
@@ -540,6 +548,8 @@ function responseFor(question) {
   if (projectAnswer) return projectAnswer;
   const generalAnswer = answerFromKnowledge(contextualQuestion);
   if (generalAnswer) return generalAnswer;
+  const basicAnswer = answerBasicQuestion(contextualQuestion);
+  if (basicAnswer) return basicAnswer;
 
   const behavior = classifyBehavior(question);
   if (behavior.confidence >= 0.5) {
@@ -636,6 +646,44 @@ function renderChat() {
     time.dateTime = new Date(message.time || Date.now()).toISOString();
     time.textContent = new Date(message.time || Date.now()).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
     item.appendChild(time);
+    list.appendChild(item);
+  }
+  list.scrollTop = list.scrollHeight;
+  renderStudyConversation();
+}
+
+function renderStudyConversation() {
+  const list = document.getElementById('study-answer-log');
+  if (!list) return;
+  list.replaceChildren();
+  const messages = chatMessages.filter(message => !message.welcome).slice(-18);
+  if (!messages.length) {
+    const empty = document.createElement('p');
+    empty.className = 'study-answer-empty';
+    empty.textContent = 'A conversa de Estudos aparecerá aqui. Faça uma pergunta para começar.';
+    list.appendChild(empty);
+    return;
+  }
+  for (const message of messages) {
+    const item = document.createElement('article');
+    item.className = `study-answer-message is-${message.role}`;
+    const content = document.createElement('p');
+    content.textContent = message.text || (message.pending ? 'Soso está pensando…' : '');
+    item.appendChild(content);
+    if (message.role === 'assistant' && message.googleSearchQuery) {
+      const link = document.createElement('a');
+      const url = new URL('https://www.google.com/search');
+      url.searchParams.set('q', String(message.googleSearchQuery).slice(0, 200));
+      link.href = url.toString();
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.textContent = 'Pesquisar fontes no Google ↗';
+      item.appendChild(link);
+    }
+    if (message.role === 'assistant' && message.studyBoardId) {
+      const board = state.studyBoards.find(candidate => candidate.id === message.studyBoardId);
+      if (board) item.appendChild(createStudyCardElement(board, true));
+    }
     list.appendChild(item);
   }
   list.scrollTop = list.scrollHeight;
@@ -1062,12 +1110,16 @@ function renderStudyTimer() {
   const display = document.getElementById('nt-study-timer-display');
   const mode = document.getElementById('nt-study-timer-mode');
   const sessions = document.getElementById('nt-study-timer-sessions');
-  const toggle = document.querySelector('[data-action="study-timer-toggle"]');
   if (display) display.textContent = formatStudyTimer(timer.remainingSeconds);
   if (mode) mode.textContent = timer.mode === 'focus' ? 'Foco' : 'Pausa';
   if (sessions) sessions.textContent = `${timer.completedSessions} bloco${timer.completedSessions === 1 ? '' : 's'} concluído${timer.completedSessions === 1 ? '' : 's'}`;
-  if (toggle) toggle.textContent = timer.running ? 'Pausar' : 'Começar';
-  if (toggle) toggle.setAttribute('aria-pressed', String(timer.running));
+  document.querySelectorAll('[data-study-timer-display]').forEach(el => { el.textContent = formatStudyTimer(timer.remainingSeconds); });
+  document.querySelectorAll('[data-study-timer-mode]').forEach(el => { el.textContent = timer.mode === 'focus' ? 'Foco' : 'Pausa'; });
+  document.querySelectorAll('[data-study-timer-sessions]').forEach(el => { el.textContent = `${timer.completedSessions} bloco${timer.completedSessions === 1 ? '' : 's'} concluído${timer.completedSessions === 1 ? '' : 's'}`; });
+  document.querySelectorAll('[data-action="study-timer-toggle"]').forEach(toggle => {
+    toggle.textContent = timer.running ? 'Pausar' : 'Começar';
+    toggle.setAttribute('aria-pressed', String(timer.running));
+  });
   const focus = document.getElementById('nt-study-timer-focus');
   const pause = document.getElementById('nt-study-timer-break');
   if (focus && document.activeElement !== focus) focus.value = String(timer.focusMinutes);
@@ -1097,8 +1149,9 @@ function ensureStudyTimerTicker() {
 function handleStudyTimerAction(button) {
   const action = button.dataset.action;
   if (action === 'study-timer-toggle') {
-    const focus = document.getElementById('nt-study-timer-focus');
-    const pause = document.getElementById('nt-study-timer-break');
+    const timerRoot = button.closest('[data-study-timer]');
+    const focus = timerRoot?.querySelector('[data-study-timer-focus]') || document.getElementById('nt-study-timer-focus');
+    const pause = timerRoot?.querySelector('[data-study-timer-break]') || document.getElementById('nt-study-timer-break');
     state.studyTimer = setStudyTimerDurations(state.studyTimer, {
       focusMinutes: focus?.value,
       breakMinutes: pause?.value,
@@ -1115,20 +1168,23 @@ function handleStudyTimerAction(button) {
 
 function renderStudyBoards() {
   const list = document.getElementById('nt-companion-study-board-list');
+  const mainList = document.getElementById('study-board-list');
   const count = document.getElementById('nt-companion-study-count');
-  if (!list) return;
+  const lists = [list, mainList].filter(Boolean);
+  if (!lists.length) return;
   renderStudyTimer();
   if (count) count.textContent = String(state.studyBoards.length);
-  list.replaceChildren();
+  document.querySelectorAll('[data-study-count]').forEach(el => { el.textContent = String(state.studyBoards.length); });
+  lists.forEach(target => target.replaceChildren());
   if (!state.studyBoards.length) {
     const empty = document.createElement('p');
     empty.className = 'nt-study-empty';
     empty.textContent = 'Ainda não há materiais aqui. Peça ao Soso: “me explica fotossíntese”, “faz um esquema de mitose”, “compara mitose e meiose” ou “me passa uma questão de cinemática”.';
-    list.appendChild(empty);
+    lists.forEach(target => target.appendChild(empty.cloneNode(true)));
     return;
   }
   [...state.studyBoards].sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0))
-    .forEach(board => list.appendChild(createStudyCardElement(board, false)));
+    .forEach(board => lists.forEach(target => target.appendChild(createStudyCardElement(board, false))));
 }
 
 function handleStudyBoardAction(button) {
@@ -1168,7 +1224,13 @@ function handleStudyBoardAction(button) {
     renderChat();
     renderBrainStats();
     scheduleSave();
-    createMessage('assistant', reply);
+    createMessage('assistant', reply, {
+      questionSignals: board.questionSignals || [],
+      questionTopics: board.questionTopics || [],
+      questionText: board.question || board.quiz.prompt,
+      studyId: board.id,
+      studyBoardId: board.id,
+    });
     showReplyBubble(feedback);
     if (state.speakResponses) speak(feedback);
     return;
@@ -1273,9 +1335,10 @@ function interruptSpeech() {
 
 function speak(text) {
   if (!('speechSynthesis' in window) || !text) return false;
+  const spoken = toSpeechText(text, 900);
+  if (!spoken) return false;
   const sequence = ++speechSequence;
   window.speechSynthesis.cancel();
-  const spoken = String(text).slice(0, 900);
   lastSpokenText = normalizeText(spoken);
   lastSpokenAt = 0;
   isSpeaking = true;
@@ -1305,7 +1368,7 @@ function stopListening() {
   try { recognition?.stop(); } catch (_) {}
   recognition = null;
   isListening = false;
-  const button = document.getElementById('nt-companion-mic');
+  const button = document.getElementById(listeningSurface === 'study' ? 'study-question-mic' : 'nt-companion-mic');
   if (button) {
     button.classList.remove('is-listening');
     button.setAttribute('aria-label', 'Falar com o Soso');
@@ -1313,13 +1376,17 @@ function stopListening() {
   }
 }
 
-function startListening() {
+function startListening(surface = 'widget') {
   const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!Recognition) {
-    createMessage('assistant', 'Este navegador não oferece reconhecimento de voz. Você ainda pode digitar e usar o botão para ouvir minhas respostas.');
+    createMessage('assistant', 'Este navegador não oferece transcrição por voz. Você pode digitar normalmente; o balão continua mostrando minhas respostas e a leitura em voz alta é opcional.');
     return;
   }
   if (isListening) { stopListening(); return; }
+  interruptSpeech();
+  listeningSurface = surface === 'study' ? 'study' : 'widget';
+  const inputId = listeningSurface === 'study' ? 'study-question-input' : 'nt-companion-input';
+  const buttonId = listeningSurface === 'study' ? 'study-question-mic' : 'nt-companion-mic';
 
   recognition = new Recognition();
   recognition.lang = 'pt-BR';
@@ -1327,7 +1394,7 @@ function startListening() {
   recognition.continuous = false;
   recognition.onstart = () => {
     isListening = true;
-    const button = document.getElementById('nt-companion-mic');
+    const button = document.getElementById(buttonId);
     button?.classList.add('is-listening');
     button?.setAttribute('aria-label', 'Parar de ouvir');
     button?.setAttribute('aria-pressed', 'true');
@@ -1335,9 +1402,16 @@ function startListening() {
   };
   recognition.onresult = event => {
     const transcript = event.results?.[0]?.[0]?.transcript || '';
-    const input = document.getElementById('nt-companion-input');
-    if (input) input.value = transcript;
-    submitQuestion(transcript, true);
+    const input = document.getElementById(inputId);
+    if (input) {
+      input.value = transcript;
+      input.focus({ preventScroll: true });
+    }
+    const statusId = listeningSurface === 'study' ? 'study-voice-status' : 'nt-companion-voice-status';
+    const status = document.getElementById(statusId);
+    if (status) status.textContent = transcript
+      ? `Transcrição pronta: “${transcript}”. Revise ou edite antes de enviar.`
+      : 'Não reconheci palavras. Você pode tentar de novo ou digitar.';
   };
   recognition.onerror = event => {
     if (event.error !== 'no-speech' && event.error !== 'aborted') {
@@ -1565,7 +1639,7 @@ function updatePendingReply(message, text, pending = false) {
   scheduleSave();
 }
 
-async function submitQuestion(rawText, fromVoice = false) {
+async function submitQuestion(rawText, fromVoice = false, inputId = 'nt-companion-input') {
   const question = String(rawText || '').trim();
   if (!question) return;
   // Uma nova pergunta não deve deixar uma resposta anterior pendurada.
@@ -1584,7 +1658,7 @@ async function submitQuestion(rawText, fromVoice = false) {
   // Reutiliza no feedback os mesmos sinais já enriquecidos pelo classificador comportamental.
   const signals = lastQuestionSignals || buildSensoryInput({ action: 'conversa', text: question, voice: fromVoice }).signals;
   createMessage('user', question, { author: state.activeSpeaker });
-  const input = document.getElementById('nt-companion-input');
+  const input = document.getElementById(inputId);
   if (input) input.value = '';
 
   const watchInvite = parseWatchInviteRequest(question);
@@ -1592,22 +1666,32 @@ async function submitQuestion(rawText, fromVoice = false) {
   const asksEmilyToWatch = watchInvite.isRequest;
   if (asksEmilyToWatch) {
     if (watchInvite.needsLink) {
-      const reply = 'Claro! Me manda o link do vídeo do YouTube que você quer compartilhar. Aí eu envio um convite para ela pelo Cinema em Dupla.';
+      const reply = 'Claro! Me manda o link do vídeo do YouTube que você quer compartilhar. Depois eu mostro a prévia para você confirmar antes de enviar o convite pelo Cinema em Dupla.';
       createMessage('assistant', reply, { questionSignals: signals, questionText: question });
       showReplyBubble(reply);
       if (state.speakResponses) speak(reply);
       return;
     }
+    if (typeof window._ensureSiteFeature === 'function') await window._ensureSiteFeature('watchparty');
     if (typeof window._wpInviteVideo === 'function') {
-      const sent = await window._wpInviteVideo({ url: watchInvite.youtubeUrl, title: watchInvite.title });
-      const reply = sent
-        ? 'Convite enviado! Quando ela entrar no Nosso-tempo, vai receber o aviso e poderá abrir o vídeo no Cinema em Dupla. 🎬'
-        : 'Não consegui enviar o convite agora. Confere se você está conectado à sua conta e tenta novamente.';
+      let result = 'failed';
+      try { result = await window._wpInviteVideo({ url: watchInvite.youtubeUrl, title: watchInvite.title }); }
+      catch (error) { console.warn('[Soso] Não foi possível abrir o convite:', error); }
+      const reply = result === 'sent'
+        ? 'Convite enviado após sua confirmação! Quando ela entrar no Nosso-tempo, receberá o aviso e poderá abrir o link no Cinema em Dupla. 🎬'
+        : result === 'cancelled'
+          ? 'Convite cancelado. Não enviei o link nem o aviso.'
+          : 'Não consegui preparar o convite; nada foi enviado. Confira a conexão e tente novamente.';
       createMessage('assistant', reply, { questionSignals: signals, questionText: question });
       showReplyBubble(reply);
       if (state.speakResponses) speak(reply);
       return;
     }
+    const reply = 'O Cinema em Dupla não está disponível agora; não enviei nada.';
+    createMessage('assistant', reply, { questionSignals: signals, questionText: question });
+    showReplyBubble(reply);
+    if (state.speakResponses) speak(reply);
+    return;
   }
 
   try {
@@ -1624,17 +1708,34 @@ async function submitQuestion(rawText, fromVoice = false) {
     console.warn('[Soso] Falha no comando musical:', error);
   }
 
-  let studyIntent = classifyStudyIntent(question);
-  // Continuação curta depois de uma ficha deve continuar sendo estudo.
-  // Só herdamos o assunto quando há uma ficha explícita na última resposta;
-  // assim “continua” não vira uma suposição sobre memórias pessoais.
-  const lastStudyMessage = [...chatMessages].reverse().find(message => message.role === 'assistant' && message.studyBoardId);
-  if (!studyIntent.isStudyRequest && lastStudyMessage) {
-    const followUp = normalizeText(question);
-    const followUpIntent = /^(continua|continue|fala mais|me conta mais|mais detalhes|detalha|aprofund[ae]|e depois|e antes)$/.test(followUp)
-      ? 'explain'
-      : '';
-    if (followUpIntent) studyIntent = { intent: followUpIntent, confidence: 0.96, isStudyRequest: true, inheritedFromStudy: true };
+  const studyIntent = classifyStudyIntent(question);
+  const studyFollowUp = classifyStudyFollowUp(question);
+  if (studyFollowUp) {
+    const context = getRecentStudyFollowUpContext(chatMessages, question);
+    if (!context) {
+      const reply = 'Posso continuar contigo, sim. Qual assunto ou qual ficha de estudo você quer retomar?';
+      createMessage('assistant', reply, { questionSignals: signals, questionText: question });
+      showReplyBubble(reply);
+      if (state.speakResponses) speak(reply);
+      return;
+    }
+    const reuse = resolveLocalStudyFollowUp(state.studyBoards, {
+      intent: studyFollowUp.intent,
+      studyBoardId: context.boardId,
+      topic: extractStudyTopic(context.anchor),
+    });
+    createMessage('assistant', reuse.reply, {
+      questionSignals: signals,
+      questionTopics: classifyTopics(question),
+      questionText: question,
+      studyId: reuse.board?.id || '',
+      studyBoardId: reuse.studyBoardId,
+    });
+    showReplyBubble(reuse.reply);
+    if (state.speakResponses) speak(reuse.reply);
+    renderBrainStats();
+    renderStatus();
+    return;
   }
   const siteAction = classifySiteAction(question);
   if (siteAction) {
@@ -1649,70 +1750,70 @@ async function submitQuestion(rawText, fromVoice = false) {
     return;
   }
 
+  if (requiresFreshInformation(question)) {
+    const reply = getFreshInformationReply();
+    createMessage('assistant', reply, {
+      questionSignals: signals,
+      questionTopics: classifyTopics(question),
+      questionText: question,
+      googleSearchQuery: question.slice(0, 200),
+    });
+    showReplyBubble(reply);
+    if (state.speakResponses) speak(reply);
+    return;
+  }
+
   let reply = responseFor(question);
   let googleSearchQuery = '';
   let studyBoardId = '';
   if (studyIntent.isStudyRequest && !isPersonalMemoryQuestion(question)) {
-    const studyQuestion = buildContextualQuestion(chatMessages, question);
     const practiceRequest = studyIntent.intent === 'practice';
-    let material = null;
     if (practiceRequest) {
-      try {
-        const recentQuestionIds = state.studyBoards.map(item => item.quiz?.id).filter(Boolean).slice(-20);
-        material = await searchRadarPracticeQuestion(studyQuestion, state.learnedTopics, {
-          excludeQuestionIds: recentQuestionIds,
-        });
-      } catch (error) {
-        console.info('[Soso] O banco de exercícios não respondeu:', error);
-      }
-      if (!material) {
+      // Quizzes são estritamente locais: este ramo não consulta Radar, rede ou Google.
+      const localStudy = resolveLocalStudyFollowUp(state.studyBoards, {
+        intent: 'practice',
+        topic: extractStudyTopic(question),
+      });
+      reply = localStudy.reply;
+      studyBoardId = localStudy.studyBoardId;
+    } else {
+      const studyQuestion = buildContextualQuestion(chatMessages, question);
+      let material = getStudyMaterial(studyQuestion, reply);
+      if (!material && reply.startsWith('Entendi:')) {
         try {
           material = await searchRadarKnowledge(studyQuestion, state.learnedTopics);
         } catch (error) {
           console.info('[Soso] A recuperação complementar não respondeu:', error);
         }
       }
-    } else {
-      material = getStudyMaterial(studyQuestion, reply);
-    }
-    if (!material && !practiceRequest && reply.startsWith('Entendi:')) {
-      try {
-        material = await searchRadarKnowledge(studyQuestion, state.learnedTopics);
-      } catch (error) {
-        console.info('[Soso] A recuperação complementar não respondeu:', error);
-      }
-    }
-    if (material) {
-      if (material.quiz) {
-        reply = 'Separei uma questão autoral/similar do banco de estudos do Radar EEAR. Ela não é uma questão oficial da FAB. Abre o Mural de Estudos para responder e ver a resolução depois. ✍️';
-      } else if (practiceRequest) {
-        reply = 'Não encontrei uma questão específica para esse tópico no banco. Encontrei este material de estudo como apoio; também podes pedir outro assunto para treinar. 📚';
+      if (material) {
+        if (reply.startsWith('Entendi:')) {
+          reply = 'Encontrei material em ' + (material.source || 'uma fonte de estudo') + '. Separei um trecho, a referência e assuntos relacionados no Mural de Estudos. 📚';
+        }
+        const board = sanitizeStudyBoard({
+          ...material,
+          id: 'study-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8),
+          question,
+          intent: studyIntent.intent,
+          author: state.activeSpeaker,
+          createdAt: Date.now(),
+          questionSignals: signals,
+          questionTopics: Array.isArray(material.topicIds) && material.topicIds.length ? material.topicIds : classifyTopics(question),
+          relatedTopics: material.relatedTopics || [],
+        });
+        if (board) {
+          state.studyBoards = [...state.studyBoards, board].slice(-MAX_STUDY_BOARDS);
+          studyBoardId = board.id;
+          renderStudyBoards();
+        }
       } else if (reply.startsWith('Entendi:')) {
-        reply = 'Encontrei material em ' + (material.source || 'uma fonte de estudo') + '. Separei um trecho, a referência e assuntos relacionados no Mural de Estudos. 📚';
-      }
-      const board = sanitizeStudyBoard({
-        ...material,
-        id: 'study-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8),
-        question,
-        intent: studyIntent.intent,
-        author: state.activeSpeaker,
-        createdAt: Date.now(),
-        questionSignals: signals,
-        questionTopics: Array.isArray(material.topicIds) && material.topicIds.length ? material.topicIds : classifyTopics(question),
-        relatedTopics: material.relatedTopics || [],
-      });
-      if (board) {
-        state.studyBoards = [...state.studyBoards, board].slice(-MAX_STUDY_BOARDS);
-        studyBoardId = board.id;
-        renderStudyBoards();
-      }
-    } else if (reply.startsWith('Entendi:')) {
-      const topic = extractStudyTopic(question);
-      const normalizedTopic = normalizeText(topic);
-      const genericTopics = new Set(['isso', 'algo', 'alguma coisa', 'uma coisa', 'coisa', 'assunto', 'tema', 'conteudo', 'materia', 'tudo', 'essa parte']);
-      if (topic.length >= 4 && !genericTopics.has(normalizedTopic)) {
-        reply = 'Ainda não encontrei uma explicação local confiável sobre "' + topic + '". Preparei uma pesquisa complementar no Google para você conferir outras fontes.';
-        googleSearchQuery = topic;
+        const topic = extractStudyTopic(question);
+        const normalizedTopic = normalizeText(topic);
+        const genericTopics = new Set(['isso', 'algo', 'alguma coisa', 'uma coisa', 'coisa', 'assunto', 'tema', 'conteudo', 'materia', 'tudo', 'essa parte']);
+        if (topic.length >= 4 && !genericTopics.has(normalizedTopic)) {
+          reply = 'Ainda não encontrei uma explicação local confiável sobre "' + topic + '". Preparei uma pesquisa complementar no Google para você conferir outras fontes.';
+          googleSearchQuery = topic;
+        }
       }
     }
   }
@@ -1764,14 +1865,13 @@ function performSiteAction(action) {
     return { reply: `Abri ${labels[action.tab] || 'essa aba'}. 🐾` };
   }
   if (action.type === 'cinema_tab') {
-    const section = document.getElementById('sec-cinema');
-    if (!section || typeof window._cinemaSwitchTab !== 'function') {
-      return { reply: 'A aba do Cinema não está disponível nesta página agora; não alterei nada.' };
+    const section = document.getElementById('sec-dueto');
+    if (!section) {
+      return { reply: 'O Cinema em Dupla não está disponível nesta página agora; não alterei nada.' };
     }
     try { section.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
     catch (_) { section.scrollIntoView(); }
-    window._cinemaSwitchTab(action.tab);
-    return { reply: `Abri ${action.label} no Cinema. 🍿` };
+    return { reply: 'Abri o Cinema em Dupla. 🍿' };
   }
   if (action.type === 'home_tab') {
     const section = document.getElementById('sec-casinha');
@@ -2027,6 +2127,7 @@ function exportCompanionBackup() {
     studyBoards: state.studyBoards.slice(-MAX_STUDY_BOARDS),
     interactions: state.interactions,
     speakResponses: state.speakResponses,
+    speakPreferenceSet: state.speakPreferenceSet,
     brainWeights: brain.exportWeights(),
     brainTrainingEvents: brain.getStats().trainingEvents,
     brainSeed: brain.seed,
@@ -2120,6 +2221,12 @@ function createWidget() {
   const widget = document.createElement('div');
   widget.id = 'nt-companion-widget';
   widget.innerHTML = `
+    <div class="nt-companion-flight" id="nt-companion-flight" aria-hidden="true" hidden>
+      <span class="nt-companion-flight-sprite">
+        <span class="nt-companion-flight-pack" aria-hidden="true"></span>
+        <span class="nt-companion-flight-pet">${petSVG()}</span>
+      </span>
+    </div>
     <div class="nt-companion-bubble" id="nt-companion-bubble" role="status" aria-live="polite"></div>
     <button class="nt-companion-launcher" id="nt-companion-launcher" type="button" aria-label="Abrir o Soso" aria-expanded="false">
       <span class="nt-companion-launcher-pet" aria-hidden="true">${petSVG()}</span>
@@ -2144,11 +2251,11 @@ function createWidget() {
       <div class="nt-companion-view" data-companion-view="conversa">
         <div class="nt-companion-chat-toolbar">
           <label class="nt-companion-speaker-label">Falando como <select id="nt-companion-speaker"><option value="Pietro">Pietro</option><option value="Emilly">Emilly</option><option value="Pietro e Emilly">Nós dois</option></select></label>
-          <label><input type="checkbox" id="nt-companion-speak-enabled"> 🔊 Voz</label>
+          <label><input type="checkbox" id="nt-companion-speak-enabled"> 🔊 Ler respostas em voz alta (opcional)</label>
           <button type="button" data-action="clear-chat">Apagar conversa</button>
           <button type="button" class="nt-companion-wake-toggle" data-action="toggle-wake-listening" aria-pressed="false">🎧 Chamar “Soso”</button>
         </div>
-        <small class="nt-companion-wake-status" id="nt-companion-wake-status">Vou tentar ligar a conversa por voz ao entrar. Na primeira visita, permita o microfone no aviso do navegador.</small>
+        <small class="nt-companion-wake-status" id="nt-companion-wake-status">A conversa por voz fica desligada até você tocar no botão. O microfone depende do navegador e da sua permissão.</small>
         <div class="nt-companion-local-note">
           <strong>🧠 Cérebro local ativo</strong>
           <small>Converso sem API paga, guardo o contexto neste aparelho e consulto as memórias relacionadas automaticamente.</small>
@@ -2160,12 +2267,13 @@ function createWidget() {
             <button type="button" id="nt-companion-mic" aria-label="Falar com o Soso" aria-pressed="false" title="Falar">🎙️</button>
           <button type="submit" aria-label="Enviar mensagem">➤</button>
         </form>
+        <small class="nt-companion-voice-status" id="nt-companion-voice-status" aria-live="polite">Depois da transcrição, revise o texto e toque em enviar.</small>
         <div class="nt-companion-prompts" aria-label="Perguntas sugeridas">
           <button type="button" data-action="quick-question" data-question="Como começou nossa história?">Como tudo começou?</button>
           <button type="button" data-action="quick-question" data-question="O que temos guardado sobre música e piano?">Música e piano</button>
           <button type="button" data-action="quick-question" data-question="O que está registrado sobre taekwondo e campeonatos?">Taekwondo</button>
         </div>
-        <p class="nt-companion-privacy-note">Mensagens, contexto e lembranças ficam neste aparelho. O Soso tenta iniciar a escuta ao entrar; o navegador sempre controla a permissão e “Agora não” desliga o microfone.</p>
+        <p class="nt-companion-privacy-note">Mensagens, contexto e lembranças ficam neste aparelho. A escuta e a leitura em voz alta são opcionais; as respostas continuam aparecendo no balão escrito.</p>
       </div>
       <div class="nt-companion-view" data-companion-view="estudos" hidden>
         <div class="nt-study-intro">
@@ -2291,6 +2399,53 @@ function petSVG() {
 
 function bindEvents() {
   const widget = document.getElementById('nt-companion-widget');
+  const flightLayer = document.getElementById('nt-companion-flight');
+  const flightSprite = flightLayer?.querySelector('.nt-companion-flight-sprite');
+  let flightActive = false;
+  const cancelFlight = () => {
+    if (!flightLayer || !flightSprite) return;
+    flightActive = false;
+    flightLayer.classList.remove('is-flying');
+    flightLayer.hidden = true;
+  };
+  flightSprite?.addEventListener('animationend', event => {
+    if (event.target !== flightSprite || event.animationName !== 'nt-soso-jetpack-flight') return;
+    cancelFlight();
+  });
+  window.addEventListener('nt:active-area-change', event => {
+    const detail = event.detail || {};
+    const mode = document.body?.dataset.motion || 'normal';
+    const prefersReducedMotion = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+    const launcher = document.getElementById('nt-companion-launcher');
+    const busy = Boolean(document.hidden || isOpen || isListening || flightActive || launcher?.classList.contains('is-dragging'));
+    if (!flightLayer || !flightSprite || !shouldStartSosoFlight({
+      areaId: detail.areaId,
+      previousAreaId: detail.previousAreaId,
+      motionMode: mode,
+      prefersReducedMotion,
+      busy,
+    })) return;
+
+    const area = document.getElementById(detail.areaId);
+    const rect = area?.getBoundingClientRect();
+    if (!rect) return;
+    const viewportHeight = Math.max(0, Number(window.innerHeight) || 0);
+    const maxTop = Math.max(12, viewportHeight - 72);
+    const desiredTop = rect.top + Math.min(92, Math.max(24, rect.height * 0.14));
+    const top = Math.max(12, Math.min(maxTop, desiredTop));
+    flightLayer.style.setProperty('--nt-soso-flight-top', `${Math.round(top)}px`);
+    flightLayer.dataset.motion = mode;
+    flightLayer.hidden = false;
+    flightActive = true;
+    flightLayer.classList.add('is-flying');
+  });
+  window.addEventListener('nt:motion-mode-change', event => {
+    const reducedBySystem = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+    if (event.detail?.mode === 'off' || reducedBySystem) cancelFlight();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) cancelFlight();
+  });
   widget.addEventListener('click', event => {
     const button = event.target.closest('button');
     if (!button) return;
@@ -2352,6 +2507,14 @@ function bindEvents() {
     }
   });
 
+  document.getElementById('sec-estudos')?.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button) return;
+    if (button.id === 'study-question-mic') startListening('study');
+    else if (button.dataset.action === 'study-timer-toggle' || button.dataset.action === 'study-timer-reset') handleStudyTimerAction(button);
+    else if (['study-reaction', 'study-search', 'study-open', 'study-related', 'study-quiz-answer'].includes(button.dataset.action)) handleStudyBoardAction(button);
+  });
+
   const launcher = document.getElementById('nt-companion-launcher');
   let dragStart = null;
   launcher.addEventListener('pointerdown', event => {
@@ -2401,6 +2564,10 @@ function bindEvents() {
     submitQuestion(document.getElementById('nt-companion-input')?.value || '');
   });
   document.getElementById('nt-companion-mic').addEventListener('click', startListening);
+  document.getElementById('study-question-form')?.addEventListener('submit', event => {
+    event.preventDefault();
+    submitQuestion(document.getElementById('study-question-input')?.value || '', false, 'study-question-input');
+  });
   document.getElementById('nt-companion-memory-search')?.addEventListener('input', event => {
     memorySearchQuery = event.target.value.slice(0, 100);
     renderMemories();
@@ -2439,9 +2606,8 @@ function bindEvents() {
   });
   document.getElementById('nt-companion-speak-enabled').addEventListener('change', event => {
     state.speakResponses = Boolean(event.target.checked);
-    if (!state.speakResponses) {
-      try { window.speechSynthesis?.cancel(); } catch (_) {}
-    }
+    state.speakPreferenceSet = true;
+    if (!state.speakResponses) interruptSpeech();
     scheduleSave();
   });
 }
@@ -2554,17 +2720,6 @@ export async function initCompanion() {
   const speakEnabled = document.getElementById('nt-companion-speak-enabled');
   if (speakEnabled) speakEnabled.checked = state.speakResponses;
   setMood('curioso', 'Oi! Sou o Soso. 🐾');
-  // A saudação textual funciona sempre. A fala é tentada ao entrar, mas o navegador
-  // pode bloquear áudio sem gesto; nesse caso, o primeiro toque permitido a retoma.
-  const entryGreeting = 'Oi! Sou o Soso. Que bom te ver por aqui. 💛';
-  let entryVoiceStarted = false;
-  const tryEntryVoice = () => {
-    if (entryVoiceStarted || !state.speakResponses) return;
-    const started = speak(entryGreeting);
-    if (started && window.speechSynthesis?.speaking) entryVoiceStarted = true;
-  };
-  window.setTimeout(tryEntryVoice, 450);
-  document.addEventListener('pointerdown', tryEntryVoice, { once: true, capture: true });
   startIdleBehavior();
   console.info(`[Soso] ativo: ${NEURON_COUNT} neurônios, ${SYNAPSE_COUNT} conexões esparsas; conversa local sem API externa`);
 }

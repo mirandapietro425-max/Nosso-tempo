@@ -11,7 +11,7 @@ import { initDataManager } from './data-manager.js';
 
 // ── Config ──
 import {
-  TMDB_KEY, GALLERY_SLOTS, LS_DAILY_POPUP,
+  GALLERY_SLOTS, LS_DAILY_POPUP,
   PLAYLIST, RECADINHOS, MOOD_OPTIONS, EVENTOS,
   START_DATE, ANNIVERSARY_DAY, BDAY_MONTH, BDAY_DAY, EMILLY_BDAY_MONTH, EMILLY_BDAY_DAY,
 } from './config.js';
@@ -50,8 +50,9 @@ import {
   setEventPlaylist,
 } from './music.js';
 
-// ── Experience (novo módulo) ──
-import { initExperience } from './experience.js';
+// Preferências visuais leves; a experiência animada é carregada após a primeira pintura.
+import { filterPetalElements } from './motion-preferences.js';
+import { initVisualPreferences } from './visual-preferences.js';
 
 // ── Stickers (figurinhas) ──
 import { STICKERS as _STICKERS_DATA } from './stickers.js';
@@ -83,12 +84,15 @@ window.awardCoins = _awardCoins;
    Cada Promise é cacheada para impedir downloads e inicializações duplicadas.
    ════════════════════════════════════════════ */
 const deferredFeatures = new Map();
+let activeEventId = null;
 const featureDefinitions = {
+  experience: { load: () => import('./experience.js'), init: m => { m.setExperienceMotionMode(document.body?.dataset.motion || 'normal'); m.initExperience(activeEventId); } },
+  cats: { load: () => import('./cat-gallery.js'), init: m => m.initCatGallery() },
+  avatars: { load: () => import('./avatar-care.js'), init: m => m.initAvatarCare() },
   companion: { load: () => import('./companion/companion.js'), init: m => m.initCompanion() },
   capsule: { load: () => import('./time-capsule.js'), init: m => m.initTimeCapsule() },
   library: { load: () => import('./library.js'), init: m => m.initLibrary(db, () => { try { return localStorage.getItem('pe_active_player'); } catch { return null; } }) },
   games: { load: () => import('./games.js'), init: m => m.initGames(db) },
-  cinema: { load: () => import('./cinema.js'), init: m => m.initCinema(db) },
   watchparty: { load: () => import('./watchparty.js'), init: m => m.initWatchParty(db, (() => { try { return localStorage.getItem('pe_active_player') || null; } catch { return null; } })()) },
   museum: { load: () => import('./museum.js'), init: m => m.initMuseum() },
   album: { load: () => import('./memory-album.js'), init: m => m.initMemoryAlbum() },
@@ -114,6 +118,8 @@ function loadFeature(name) {
   return promise;
 }
 
+window._ensureSiteFeature = name => name === 'watchparty' ? loadFeature(name) : Promise.resolve(null);
+
 function observeFeature(selector, name, { rootMargin = '240px' } = {}) {
   const target = document.querySelector(selector);
   if (!target) return;
@@ -134,6 +140,34 @@ function scheduleIdleFeature(name, delay = 900) {
   }, delay);
 }
 
+function initMobileAreaIndicator() {
+  const indicator = document.querySelector('#mobile-area-indicator span');
+  const quickLinks = [...document.querySelectorAll('.mobile-quick-nav [data-area-target]')];
+  const sections = [...document.querySelectorAll('main > section[id]')];
+  if (!indicator || !sections.length || !('IntersectionObserver' in window)) return;
+  const ratios = new Map();
+  let activeId = '';
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(entry => ratios.set(entry.target.id, entry.isIntersecting ? entry.intersectionRatio : 0));
+    const next = [...ratios.entries()].sort((a, b) => b[1] - a[1]).find(([, ratio]) => ratio > 0)?.[0];
+    if (!next || next === activeId) return;
+    const previousId = activeId;
+    activeId = next;
+    const section = document.getElementById(next);
+    const headingId = section?.getAttribute('aria-labelledby');
+    const heading = headingId ? document.getElementById(headingId) : section?.querySelector('h2');
+    indicator.textContent = heading?.textContent.replace(/\s+/g, ' ').trim() || 'Início';
+    quickLinks.forEach(link => {
+      if (link.dataset.areaTarget === next) link.setAttribute('aria-current', 'location');
+      else link.removeAttribute('aria-current');
+    });
+    window.dispatchEvent(new CustomEvent('nt:active-area-change', {
+      detail: { areaId: next, previousAreaId: previousId },
+    }));
+  }, { rootMargin: '-18% 0px -62% 0px', threshold: [0, 0.1, 0.25, 0.5] });
+  sections.forEach(section => observer.observe(section));
+}
+
 /* ════════════════════════════════════════════
    BANCO LOCAL — IndexedDB, sem serviço externo
    ════════════════════════════════════════════ */
@@ -142,7 +176,6 @@ initDataManager();
 
 /* ── Referências aos documentos locais ── */
 const GALLERY_DOC      = db ? doc(db, 'gallery',       'shared') : null;
-const MOVIES_DOC       = db ? doc(db, 'movies',        'shared') : null;
 const DREAMS_DOC       = db ? doc(db, 'dreams',        'shared') : null;
 const MURAL_DOC        = db ? doc(db, 'mural',         'shared') : null;
 const MOOD_DOC         = db ? doc(db, 'mood',          'shared') : null;
@@ -174,6 +207,8 @@ try { initSurprise(); } catch(e) { console.error('initSurprise:', e); }
 try { initDaily(); } catch(e) { console.error('initDaily:', e); }
 try { initTimeline(); } catch(e) { console.error('initTimeline:', e); }
 try { initScrollReveal(); } catch(e) { console.error('initScrollReveal:', e); }
+try { initVisualPreferences(); } catch(e) { console.error('initVisualPreferences:', e); }
+try { initMobileAreaIndicator(); } catch(e) { console.error('initMobileAreaIndicator:', e); }
 
 /* ════════════════════════════════════════════
    EXPERIENCE SYSTEM
@@ -212,12 +247,10 @@ function _isDiaDossPais(d){ const s=_nthWeekday(d.getFullYear(),7,0,2); return d
     if (e.check) return e.check(day, month);
     return dynamicChecks[e.id] ? dynamicChecks[e.id]() : false;
   });
-  const activeEventId = found ? found.id : null;
-
-  // C-02: initExperience já chama initAdaptiveParticles internamente.
-  // Remover initParticles() aqui evita dois sistemas de partículas simultâneos (canvas + adaptive).
-  try { initExperience(activeEventId); } catch(e) { console.error('initExperience:', e); }
+  activeEventId = found ? found.id : null;
 })();
+
+scheduleIdleFeature('experience', 500);
 
 // ── Casinha + Pet + Quiz ──
 try { initHome(db); } catch(e) { console.error('initHome:', e); }
@@ -230,8 +263,9 @@ scheduleIdleFeature('capsule', 1400);
 
 observeFeature('#sec-biblioteca', 'library');
 observeFeature('#sec-jogos', 'games');
-observeFeature('#sec-cinema', 'cinema');
-observeFeature('#sec-filmes', 'watchparty');
+observeFeature('#sec-dueto', 'watchparty');
+observeFeature('#sec-gatinhos', 'cats');
+observeFeature('#sec-avatares', 'avatars');
 observeFeature('#sec-museu', 'museum');
 observeFeature('#sec-album-memorias', 'album');
 observeFeature('#retrospectiva-wrap', 'retrospectiva');
@@ -401,246 +435,6 @@ document.getElementById('file-input')?.addEventListener('change', async function
 window.startUpload  = startUpload;
 window.deletePhoto  = deletePhoto;
 renderGallery();
-
-/* ════════════════════════════════════════════
-   FILMES
-   ════════════════════════════════════════════ */
-const INITIAL_MOVIES = [
-  { name: "La La Land",                watched: false },
-  { name: "Diário de uma Paixão",      watched: false },
-  { name: "Como Eu Era Antes de Você", watched: false },
-];
-
-async function getMovies() {
-  if (!MOVIES_DOC) return INITIAL_MOVIES; // APP-12
-  try {
-    const snap = await getDoc(MOVIES_DOC);
-    if (snap.exists()) return snap.data().movies || INITIAL_MOVIES;
-  } catch (e) {}
-  return INITIAL_MOVIES;
-}
-
-async function saveMovies(m) {
-  if (!MOVIES_DOC) { showToast('❌ Banco de dados indisponível.'); return; }
-  try {
-    await setDoc(MOVIES_DOC, { movies: m });
-  } catch (err) {
-    showToast('❌ Erro ao salvar filmes. Tente novamente.', 4000);
-    throw err;
-  }
-}
-
-async function renderMovies() {
-  const list   = document.getElementById('movies-list');
-  if (!list) return;
-  const movies = await getMovies();
-  list.innerHTML = '';
-
-  if (movies.length === 0) {
-    list.innerHTML = '<p style="text-align:center;color:#c9a9b0;font-style:italic;">Nenhum filme ainda... Adicione o primeiro! 🎬</p>';
-    return;
-  }
-
-  movies.forEach((m, i) => {
-    const item = document.createElement('div');
-    item.className = 'movie-item' + (m.watched ? ' watched' : '');
-    item.innerHTML = `
-      <div class="movie-icon">${m.watched ? '✅' : '🎬'}</div>
-      <div class="movie-name" onclick="openMovieModal(${i})">${sanitizeHTML(m.name)}</div>
-      <button class="movie-check" onclick="toggleMovie(${i})">${m.watched ? '✓' : ''}</button>
-      <button class="movie-del" onclick="deleteMovie(${i})">✕</button>`;
-    list.appendChild(item);
-  });
-}
-
-let _addingMovie = false;
-async function addMovie() {
-  if (_addingMovie) return;
-  const input = document.getElementById('movie-input');
-  const name  = input?.value.trim();
-  if (!name) { showToast('✏️ Escreve o nome do filme!'); return; }
-  _addingMovie = true;
-  try {
-    const movies = await getMovies();
-    movies.push({ name, watched: false, comments: [] });
-    await saveMovies(movies);
-    if (input) input.value = '';
-    renderMovies();
-    showToast('🎬 Filme adicionado!');
-  } finally {
-    _addingMovie = false;
-  }
-}
-
-async function toggleMovie(i) {
-  try {
-    const movies = await getMovies();
-    movies[i].watched = !movies[i].watched;
-    await saveMovies(movies);
-    renderMovies();
-    if (movies[i].watched) showToast('✅ Assistido! 🥰');
-  } catch (err) {
-    showToast('❌ Erro ao salvar. Tente novamente.', 4000);
-  }
-}
-
-let _deletingMovie = false;
-async function deleteMovie(i) {
-  if (_deletingMovie) return;
-  if (!confirm('Remover este filme?')) return;
-  _deletingMovie = true;
-  try {
-    const movies = await getMovies();
-    movies.splice(i, 1);
-    await saveMovies(movies);
-    renderMovies();
-  } finally { _deletingMovie = false; }
-}
-
-// ── Movie Modal ──
-let movieModalIndex  = null;
-let movieModalAuthor = 'Pietro';
-let _movieFetchId    = 0; // incrementado a cada abertura para cancelar fetches anteriores
-let _movieAbortCtrl  = null; // BUG-M2: AbortController para abortar fetches anteriores em voo
-
-async function openMovieModal(i) {
-  movieModalIndex  = i;
-  const fetchId    = ++_movieFetchId; // APP-8: ID único para este fetch
-  // BUG-M2: aborta fetches anteriores que ainda estão em voo
-  if (_movieAbortCtrl) { _movieAbortCtrl.abort(); }
-  _movieAbortCtrl = new AbortController();
-  const signal = _movieAbortCtrl.signal;
-  // Reset author para Pietro a cada abertura
-  movieModalAuthor = 'Pietro';
-  document.getElementById('movie-btn-pietro')?.classList.add('active');
-  document.getElementById('movie-btn-emilly')?.classList.remove('active');
-  const movies = await getMovies();
-  const m = movies[i];
-  document.getElementById('movie-modal-title').textContent = m.name;
-  document.getElementById('movie-modal-trailer').innerHTML = '<p style="text-align:center;color:#c9a9b0;font-size:0.85rem;">⏳ Buscando trailer...</p>';
-  document.getElementById('movie-modal-poster-area').innerHTML = '<div class="movie-modal-poster-placeholder">🎬</div>';
-  document.getElementById('movie-modal-overlay').classList.add('show');
-  renderMovieComments(m.comments || []);
-
-  try {
-    const search  = await fetch(`https://api.themoviedb.org/3/search/movie?api_key=${TMDB_KEY}&query=${encodeURIComponent(m.name)}&language=pt-BR`, { signal });
-    const sData   = await search.json();
-    const movie   = sData.results?.[0];
-
-    if (movie) {
-      if (fetchId !== _movieFetchId) return; // APP-8: modal fechado ou outro filme aberto
-      if (movie.poster_path) {
-        document.getElementById('movie-modal-poster-area').innerHTML =
-          `<img class="movie-modal-poster" src="https://image.tmdb.org/t/p/w780${movie.poster_path}" alt="${m.name}">`;
-      }
-      const videos  = await fetch(`https://api.themoviedb.org/3/movie/${movie.id}/videos?api_key=${TMDB_KEY}&language=pt-BR`, { signal });
-      if (fetchId !== _movieFetchId) return; // APP-8: guard após fetch de vídeos PT-BR
-      const vData   = await videos.json();
-      let trailer   = vData.results?.find(v => v.type === 'Trailer' && v.site === 'YouTube');
-
-      if (!trailer) {
-        const vEn     = await fetch(`https://api.themoviedb.org/3/movie/${movie.id}/videos?api_key=${TMDB_KEY}`, { signal });
-        if (fetchId !== _movieFetchId) return; // APP-8: guard após fetch de vídeos EN
-        const vEnData = await vEn.json();
-        trailer       = vEnData.results?.find(v => v.type === 'Trailer' && v.site === 'YouTube');
-      }
-
-      document.getElementById('movie-modal-trailer').innerHTML = trailer
-        ? `<iframe width="100%" height="220" src="https://www.youtube.com/embed/${trailer.key}?autoplay=0&rel=0" frameborder="0" sandbox="allow-scripts allow-same-origin allow-presentation" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen style="border-radius:16px;display:block;"></iframe>`
-        : '<p style="text-align:center;color:#c9a9b0;font-size:0.85rem;font-style:italic;">Trailer não encontrado 😕</p>';
-    } else {
-      document.getElementById('movie-modal-trailer').innerHTML =
-        '<p style="text-align:center;color:#c9a9b0;font-size:0.85rem;font-style:italic;">Filme não encontrado 😕</p>';
-    }
-  } catch (e) {
-    if (e.name === 'AbortError') return; // BUG-M2: fetch abortado intencionalmente — não mostrar erro
-    document.getElementById('movie-modal-trailer').innerHTML =
-      '<p style="text-align:center;color:#c9a9b0;font-size:0.85rem;font-style:italic;">Erro ao buscar trailer 😕</p>';
-  }
-}
-
-function closeMovieModal() {
-  document.getElementById('movie-modal-overlay').classList.remove('show');
-  document.getElementById('movie-modal-trailer').innerHTML = '';
-  movieModalIndex = null;
-}
-
-function selectMovieAuthor(name) {
-  movieModalAuthor = name;
-  document.getElementById('movie-btn-pietro')?.classList.toggle('active', name === 'Pietro');
-  document.getElementById('movie-btn-emilly')?.classList.toggle('active', name === 'Emilly');
-}
-
-function renderMovieComments(comments) {
-  const list = document.getElementById('movie-modal-comments');
-  if (!list) return;
-  if (!comments?.length) {
-    list.innerHTML = '<p style="text-align:center;color:#c9a9b0;font-size:0.85rem;font-style:italic;">Nenhum comentário ainda 💬</p>';
-    return;
-  }
-  list.innerHTML = '';
-  comments.forEach((c, i) => {
-    const div = document.createElement('div');
-    div.className = 'movie-modal-comment ' + c.author.toLowerCase();
-    div.innerHTML = `
-      <button class="movie-modal-comment-del" onclick="deleteMovieComment(${i})">✕</button>
-      <div class="movie-modal-comment-author">${sanitizeHTML(c.author)} ${c.author === 'Pietro' ? '💙' : '💗'}</div>
-      <div class="movie-modal-comment-text">${sanitizeHTML(c.text)}</div>`;
-    list.appendChild(div);
-  });
-}
-
-let _addingMovieComment = false;
-async function addMovieComment() {
-  if (_addingMovieComment) return;
-  const input = document.getElementById('movie-modal-comment-input');
-  const text  = input?.value.trim();
-  if (!text || movieModalIndex === null) return;
-  _addingMovieComment = true;
-  try {
-    const movies = await getMovies();
-    if (!movies[movieModalIndex].comments) movies[movieModalIndex].comments = [];
-    movies[movieModalIndex].comments.push({ author: movieModalAuthor, text });
-    await saveMovies(movies);
-    if (input) input.value = '';
-    renderMovieComments(movies[movieModalIndex].comments);
-    showToast('💬 Comentário adicionado!');
-  } finally {
-    _addingMovieComment = false;
-  }
-}
-
-let _deletingMovieComment = false;
-async function deleteMovieComment(i) {
-  if (movieModalIndex === null) return;
-  if (_deletingMovieComment) return;
-  if (!confirm('Remover este comentário?')) return;
-  _deletingMovieComment = true;
-  try {
-    const movies = await getMovies();
-    if (!movies[movieModalIndex]) return;
-    if (!movies[movieModalIndex].comments) movies[movieModalIndex].comments = [];
-    movies[movieModalIndex].comments.splice(i, 1);
-    await saveMovies(movies);
-    renderMovieComments(movies[movieModalIndex].comments);
-  } finally {
-    _deletingMovieComment = false;
-  }
-}
-
-window.addMovie          = addMovie;
-window.toggleMovie       = toggleMovie;
-window.deleteMovie       = deleteMovie;
-window.openMovieModal    = openMovieModal;
-window.closeMovieModal   = closeMovieModal;
-window.selectMovieAuthor = selectMovieAuthor;
-window.addMovieComment   = addMovieComment;
-window.deleteMovieComment = deleteMovieComment;
-renderMovies();
-
-// FIX Bug Enter: movie-input e movie-modal-comment-input respondem à tecla Enter
-document.getElementById('movie-input')?.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addMovie(); } });
-document.getElementById('movie-modal-comment-input')?.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addMovieComment(); } });
 
 /* ════════════════════════════════════════════
    MURAL
@@ -2082,20 +1876,26 @@ window.shareLocation = shareLocation;
     // FIX Bug 11: limita elementos simultâneos no DOM para evitar acúmulo em sessões longas
     const existing = document.querySelectorAll('._event-spawn-el').length;
     if (existing >= 12) return; // reduzido de 18 → 12 para menos compositing layers
+    const motionMode = document.documentElement.dataset.motion || 'normal';
+    if (motionMode === 'off' || document.hidden) return;
+    const elements = filterPetalElements(evento.elements, document.documentElement.dataset.petals !== 'off');
+    if (!elements.length) return;
 
     const el = document.createElement('div');
     el.className = '_event-spawn-el'; // classe para contar e limpar
-    el.textContent = evento.elements[Math.floor(Math.random() * evento.elements.length)];
+    el.textContent = elements[Math.floor(Math.random() * elements.length)];
 
     // Aniversários: elementos maiores e mais rápidos
     const isAniv = evento.id.startsWith('aniv-');
     const isMesv = evento.id === 'mesversario';
     const size   = isAniv ? Math.random()*24+16 : Math.random()*18+12;
     const speed  = isAniv ? Math.random()*4+4   : Math.random()*6+6;
+    const drift  = Math.round((Math.random() - 0.5) * (motionMode === 'soft' ? 100 : 200));
 
-    el.style.cssText = `position:fixed;left:${Math.random()*100}vw;top:-60px;font-size:${size}px;z-index:9996;pointer-events:none;will-change:transform;animation:petalFall ${speed}s linear forwards;`;
+    el.style.cssText = `position:fixed;left:${Math.random()*100}vw;top:-60px;font-size:${size}px;z-index:9996;pointer-events:none;will-change:transform;animation:petalFall ${speed}s linear forwards;--original-animation-duration:${speed}s;--drift:${drift}px;`;
     document.body.appendChild(el);
-    setTimeout(() => el.remove(), 14000);
+    const durationScale = motionMode === 'soft' ? 1.8 : 1;
+    setTimeout(() => el.remove(), Math.max(14000, speed * durationScale * 1000 + 500));
   }
 
   // Aniversários: efeito mais intenso (fogos)
@@ -2108,11 +1908,14 @@ window.shareLocation = shareLocation;
   // Fogos para aniversários — bolhas coloridas subindo
   if (isAniv) {
     function spawnFirework() {
+      const motionMode = document.documentElement.dataset.motion || 'normal';
+      if (motionMode === 'off' || document.hidden) return;
       const colors = ['#ff6b9d','#c44dff','#4dc8ff','#ffd93d','#ff6b6b','#6bcb77'];
       for (let i = 0; i < 4; i++) { // reduzido: era 8 pontos
         const dot = document.createElement('div');
         const angle = (i / 8) * Math.PI * 2;
         const dist  = Math.random() * 80 + 40;
+        const duration = (Math.random() * 0.8 + 0.4) * (motionMode === 'soft' ? 1.8 : 1);
         dot.style.cssText = `
           position:fixed;
           left:${Math.random()*80+10}vw;
@@ -2122,7 +1925,7 @@ window.shareLocation = shareLocation;
           background:${colors[Math.floor(Math.random()*colors.length)]};
           z-index:9995;pointer-events:none;
           transform:translate(0,0);
-          transition:transform ${Math.random()*0.8+0.4}s ease-out, opacity 0.8s ease-out;
+          transition:transform ${duration}s ease-out, opacity ${0.8 * (motionMode === 'soft' ? 1.8 : 1)}s ease-out;
           opacity:1;
         `;
         document.body.appendChild(dot);

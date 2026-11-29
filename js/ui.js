@@ -4,7 +4,8 @@
    Contador, Timeline Observer
    ═══════════════════════════════════════════════ */
 
-import { START_DATE, RECADINHOS, LS_DAILY_POPUP } from './config.js';
+import { START_DATE, RECADINHOS, LS_DAILY_POPUP, ANNIVERSARY_DAY } from './config.js';
+import { formatOccasionDate, getNextMonthlyOccasion } from './occasion-countdown.js';
 
 // ── TOAST ──────────────────────────────────────
 export function showToast(msg, ms = 3000) {
@@ -63,54 +64,32 @@ export function initCounter() {
 
 // ── PRÓXIMO ANIVERSÁRIO ─────────────────────────
 export function initAnniversary() {
-  const now    = new Date();
-  const day    = now.getDate();
-  const month  = now.getMonth();
-  const year   = now.getFullYear();
-
-  // Próximo dia 11
-  let next11 = new Date(year, month, 11, 0, 0, 0);
-  if (day >= 11) next11 = new Date(year, month + 1, 11, 0, 0, 0);
-
-  // Mês anterior
-  const prev11 = new Date(next11.getFullYear(), next11.getMonth() - 1, 11, 0, 0, 0);
-
-  const diff      = next11 - now;
-  const total     = next11 - prev11;
-  const elapsed   = now - prev11;
-  const progress  = Math.min(100, Math.max(0, (elapsed / total) * 100));
-
-  const dDias  = Math.floor(diff / 86400000);
-  const dHoras = Math.floor((diff % 86400000) / 3600000);
-  const dMins  = Math.floor((diff % 3600000) / 60000);
+  const timeZone = 'America/Sao_Paulo';
+  const occasion = getNextMonthlyOccasion(new Date(), ANNIVERSARY_DAY, timeZone);
 
   const daysEl    = document.getElementById('days-next');
   const labelEl   = document.getElementById('anniv-label');
   const fillEl    = document.getElementById('progress-fill');
+  const dateEl    = document.getElementById('anniv-next-date');
 
-  if (day === 11) {
+  if (dateEl) dateEl.textContent = `Próximo mesversário: ${formatOccasionDate(occasion.next, timeZone)}.`;
+  if (occasion.isToday) {
     if (daysEl) daysEl.textContent = '🥂';
-    if (labelEl) labelEl.textContent = 'Hoje é nosso dia especial! Feliz mesversário! 💕';
+    if (labelEl) labelEl.textContent = `Hoje, ${formatOccasionDate(occasion.today, timeZone)}, é nosso mesversário! 💕`;
   } else {
-    if (daysEl)  daysEl.textContent = `${dDias}d ${dHoras}h ${dMins}min`;
-    if (labelEl) labelEl.textContent = 'para o nosso mesversário 💕';
+    if (daysEl) daysEl.textContent = `${occasion.days}d ${occasion.hours}h ${occasion.minutes}min`;
+    if (labelEl) labelEl.textContent = `até nosso mesversário em ${formatOccasionDate(occasion.next, timeZone)} 💕`;
   }
 
-  if (fillEl) fillEl.style.width = `${progress.toFixed(1)}%`;
+  if (fillEl) fillEl.style.width = `${occasion.progressPercent.toFixed(1)}%`;
 }
 
 // ── CARTA SURPRESA ──────────────────────────────
 let _surpriseTimer = null;
 export function initSurprise() {
-  const now   = new Date();
-  const day   = now.getDate();
-  const month = now.getMonth();
-  const year  = now.getFullYear();
-
-  let next11  = new Date(year, month, 11, 0, 0, 0);
-  if (day >= 11) next11 = new Date(year, month + 1, 11, 0, 0, 0);
-
-  const isOpen     = day === 11;
+  const timeZone = 'America/Sao_Paulo';
+  const occasion = getNextMonthlyOccasion(new Date(), ANNIVERSARY_DAY, timeZone);
+  const isOpen     = occasion.isToday;
   const lockedEl   = document.getElementById('surprise-locked');
   const openEl     = document.getElementById('surprise-open');
   const countdown  = document.getElementById('surprise-countdown');
@@ -119,14 +98,16 @@ export function initSurprise() {
   if (openEl)   openEl.style.display   = isOpen ? 'block' : 'none';
 
   if (!isOpen && countdown) {
-    const diff = next11 - now;
-    const d    = Math.floor(diff / 86400000);
-    const h    = Math.floor((diff % 86400000) / 3600000);
-    const m    = Math.floor((diff % 3600000) / 60000);
-    countdown.textContent = `Faltam ${d} dia${d !== 1 ? 's' : ''}, ${h}h e ${m}min`;
+    const dayLabel = formatOccasionDate(occasion.next, timeZone);
+    countdown.textContent = `Faltam ${occasion.days} dia${occasion.days !== 1 ? 's' : ''}, ${occasion.hours}h e ${occasion.minutes}min para ${dayLabel}`;
     // Bug F fix: cancela timer anterior antes de criar novo para evitar acúmulo
     clearTimeout(_surpriseTimer);
     _surpriseTimer = setTimeout(initSurprise, 60000);
+  } else if (isOpen) {
+    clearTimeout(_surpriseTimer);
+    const now = new Date();
+    const nextMinute = new Date(now.getTime() + 60_000);
+    _surpriseTimer = setTimeout(initSurprise, Math.max(1000, nextMinute - now));
   }
 }
 

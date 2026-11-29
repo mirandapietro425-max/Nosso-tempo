@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════
-   PIETRO & EMILLY — sw.js v101
+   PIETRO & EMILLY — sw.js v111
    Service Worker · Cache · Offline Support
 
    BUGS CORRIGIDOS nesta versão (v57):
@@ -18,18 +18,17 @@
    BUG-SW4: Cache de imagens não tinha limite → crescia indefinidamente.
              Implementado trim LRU com máximo de 120 entradas.
 
-   INTEGRAÇÃO v58:
-   Cinema refatorado para arquitetura modular (cinema-state, cinema-player,
-   cinema-catalog, cinema-tmdb) — todos adicionados ao STATIC_ASSETS.
+   O catálogo legado de filmes/séries foi removido; o Cinema em Dupla mantém
+   convites, notificações e links do YouTube escolhidos pelo casal.
 
    CORREÇÕES MANTIDAS de versões anteriores:
    BUG-1:  externalHosts usa hostname real (gstatic.com, não substring firebasejs).
    BUG-5:  skipWaiting() só via mensagem SKIP_WAITING (evita tela em branco).
-   BUG-11: /emojis/Rapunzel/ Angry e Happy removidos — stickers.js usa /Princesas/.
-   BUG-R:  todos os domínios de streaming PT-BR em externalHosts.
-   ═══════════════════════════════════════════════ */
+  BUG-11: /emojis/Rapunzel/ Angry e Happy removidos — stickers.js usa /Princesas/.
+  BUG-R:  todos os domínios de streaming PT-BR em externalHosts.
+  ═══════════════════════════════════════════════ */
 
-const CACHE_VERSION = 'v108'; // Passaporte offline e piano tátil atualizados
+const CACHE_VERSION = 'v111'; // Pétalas locais e experiência visual sob demanda
 const CACHE_STATIC  = `pe-static-${CACHE_VERSION}`;
 const CACHE_DYNAMIC = `pe-dynamic-${CACHE_VERSION}`;
 const CACHE_IMAGES  = `pe-images-${CACHE_VERSION}`;
@@ -48,7 +47,6 @@ const STATIC_ASSETS = [
   '/css/home.css',
   '/css/mobile.css',
   '/css/games.css',
-  '/css/cinema.css',
   '/css/companion.css',
   '/css/mural.css',
   '/css/performance.css',
@@ -56,21 +54,26 @@ const STATIC_ASSETS = [
   '/css/redesign.css',
   '/css/visual-refresh.css',
   '/css/date-passport.css',
+  '/css/study-hub.css',
+  '/css/family-areas.css',
   '/js/app.js',
-  '/js/date-passport.js',
   '/js/local-db.js',
   '/js/local-media.js',
   '/js/data-manager.js',
   '/js/config.js',
   '/js/ui.js',
+  '/js/occasion-countdown.js',
   '/js/music.js',
   '/js/stickers.js',
-  '/js/experience.js',
+  '/js/visual-preferences.js',
+  '/js/motion-preferences.js',
   '/js/home.js',
   '/js/love-city-core.js',
 ];
 
 // ── INSTALL ──
+// Áreas grandes seguem sob demanda: networkFirst as guarda em CACHE_DYNAMIC
+// quando cada import() é solicitado, sem baixá-las na instalação inicial.
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_STATIC)
@@ -150,13 +153,8 @@ const EXTERNAL_HOSTS = [
   'gstatic.com', 'googleapis.com',
   'cdnjs.cloudflare.com',
   'fonts.googleapis.com', 'fonts.gstatic.com',
-  'themoviedb.org', 'image.tmdb.org',
   'youtube.com', 'youtu.be', 'ytimg.com',
   'nominatim.openstreetmap.org', 'tile.openstreetmap.org',
-  'superflixapi.rest', 'superflixapi.run', 'superflixapi.top', 'superflixapi.my',
-  'warezcdn.com', 'warezcdn.com.br',
-  'cineembed.com', 'vidlink.pro',
-  'vidsrc.cc', 'vidsrc.me', 'vidsrc.to',
 ];
 
 // ── FETCH: estratégias diferenciadas por tipo ──

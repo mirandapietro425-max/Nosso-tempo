@@ -130,7 +130,7 @@ export function updateLoveCore(updaterFn) {
 
 const DISTRICTS = {
   home  : { icon: '🏡', label: 'Nossa Casinha', sectionId: 'sec-casinha', points: 5  },
-  cinema: { icon: '🎬', label: 'Cinema',         sectionId: 'sec-cinema',  points: 10 },
+  cinema: { icon: '🎬', label: 'Cinema',         sectionId: 'sec-dueto',   points: 10 },
   games : { icon: '🎮', label: 'Arcade',         sectionId: 'sec-jogos',   points: 8  },
   music : { icon: '🎵', label: 'Músicas',        sectionId: 'sec-musica',  points: 5  },
   galeria:{ icon: '📸', label: 'Galeria',        sectionId: 'sec-galeria', points: 7  },
