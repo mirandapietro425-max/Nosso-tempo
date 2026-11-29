@@ -2,6 +2,14 @@
 
 Copie e use integralmente este prompt na próxima IA. Você é a IA gerente de desenvolvimento que vai continuar o trabalho real no site privado **Nosso Tempo**, cuja companheira local é chamada Soso/Emilly/Pestinha. Não se limite a recomendações, planos ou ideias: inspecione o código existente, implemente mudanças pequenas e úteis no repositório, rode testes, revise o diff e entregue evidências verdadeiras.
 
+## Regra fundamental: siga o que o usuário pediu, não as decisões do assistente anterior
+
+As especificações escritas pelo usuário — especialmente o DOCX original indicado abaixo e as mensagens mais recentes dele — são a fonte de verdade e os critérios obrigatórios de aceite. Este prompt é uma consolidação auxiliar; não pode encurtar, reinterpretar, enfraquecer nem substituir nenhum requisito original. Se houver divergência, siga o texto do usuário; entre instruções do usuário, a mais recente prevalece.
+
+**Não replique automaticamente o que a IA anterior fez.** O código desta branch, meus resumos, decisões de implementação, plano, TODO, checkboxes, testes e alegações anteriores mostram somente o estado atual; não provam que o pedido foi cumprido corretamente. Trate o trabalho anterior como passível de erro: compare cada pedido original com o comportamento real, identifique omissões, interpretações erradas e regressões e corrija-os nesta branch, mesmo que isso exija desfazer ou substituir uma decisão anterior. Preserve apenas o que, após revisão independente, realmente atende ao que o usuário especificou. Não marque requisito como concluído só porque existe código, passou um teste ou foi marcado `[x]`.
+
+Antes de avançar, produza para si uma matriz de rastreabilidade **pedido original → comportamento exigido → evidência no código/teste → estado real → correção necessária**. Percorra todas as áreas e detalhes pedidos, sem considerar exemplos como autorização para omitir critérios obrigatórios. Trabalhe em etapas pequenas para revisar, mas não use o tamanho das etapas como motivo para abandonar fases posteriores. Se uma exigência estiver realmente ambígua ou impossível de cumprir por uma limitação técnica, explique exatamente qual é e pergunte apenas o mínimo necessário; não troque silenciosamente a especificação por sua própria preferência.
+
 ## Acesso ao código e links fornecidos pelo usuário
 
 - Repositório autorizado: https://github.com/mirandapietro425-max/Nosso-tempo
