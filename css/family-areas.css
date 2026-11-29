@@ -24,6 +24,10 @@
 .avatar-care-card[hidden] { display: none; }
 .avatar-care-card { min-width: 0; padding: 1rem; border: 1px solid rgba(129,77,104,.16); border-radius: 22px; background: linear-gradient(145deg,#fffdf9,#f8edf0); box-shadow: 0 12px 32px rgba(66,43,59,.08); }
 .avatar-care-card h3 { margin: .35rem 0 .8rem; color: #493447; font-family: 'Playfair Display', Georgia, serif; font-size: 1.25rem; text-align: center; }
+.avatar-care-status { min-height: 2.5em; margin: -.3rem 0 .7rem; color: #9a657c; font-size: .72rem; line-height: 1.4; text-align: center; }
+.avatar-care-card[data-avatar-state="recebeu-video"] { border-color: #d06b87; box-shadow: 0 0 0 3px rgba(208,107,135,.12), 0 14px 34px rgba(66,43,59,.12); }
+.avatar-care-card[data-care-profile] { position: relative; }
+.avatar-care-card[data-care-profile]::before { content: 'estado local'; position: absolute; top: .75rem; right: .75rem; padding: .18rem .42rem; border-radius: 999px; color: #986b7e; background: rgba(255,255,255,.72); font-size: .58rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
 .avatar-care-portrait { display: block; width: min(100%, 220px); height: auto; aspect-ratio: 4 / 5; margin: 0 auto .75rem; border: 3px solid rgba(255,255,255,.9); border-radius: 18px; object-fit: contain; background: #f4e9e0; box-shadow: 0 8px 24px rgba(66,43,59,.13); }
 .avatar-care-metrics { display: grid; gap: .55rem; }
 .avatar-care-metric { display: grid; grid-template-columns: 5.5rem minmax(0,1fr) 2.8rem; align-items: center; gap: .5rem; color: #6c5366; font-size: .76rem; }
