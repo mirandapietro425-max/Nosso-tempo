@@ -14,7 +14,7 @@ export function classifyWakeUtterance(input, conversationActive = false) {
 
   const withoutWake = normalized.replace(/^(?:ei\s+)?soso\b\s*/, '').trim();
   const stopText = withoutWake.replace(/\s+soso$/, '').trim();
-  const stopCommand = /^(?:agora nao|fica quiet(?:o|a|inho|inha)|pode parar(?: de ouvir)?|para(?: de ouvir)?|pare(?: de ouvir)?|silencio|chega|desliga (?:o )?microfone|nao escuta mais|nao me ouca mais)$/;
+  const stopCommand = /^(?:agora nao(?: fica quiet(?:o|a|inho|inha))?|fica quiet(?:o|a|inho|inha)|pode parar(?: de ouvir)?|para(?: de ouvir)?|pare(?: de ouvir)?|silencio|chega|desliga (?:o )?microfone|nao escuta mais|nao me ouca mais)$/;
   if (stopCommand.test(stopText)) return { type: 'stop', text: '' };
 
   const wakeMatch = normalized.match(/^(?:ei\s+)?soso\b/);

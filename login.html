@@ -154,12 +154,12 @@
     <h1>Nosso Tempo</h1>
     <p class="pair-description">
       Que bom ter você aqui. Este cantinho guarda um pouco da nossa história.
-      Autorize este aparelho para continuar de onde paramos.
+      Autorize este navegador para continuar de onde paramos.
     </p>
     <form id="pair-form">
       <label for="pairing-code">Código de pareamento</label>
       <input id="pairing-code" name="code" type="text" inputmode="text" autocomplete="one-time-code" autocapitalize="none" spellcheck="false" maxlength="256" required aria-describedby="pairing-help status" placeholder="Digite seu código">
-      <p id="pairing-help" class="pair-help">Este código é necessário apenas para autorizar um aparelho novo.</p>
+      <p id="pairing-help" class="pair-help">Este código é necessário apenas para autorizar um navegador novo.</p>
       <button id="submit" type="submit">Entrar no nosso espaço ♡</button>
       <p id="status" class="pair-status" role="status" aria-live="polite"></p>
     </form>
@@ -184,7 +184,7 @@
           body: JSON.stringify({ code: form.elements.code.value.trim() }),
         });
         const result = await response.json();
-        if (!response.ok) throw new Error(result.error || 'Não foi possível autorizar este aparelho.');
+        if (!response.ok) throw new Error(result.error || 'Não foi possível autorizar este navegador.');
         location.replace('/');
       } catch (error) {
         status.textContent = error.message || 'Falha ao autorizar. Tente novamente.';

@@ -33,11 +33,13 @@ if (gameCatalog) {
   assert.match(gameCatalog, /const modeLabel = g\.solo \? '🎹 Solo' : '👥 Dupla'/, 'Os selos solo/dupla devem refletir o tipo do jogo.');
 }
 if (serviceWorker) {
-  assert.match(serviceWorker, /CACHE_VERSION\s*=\s*'v104'/, 'O cache precisa ser invalidado para este conjunto de mudanças.');
+  assert.match(serviceWorker, /CACHE_VERSION\s*=\s*'v108'/, 'O cache precisa ser invalidado para este conjunto de mudanças.');
   assert.doesNotMatch(serviceWorker, /'\/piano-3d\.html'/, 'HTML privado do piano não deve entrar no pré-cache offline.');
   assert.match(serviceWorker, /'\/css\/piano-3d-touch\.css'/, 'O CSS tátil deve entrar no pré-cache offline.');
   assert.doesNotMatch(serviceWorker, /'\/assets\/piano-kittens\.png'/, 'A arte protegida não deve entrar no pré-cache offline.');
 }
+assert.match(touchCss, /\.piano-key\.black::before\{[^}]*pointer-events:none/, 'O brilho das teclas pretas deve usar ::before para preservar o indicador de dedilhado.');
+assert.match(touchCss, /\.piano-key\[data-finger\]::after\{content:attr\(data-finger\)/, 'Os números de dedilhado devem permanecer no ::after.');
 
 assert.match(page, /id="scene"/, 'A página deve manter o canvas WebGL.');
 assert.match(page, /getContext\('webgl'/, 'A cena deve renderizar com WebGL.');
@@ -70,6 +72,8 @@ assert.match(page, /data-finger/, 'A tecla-alvo deve indicar o dedo sugerido.');
 assert.match(page, /function markSustained/, 'O sustain deve ter estado visual próprio.');
 assert.match(page, /master\.gain\.value=soundVolume/, 'O volume escolhido antes da primeira nota deve inicializar o ganho mestre.');
 assert.match(page, /if\(activeSounds\.has\(midi\)\)\{if\(!sustain\)return;noteOffForce\(midi\);\}/, 'Com sustain ligado, repetir uma nota deve permitir rearticulação sem duplicar notas normais.');
+assert.match(page, /piano body: a readable baby-grand silhouette/, 'A cena deve usar a nova silhueta de piano de cauda.');
+assert.match(page, /for\(const x of \[-\.42,0,\.42\]\)draw\(box/, 'A base deve incluir três pedais visíveis.');
 assert.match(page, /const blackWidth='clamp\(28px, 12%, 58px\)';button\.style\.width=blackWidth;button\.style\.left=`calc\(\$\{whiteIndex\*12\.5\}% - clamp\(14px, 6%, 29px\)\)`/, 'A tecla preta deve ser centralizada pela largura efetiva, inclusive quando o mínimo em pixels prevalece.');
 assert.match(touchCss, /\.piano-key\.white\{[^}]*inset 0 -7px 0/, 'As teclas brancas devem ter bisel frontal tátil.');
 assert.match(touchCss, /\.piano-key\.black\{[^}]*inset 0 -5px 0/, 'As teclas pretas devem ter relevo e acabamento próprios.');

@@ -29,7 +29,7 @@
    BUG-R:  todos os domínios de streaming PT-BR em externalHosts.
    ═══════════════════════════════════════════════ */
 
-const CACHE_VERSION = 'v106'; // Lazy loading real: módulos pesados entram somente quando usados
+const CACHE_VERSION = 'v108'; // Passaporte offline e piano tátil atualizados
 const CACHE_STATIC  = `pe-static-${CACHE_VERSION}`;
 const CACHE_DYNAMIC = `pe-dynamic-${CACHE_VERSION}`;
 const CACHE_IMAGES  = `pe-images-${CACHE_VERSION}`;
@@ -57,6 +57,7 @@ const STATIC_ASSETS = [
   '/css/visual-refresh.css',
   '/css/date-passport.css',
   '/js/app.js',
+  '/js/date-passport.js',
   '/js/local-db.js',
   '/js/local-media.js',
   '/js/data-manager.js',

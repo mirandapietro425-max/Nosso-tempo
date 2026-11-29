@@ -3,6 +3,30 @@ import { createHmac, randomBytes, scryptSync, timingSafeEqual } from 'node:crypt
 const COOKIE = 'nosso_tempo_session';
 const SESSION_TTL_SECONDS = 180 * 24 * 60 * 60;
 const ALLOWED_USERS = new Set(['pietro', 'emilly']);
+const PAIR_ATTEMPT_WINDOW_MS = 5 * 60 * 1000;
+const MAX_PAIR_ATTEMPTS = 5;
+const pairAttemptWindows = new Map();
+
+function allowPairAttempt(req, now = Date.now()) {
+  const ip = String(req.headers?.['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown')
+    .split(',')[0].trim().slice(0, 100) || 'unknown';
+  let bucket = pairAttemptWindows.get(ip);
+  if (!bucket || now - bucket.startedAt >= PAIR_ATTEMPT_WINDOW_MS) {
+    if (pairAttemptWindows.size >= 1000) {
+      for (const [key, entry] of pairAttemptWindows) {
+        if (now - entry.startedAt >= PAIR_ATTEMPT_WINDOW_MS) pairAttemptWindows.delete(key);
+      }
+      if (pairAttemptWindows.size >= 1000) pairAttemptWindows.delete(pairAttemptWindows.keys().next().value);
+    }
+    pairAttemptWindows.set(ip, { startedAt: now, count: 1 });
+    return { allowed: true };
+  }
+  if (bucket.count >= MAX_PAIR_ATTEMPTS) {
+    return { allowed: false, retryAfter: Math.max(1, Math.ceil((bucket.startedAt + PAIR_ATTEMPT_WINDOW_MS - now) / 1000)) };
+  }
+  bucket.count += 1;
+  return { allowed: true };
+}
 
 function equal(a, b) {
   const left = Buffer.from(String(a));
@@ -41,6 +65,11 @@ export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') return res.status(405).json({ error: 'Método não permitido.' });
   if (rejectOrigin(req)) return res.status(403).json({ error: 'Origem inválida.' });
+  const attempt = allowPairAttempt(req);
+  if (!attempt.allowed) {
+    res.setHeader('Retry-After', String(attempt.retryAfter));
+    return res.status(429).json({ error: 'Muitas tentativas de pareamento. Aguarde antes de tentar novamente.' });
+  }
 
   const secret = process.env.SESSION_SECRET;
   if (!secret || secret.length < 32) return res.status(503).json({ error: 'A proteção ainda não está configurada.' });

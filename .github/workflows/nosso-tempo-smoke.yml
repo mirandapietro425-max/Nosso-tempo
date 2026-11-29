@@ -31,8 +31,14 @@ jobs:
         run: node --experimental-default-type=module tests/pestinha-knowledge-smoke.mjs
       - name: Conhecimento dos projetos do Soso
         run: node --experimental-default-type=module tests/project-knowledge-smoke.mjs
+      - name: Conhecimento ampliado dos projetos do Soso
+        run: node --experimental-default-type=module tests/pestinha-project-knowledge-smoke.mjs
+      - name: Intenções musicais sem efeitos colaterais
+        run: node --experimental-default-type=module tests/pestinha-music-intents.mjs
       - name: Integração real do Soso com music.js
         run: node --experimental-default-type=module tests/pestinha-music-integration.mjs
+      - name: Sessão contínua de voz
+        run: node --experimental-default-type=module tests/pestinha-voice-session.mjs
       - name: Voz e interpretação musical
         run: node --experimental-default-type=module tests/pestinha-voice-music-smoke.mjs
       - name: Segurança e cancelamento do Soso
@@ -41,6 +47,16 @@ jobs:
         run: node --experimental-default-type=module tests/ui-wiring-smoke.mjs
       - name: Cinema em Dupla remoto e notificações
         run: node --experimental-default-type=module tests/watchparty-remote-smoke.mjs
+      - name: Acesso privado e pareamento de navegador
+        run: node --experimental-default-type=module tests/private-access-smoke.mjs
+      - name: Piano das Estrelas 3D
+        run: node --experimental-default-type=module tests/piano3d-smoke.mjs
+      - name: Casa 3D integrada
+        run: node --experimental-default-type=module tests/nossa-casa-3d-smoke.mjs
+      - name: Mural responsivo
+        run: node --experimental-default-type=module tests/mural-ui-smoke.mjs
+      - name: Renderização gradual
+        run: node --experimental-default-type=module tests/performance-smoke.mjs
       - name: Sintaxe dos endpoints
         run: |
           node --check api/pestinha/music-search.mjs

@@ -1,15 +1,23 @@
 import assert from 'node:assert/strict';
+import { scryptSync } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { signSession, getSessionFromRequest } from '../api/_lib/session.js';
 import authLogin from '../api/auth/login.js';
+import authPair from '../api/auth/pair.js';
 import authMe from '../api/auth/me.js';
 import pestinhaMemory from '../api/pestinha-memory.js';
 
 const proxySource = readFileSync(new URL('../proxy.js', import.meta.url), 'utf8');
+const loginSource = readFileSync(new URL('../login.html', import.meta.url), 'utf8');
 const companionSource = readFileSync(new URL('../js/companion/companion.js', import.meta.url), 'utf8');
 assert.match(proxySource, /PRIVATE_ACCESS_ENABLED !== 'true'/);
-assert.match(proxySource, /'\/api\/auth\/me'/);
+assert.match(proxySource, /PUBLIC_AUTH_PATHS[\s\S]*?['"]\/api\/auth\/pair['"]/,
+  'A rota de pareamento precisa permanecer pública para que um navegador novo possa entrar.');
+assert.match(proxySource, /matcher:.*api\/auth\/\(\?:login\|logout\|me\|pair\)/,
+  'O middleware não deve interceptar a rota pública de pareamento.');
 assert.match(proxySource, /application\/json/);
+assert.match(loginSource, /Autorize este navegador/);
+assert.match(loginSource, /fetch\('\/api\/auth\/pair'/);
 assert.match(companionSource, /remoteMemoryReady/);
 assert.match(companionSource, /!remoteUserId \|\| !remoteMemoryReady \|\| !sessionReady/);
 
@@ -30,6 +38,7 @@ function responseMock() {
     json(value) { this.body = value; return this; },
   };
 }
+
 const unauthRes = responseMock();
 authMe(req(''), unauthRes);
 assert.equal(unauthRes.statusCode, 401);
@@ -41,7 +50,46 @@ authMe(req(`nosso_tempo_session=${token}`), authRes);
 assert.equal(authRes.statusCode, 200);
 assert.equal(authRes.body.user.id, 'pietro');
 
-delete process.env.SITE_USERS_JSON;
+const pairingCode = 'test-only-desktop-pair-code';
+const pairingSalt = 'a'.repeat(32);
+process.env.DEVICE_PAIRING_CODES_JSON = JSON.stringify([{
+  username: 'pietro',
+  displayName: 'Pietro',
+  expiresAt: Date.now() + 60_000,
+  codeHash: `scrypt$${pairingSalt}$${scryptSync(pairingCode, pairingSalt, 64).toString('hex')}`,
+}]);
+const throttledIp = '192.0.2.80';
+for (let attempt = 0; attempt < 5; attempt += 1) {
+  const invalidRes = responseMock();
+  await authPair({
+    method: 'POST',
+    headers: { host: 'example.test', origin: 'https://example.test', 'x-forwarded-for': throttledIp },
+    body: { code: 'not-the-pairing-code' },
+  }, invalidRes);
+  assert.equal(invalidRes.statusCode, 401);
+}
+const limitedRes = responseMock();
+await authPair({
+  method: 'POST',
+  headers: { host: 'example.test', origin: 'https://example.test', 'x-forwarded-for': throttledIp },
+  body: { code: pairingCode },
+}, limitedRes);
+assert.equal(limitedRes.statusCode, 429);
+assert.match(limitedRes.headers['Retry-After'], /^\d+$/);
+
+const pairRes = responseMock();
+await authPair({
+  method: 'POST',
+  headers: { host: 'example.test', origin: 'https://example.test', 'x-forwarded-for': '192.0.2.81' },
+  body: { code: pairingCode },
+}, pairRes);
+assert.equal(pairRes.statusCode, 200);
+assert.equal(pairRes.body.user.id, 'pietro');
+assert.match(pairRes.headers['Set-Cookie'], /HttpOnly; Secure; SameSite=Lax/);
+const pairedCookie = pairRes.headers['Set-Cookie'].split(';')[0];
+assert.equal(getSessionFromRequest(req(pairedCookie), secret)?.sub, 'pietro');
+
+ delete process.env.SITE_USERS_JSON;
 const loginConfigRes = responseMock();
 await authLogin({ method: 'POST', headers: { host: 'example.test' }, body: { username: 'pietro', password: 'not-a-real-password' } }, loginConfigRes);
 assert.equal(loginConfigRes.statusCode, 503);
@@ -67,10 +115,11 @@ try {
 } finally {
   globalThis.fetch = originalFetch;
   delete process.env.SESSION_SECRET;
+  delete process.env.DEVICE_PAIRING_CODES_JSON;
   delete process.env.GITHUB_DATA_REPO;
   delete process.env.GITHUB_DATA_TOKEN;
   delete process.env.GITHUB_DATA_BRANCH;
   delete process.env.MEMORY_ENCRYPTION_KEY;
 }
 
-console.log('OK — sessão, JSON 401, opt-in, no-store e bloqueio de sobrescrita remota verificados.');
+console.log('OK — sessão, pareamento de navegador, JSON 401, opt-in, no-store e bloqueio de sobrescrita remota verificados.');

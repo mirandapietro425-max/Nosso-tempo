@@ -12,7 +12,7 @@ const manifest = JSON.parse(read('manifest.json'));
 assert.match(html, /id="sec-encontros"/, 'a seção do passaporte precisa existir');
 assert.match(html, /href="#sec-encontros"/, 'a navegação precisa levar ao passaporte');
 assert.match(html, /id="passport-note-form"/, 'o formulário de lembrança precisa existir');
-assert.match(app, /import \{ initDatePassport \} from '\.\/date-passport\.js'/, 'o módulo precisa ser importado');
+assert.match(app, /passport:\s*\{\s*load:\s*\(\)\s*=>\s*import\('\.\/date-passport\.js'\)/, 'o módulo precisa ser carregado sob demanda');
 assert.match(app, /initDatePassport\(db\)/, 'o passaporte precisa ser inicializado com o banco local');
 assert.match(moduleSource, /setDoc\(reference, \{ entries \}\)/, 'os encontros precisam ser salvos localmente');
 assert.match(moduleSource, /data-passport-action/, 'as ações do passaporte precisam ser delegadas');

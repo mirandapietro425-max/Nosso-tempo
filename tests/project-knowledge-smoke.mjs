@@ -48,6 +48,6 @@ const feedbackBody = companionSource.match(/function handleFeedback\(button\)\s*
 assert.match(feedbackBody, /brain\.reward\(/, 'feedback deve ajustar o cérebro associativo local');
 assert.doesNotMatch(feedbackBody, /answerFromProjectKnowledge|CURATED_METADATA|ITEMS/, 'feedback não deve editar os fatos revisados');
 assert.doesNotMatch(projectSource, /localStorage\.(?:getItem|setItem|removeItem)\s*\(/, 'a camada factual não deve ler nem escrever saves ou memórias pessoais');
-assert.match(companionSource, /const projectAnswer = answerFromProjectKnowledge\(question\);\s*if \(projectAnswer\) return projectAnswer;/, 'uma resposta técnica curada deve retornar antes da busca de memórias pessoais');
+assert.match(companionSource, /const projectAnswer = answerFromProjectKnowledge\(contextualQuestion\);\s*if \(projectAnswer\) return projectAnswer;/, 'uma resposta técnica curada deve retornar antes da busca de memórias pessoais');
 
 console.log('OK — fatos curados por projeto, abstenção, continuidade sem vazamento, feedback isolado e chave da casa verificados.');
