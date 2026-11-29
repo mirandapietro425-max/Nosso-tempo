@@ -97,6 +97,17 @@ const buble = await assistant.handleMusicCommand('bota Michael Dublê');
 assert.match(buble.reply, /Reproduzindo “Home”/);
 assert.equal(playerCalls.loaded.at(-1), 'MCFIEkz9nNQ');
 
+const adeleTrack = { ytId: 'Adele123456', name: 'Hello', artist: 'Adele', url: 'https://www.youtube.com/watch?v=Adele123456' };
+let externalQuery = '';
+const anySinger = assistant.createMusicAssistant({
+  player: { getPlaylist: () => [], playExternal: track => playerCalls.loaded.push(track.ytId) },
+  searchYouTube: async query => { externalQuery = query; return { items: [adeleTrack], fallbackUrl: 'https://www.youtube.com/results' }; },
+});
+const singerResult = await anySinger.handleMusicCommand('bota qualquer música da Adele');
+assert.equal(externalQuery, 'Adele');
+assert.match(singerResult.reply, /Reproduzindo “Hello”/);
+assert.equal(playerCalls.loaded.at(-1), 'Adele123456');
+
 // Adicionar e tocar: resultados ambíguos pedem escolha; a segunda opção faz ambas ações.
 const bothPrompt = await assistant.handleMusicCommand('adiciona e toca Yellow');
 assert.match(bothPrompt.reply, /mais de uma faixa|Encontrei estas músicas/);

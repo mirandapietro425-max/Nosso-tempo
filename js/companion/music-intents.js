@@ -19,6 +19,8 @@ function extractQuery(raw) {
   query = query.replace(/\s+(?:(?:e|tambem)\s+)?(?:pra|para)\s+(?:eu\s+)?(?:tocar|ouvir|reproduzir)(?:\s+(?:agora|ai|aqui))?\s*$/i, '');
   query = query.replace(/\s+e\s+(?:toca|toque|tocar|reproduz|reproduza|reproduzir)(?:\s+(?:agora|a[ií]|aqui))?\s*$/i, '');
   query = query.replace(/\b(?:na playlist|no playlist|a playlist|à playlist|para a playlist|na fila|sem tocar|e tocar|e reproduzir|e adicionar|por favor|pra mim|para mim)\b/gi, ' ');
+  query = query.replace(/^\s*(?:qualquer|alguma|algum|uma|um)\s+(?:m[uú]sica|faixa|can[cç][aã]o)\s+(?:do|da|de)\s+/i, '');
+  query = query.replace(/^\s*(?:m[uú]sicas?|faixas?|can[cç][oõ]es?)\s+(?:do|da|de)\s+/i, '');
   query = query.replace(/^\s*(?:(?:a[ií]|aqui|ali|por favor|pra mim|para mim)\s+)+/i, '');
   query = query.replace(/^\s*(?:(?:a|o|uma|um)\s+)?(?:m[uú]sica|faixa|can[cç][aã]o)\s+/i, '');
   query = query.replace(/^(?:um|uma)\s+/i, '');
