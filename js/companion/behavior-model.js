@@ -8,16 +8,16 @@
  * na conversa do Nosso Tempo. Este classificador não é um LLM.
  */
 const TRAINING_EXAMPLES = [
-  ['oi pestinha', 'greeting'], ['oi tudo bem', 'greeting'], ['bom dia pestinha', 'greeting'], ['boa noite', 'greeting'], ['e ai como voce esta', 'greeting'], ['ola', 'greeting'],
-  ['obrigado pela ajuda', 'gratitude'], ['valeu mesmo', 'gratitude'], ['muito obrigado', 'gratitude'], ['brigada ajudou bastante', 'gratitude'], ['show valeu', 'gratitude'], ['agradeco pela explicacao', 'gratitude'],
-  ['nao entendi', 'confusion'], ['nao estou entendendo', 'confusion'], ['como assim', 'confusion'], ['fiquei perdido nessa parte', 'confusion'], ['isso ficou confuso para mim', 'confusion'], ['me perdi na explicacao', 'confusion'],
-  ['isso nao funcionou', 'frustration'], ['nao era isso que eu pedi', 'frustration'], ['voce errou a resposta', 'frustration'], ['essa resposta esta errada', 'frustration'], ['nao gostei dessa resposta', 'frustration'], ['de novo nao deu certo', 'frustration'],
-  ['agora funcionou', 'praise'], ['voce acertou', 'praise'], ['ficou muito bom', 'praise'], ['gostei dessa resposta', 'praise'], ['perfeito era isso', 'praise'], ['boa resposta', 'praise'],
-  ['hoje estou triste', 'sadness'], ['nao estou bem hoje', 'sadness'], ['estou desanimado', 'sadness'], ['estou meio para baixo', 'sadness'], ['tive um dia dificil', 'sadness'],
-  ['foi mal', 'apology'], ['desculpa', 'apology'], ['me desculpe por isso', 'apology'], ['perdao nao queria', 'apology'], ['peco desculpas', 'apology'],
-  ['me da um exemplo', 'request_example'], ['pode dar um exemplo', 'request_example'], ['mostra na pratica', 'request_example'], ['exemplifica para mim', 'request_example'], ['quero um caso concreto', 'request_example'],
-  ['explica de um jeito mais simples', 'request_simplify'], ['fala de outro jeito', 'request_simplify'], ['explica mais devagar', 'request_simplify'], ['usa palavras mais faceis', 'request_simplify'], ['explica como se eu fosse iniciante', 'request_simplify'],
-  ['continua falando sobre isso', 'request_details'], ['quero mais detalhes', 'request_details'], ['aprofunda esse assunto', 'request_details'], ['fala mais sobre esse tema', 'request_details'], ['explica melhor essa parte', 'request_details'],
+  ['oi pestinha', 'greeting'], ['oi tudo bem', 'greeting'], ['bom dia pestinha', 'greeting'], ['boa noite', 'greeting'], ['e ai como voce esta', 'greeting'], ['ola', 'greeting'], ['oi soso cheguei', 'greeting'], ['boa tarde meu bem', 'greeting'],
+  ['obrigado pela ajuda', 'gratitude'], ['valeu mesmo', 'gratitude'], ['muito obrigado', 'gratitude'], ['brigada ajudou bastante', 'gratitude'], ['show valeu', 'gratitude'], ['agradeco pela explicacao', 'gratitude'], ['obrigada soso', 'gratitude'], ['valeu por explicar', 'gratitude'],
+  ['nao entendi', 'confusion'], ['nao estou entendendo', 'confusion'], ['como assim', 'confusion'], ['fiquei perdido nessa parte', 'confusion'], ['isso ficou confuso para mim', 'confusion'], ['me perdi na explicacao', 'confusion'], ['pode explicar porque nao saquei', 'confusion'], ['nao peguei essa ideia', 'confusion'],
+  ['isso nao funcionou', 'frustration'], ['nao era isso que eu pedi', 'frustration'], ['voce errou a resposta', 'frustration'], ['essa resposta esta errada', 'frustration'], ['nao gostei dessa resposta', 'frustration'], ['de novo nao deu certo', 'frustration'], ['continua dando erro', 'frustration'], ['isso me deixou frustrado', 'frustration'],
+  ['agora funcionou', 'praise'], ['voce acertou', 'praise'], ['ficou muito bom', 'praise'], ['gostei dessa resposta', 'praise'], ['perfeito era isso', 'praise'], ['boa resposta', 'praise'], ['mandou bem', 'praise'], ['era exatamente o que eu precisava', 'praise'], ['mandou muito bem', 'praise'], ['mandou bem demais', 'praise'],
+  ['hoje estou triste', 'sadness'], ['nao estou bem hoje', 'sadness'], ['estou desanimado', 'sadness'], ['estou meio para baixo', 'sadness'], ['tive um dia dificil', 'sadness'], ['estou abatida hoje', 'sadness'], ['meu dia foi pesado', 'sadness'],
+  ['foi mal', 'apology'], ['desculpa', 'apology'], ['me desculpe por isso', 'apology'], ['perdao nao queria', 'apology'], ['peco desculpas', 'apology'], ['desculpa pela confusao', 'apology'], ['eu me enganei', 'apology'],
+  ['me da um exemplo', 'request_example'], ['pode dar um exemplo', 'request_example'], ['mostra na pratica', 'request_example'], ['exemplifica para mim', 'request_example'], ['quero um caso concreto', 'request_example'], ['me mostra com numeros', 'request_example'], ['tem um exemplo simples', 'request_example'],
+  ['explica de um jeito mais simples', 'request_simplify'], ['fala de outro jeito', 'request_simplify'], ['explica mais devagar', 'request_simplify'], ['usa palavras mais faceis', 'request_simplify'], ['explica como se eu fosse iniciante', 'request_simplify'], ['resume sem complicar', 'request_simplify'], ['traduz isso para linguagem simples', 'request_simplify'],
+  ['continua falando sobre isso', 'request_details'], ['quero mais detalhes', 'request_details'], ['aprofunda esse assunto', 'request_details'], ['fala mais sobre esse tema', 'request_details'], ['explica melhor essa parte', 'request_details'], ['pode desenvolver mais', 'request_details'], ['quero entender isso a fundo', 'request_details'],
 ];
 
 const STOP_WORDS = new Set([

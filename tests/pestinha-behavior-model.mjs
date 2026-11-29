@@ -11,6 +11,10 @@ const cases = [
   ['Me dá um exemplo prático', 'request_example'],
   ['Explica de um jeito mais simples', 'request_simplify'],
   ['Quero mais detalhes sobre isso', 'request_details'],
+  ['Oi Soso, cheguei', 'greeting'],
+  ['Não peguei essa ideia', 'confusion'],
+  ['Mandou bem', 'praise'],
+  ['Resume sem complicar', 'request_simplify'],
 ];
 for (const [input, expected] of cases) {
   const result = classifyBehavior(input);
@@ -19,6 +23,6 @@ for (const [input, expected] of cases) {
 }
 assert.equal(classifyBehavior('Qual é a capital do Brasil?').label, 'unknown');
 const stats = getBehaviorModelStats();
-assert.equal(stats.examples, 55);
+assert.equal(stats.examples, 77);
 assert.equal(stats.labels, 10);
 console.log('OK — classificador local reconhece 10 comportamentos e evita capturar pergunta factual genérica.');
