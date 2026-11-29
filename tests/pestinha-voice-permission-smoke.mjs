@@ -18,6 +18,10 @@ assert.match(companion, /aria-pressed="false"/, 'o CTA deve começar desligado')
 assert.match(companion, /stream\.getTracks\(\)\.forEach\(track => track\.stop\(\)\)/,
   'as tracks devem ser liberadas após a checagem de permissão');
 assert.doesNotMatch(companion, /MediaRecorder/, 'não deve haver gravação persistida');
+assert.match(companion, /navigator\.mediaDevices\?\.getUserMedia/,
+  'o reconhecimento deve verificar a API de microfone');
+assert.match(companion, /wakePermissionState = 'unsupported'/,
+  'a ausência da API de microfone deve ter estado explícito');
 assert.doesNotMatch(companion, /fetch\([^)]*microphone|sendBeacon\([^)]*audio/i,
   'áudio não deve ser enviado por este módulo');
 assert.match(companion, /hasSavedVoiceOptIn\(\) && !wakeListeningEnabled.*restoreSavedVoiceOnGesture/,

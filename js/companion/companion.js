@@ -1441,16 +1441,18 @@ async function startListening(surface = 'widget') {
     if (status) status.textContent = 'A voz precisa de uma página HTTPS. Você ainda pode digitar e conversar comigo.';
     return;
   }
-  if (navigator.mediaDevices?.getUserMedia) {
-    try {
-      if (status) status.textContent = 'Solicitando permissão do microfone…';
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      stream.getTracks().forEach(track => track.stop());
-    } catch (_) {
-      if (status) status.textContent = 'Microfone bloqueado. Permita o acesso nas configurações do site ou digite sua pergunta.';
-      createMessage('assistant', 'Não consegui acessar o microfone. Permita o acesso para falar comigo ou use o campo de texto.');
-      return;
-    }
+  if (!navigator.mediaDevices?.getUserMedia) {
+    if (status) status.textContent = 'Este navegador não oferece acesso ao microfone. Digite sua pergunta; a conversa continua funcionando.';
+    return;
+  }
+  try {
+    if (status) status.textContent = 'Solicitando permissão do microfone…';
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    stream.getTracks().forEach(track => track.stop());
+  } catch (_) {
+    if (status) status.textContent = 'Microfone bloqueado. Permita o acesso nas configurações do site ou digite sua pergunta.';
+    createMessage('assistant', 'Não consegui acessar o microfone. Permita o acesso para falar comigo ou use o campo de texto.');
+    return;
   }
 
   try {
@@ -1510,6 +1512,7 @@ function updateWakeButton() {
     const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!Recognition) status.textContent = 'Este navegador não oferece escuta por voz. Digite normalmente; a conversa continua funcionando.';
     else if (wakeStartInFlight) status.textContent = 'Solicitando permissão do microfone…';
+    else if (wakePermissionState === 'unsupported') status.textContent = 'Este navegador não oferece acesso ao microfone. Digite normalmente; a conversa continua funcionando.';
     else if (wakePermissionState === 'denied') status.textContent = 'Microfone bloqueado pelo navegador. Libere a permissão nas configurações do site e tente novamente.';
     else if (!wakeListeningEnabled) status.textContent = hasSavedVoiceOptIn()
       ? 'Sua preferência de voz está salva somente neste navegador. Toque em “Ativar conversa por voz” para ativar.'
@@ -1658,21 +1661,25 @@ async function enableWakeListening({ conversation = false, restored = false } = 
     showReplyBubble('A chamada por voz precisa de HTTPS para pedir permissão ao microfone.');
     return;
   }
+  if (!navigator.mediaDevices?.getUserMedia) {
+    wakePermissionState = 'unsupported';
+    updateWakeButton();
+    showReplyBubble('Este navegador não oferece acesso ao microfone. Enquanto isso, podes escrever no painel.');
+    return;
+  }
   wakeStartInFlight = true;
   updateWakeButton();
-  if (navigator.mediaDevices?.getUserMedia) {
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      stream.getTracks().forEach(track => track.stop());
-    } catch (_) {
-      wakePermissionState = 'denied';
-      wakeStartInFlight = false;
-      updateWakeButton();
-      showReplyBubble(restored
-        ? 'O navegador não retomou o microfone sem um novo gesto. Toque novamente em “Ativar conversa por voz” quando quiser.'
-        : 'Para eu ouvir “Soso”, permita o microfone neste site. Depois, toque novamente no botão de voz para ligar quando quiser.');
-      return;
-    }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    stream.getTracks().forEach(track => track.stop());
+  } catch (_) {
+    wakePermissionState = 'denied';
+    wakeStartInFlight = false;
+    updateWakeButton();
+    showReplyBubble(restored
+      ? 'O navegador não retomou o microfone sem um novo gesto. Toque novamente em “Ativar conversa por voz” quando quiser.'
+      : 'Para eu ouvir “Soso”, permita o microfone neste site. Depois, toque novamente no botão de voz para ligar quando quiser.');
+    return;
   }
   wakePermissionState = 'granted';
   saveVoiceOptIn(true);
