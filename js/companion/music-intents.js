@@ -38,11 +38,15 @@ export function classifyMusicIntent(input) {
   if (/^(continua|continuar|retoma|retomar)( a)?( musica)?$/.test(command)) return { type: 'resume' };
   if (/^(proxima|proximo|avanca)( musica)?$/.test(command)) return { type: 'next' };
   if (/^(anterior|volta)( a)?( musica)?$/.test(command)) return { type: 'previous' };
-  const hasPlay = PLAY_VERBS.test(normalizedCommand);
-  const explicitAdd = ADD_VERBS.test(normalizedCommand) || /\b(?:na playlist|no playlist|na fila)\b/.test(normalizedCommand);
+  const queueDestination = /\b(?:na playlist|no playlist|na fila)\b/.test(normalizedCommand);
+  const explicitAdd = ADD_VERBS.test(normalizedCommand) || queueDestination;
+  // No uso coloquial, “bota X” quer dizer “coloca para tocar”; só vira adição
+  // quando a pessoa menciona playlist/fila ou combina explicitamente as ações.
+  const colloquialPlay = /\b(?:bota|botar)\b/.test(normalizedCommand) && !queueDestination;
+  const hasPlay = PLAY_VERBS.test(normalizedCommand) || colloquialPlay;
   const placement = PLACEMENT_VERBS.test(normalizedCommand);
   const combinedPlacement = placement && hasPlay && /\b(?:e|depois|tambem)\b.*\b(?:toca|tocar|reproduz|reproduzir)\b/.test(normalizedCommand);
-  const hasAdd = explicitAdd || (placement && (!hasPlay || combinedPlacement));
+  const hasAdd = explicitAdd || (placement && combinedPlacement);
   const hasSearch = /\b(pesquisa|pesquisar|procura|procurar|busca|buscar)\b/.test(text);
   const hasRemove = /\b(remove|remover|exclui|excluir)\b/.test(text);
   if (hasRemove) return { type: 'remove', query: extractQuery(original) };

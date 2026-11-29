@@ -1425,14 +1425,17 @@ function startListening(surface = 'widget') {
 
 
 function updateWakeButton() {
-  const button = document.querySelector('#nt-companion-widget [data-action="toggle-wake-listening"]');
+  const buttons = document.querySelectorAll('#nt-companion-widget [data-action="toggle-wake-listening"]');
   const status = document.getElementById('nt-companion-wake-status');
-  if (button) {
+  buttons.forEach(button => {
     button.classList.toggle('is-listening', wakeListeningEnabled);
     button.classList.toggle('is-conversation-active', wakeConversationActive);
     button.setAttribute('aria-pressed', String(wakeListeningEnabled));
-    button.textContent = wakeListeningEnabled ? '🔴 Desligar conversa por voz' : '🎧 Ligar conversa por voz';
-  }
+    const isCallout = button.classList.contains('nt-companion-voice-start');
+    button.textContent = wakeListeningEnabled
+      ? `🔴 ${isCallout ? 'Encerrar conversa por voz' : 'Desligar conversa por voz'}`
+      : `🎧 ${isCallout ? 'Começar conversa por voz' : 'Ligar conversa por voz'}`;
+  });
   if (status) {
     if (!wakeListeningEnabled) status.textContent = 'Conversa por voz desligada. Só ligo quando você tocar no botão.';
     else if (wakeConversationActive) status.textContent = 'Conversa por voz ativa: pode falar normalmente, sem repetir “Soso”. “Agora não” ou “fica quietinho” desliga o microfone.';
@@ -2256,6 +2259,10 @@ function createWidget() {
           <button type="button" class="nt-companion-wake-toggle" data-action="toggle-wake-listening" aria-pressed="false">🎧 Chamar “Soso”</button>
         </div>
         <small class="nt-companion-wake-status" id="nt-companion-wake-status">A conversa por voz fica desligada até você tocar no botão. O microfone depende do navegador e da sua permissão.</small>
+        <div class="nt-companion-voice-callout">
+          <div><strong>Quer falar comigo?</strong><small>Toque uma vez para liberar o microfone. Você pode desligar quando quiser.</small></div>
+          <button type="button" class="nt-companion-voice-start" data-action="toggle-wake-listening">🎙️ Começar conversa por voz</button>
+        </div>
         <div class="nt-companion-local-note">
           <strong>🧠 Cérebro local ativo</strong>
           <small>Converso sem API paga, guardo o contexto neste aparelho e consulto as memórias relacionadas automaticamente.</small>

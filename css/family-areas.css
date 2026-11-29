@@ -1,13 +1,21 @@
-/* Áreas da família — ilustrações genéricas; fotos e identidades reais não são inventadas. */
+/* Áreas da família — fotos reais são escolhidas pelo usuário e ficam locais. */
 #sec-gatinhos .cat-gallery-note,
 #sec-avatares .avatar-care-note { max-width: 70ch; color: #765b6a; line-height: 1.7; }
-.cat-coat-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin: 1.25rem 0 0; }
-.cat-coat-card { display: grid; align-content: start; gap: .5rem; min-width: 0; padding: .85rem; border: 1px solid rgba(129,77,104,.16); border-radius: 20px; background: linear-gradient(155deg,#fffdf9,#f8edf0); box-shadow: 0 9px 25px rgba(66,43,59,.07); }
-.cat-coat-figure { display: grid; justify-items: center; gap: .15rem; margin: 0; }
-.cat-coat-illustration { display: block; width: min(100%, 210px); height: auto; filter: drop-shadow(0 6px 5px rgba(67,46,62,.12)); }
-.cat-coat-figure figcaption { color: #593e52; font-family: 'Playfair Display', Georgia, serif; font-size: 1rem; font-weight: 700; text-align: center; }
-.cat-coat-swatches { display: flex; justify-content: center; gap: .4rem; }
-.cat-coat-swatch { width: 1.1rem; height: 1.1rem; border: 2px solid rgba(60,42,55,.18); border-radius: 50%; }
+.cat-gallery-intro { display: grid; grid-template-columns: minmax(0, 1fr) minmax(150px, 230px); align-items: center; gap: 1rem; margin: .8rem 0 1rem; padding: 1rem 1.1rem .8rem; border: 1px solid #ead5df; border-radius: 24px; background: linear-gradient(135deg,#fffdf9,#fff1f5); overflow: hidden; }
+.cat-gallery-intro p { margin: .2rem 0; }
+.cat-gallery-accent { display: block; width: 100%; height: auto; max-height: 115px; object-fit: contain; opacity: .9; }
+.cat-photo-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin: 1.25rem 0 0; }
+.cat-photo-card { display: grid; align-content: start; gap: .45rem; min-width: 0; padding: .7rem; border: 1px solid rgba(129,77,104,.16); border-radius: 22px; background: linear-gradient(155deg,#fffdf9,#f8edf0); box-shadow: 0 9px 25px rgba(66,43,59,.07); }
+.cat-photo-frame { display: grid; place-items: center; aspect-ratio: 4 / 3; overflow: hidden; border: 1px dashed #d9b3c4; border-radius: 17px; background: radial-gradient(circle at 50% 35%,#fffdf9,#f8e7ed); }
+.cat-photo-image { display: block; width: 100%; height: 100%; object-fit: cover; }
+.cat-photo-empty { display: grid; justify-items: center; gap: .35rem; color: #9c6d82; font-size: .72rem; text-align: center; }
+.cat-photo-empty-icon { font-size: 2.2rem; opacity: .62; }
+.cat-photo-name { margin: .2rem 0 0; color: #593e52; font-family: 'Playfair Display', Georgia, serif; font-size: 1.05rem; text-align: center; }
+.cat-photo-input { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; pointer-events: none; }
+.cat-photo-choose, .cat-photo-remove { min-height: 38px; border: 1px solid #ead4dd; border-radius: 12px; padding: .48rem .55rem; color: #694255; background: #fff9fa; font: inherit; font-size: .72rem; font-weight: 700; text-align: center; cursor: pointer; }
+.cat-photo-choose:hover, .cat-photo-remove:hover { border-color: #c77a96; background: #f9e9ef; }
+.cat-photo-status { min-height: 1.3em; margin: 0; color: #98788a; font-size: .66rem; line-height: 1.3; text-align: center; }
+.cat-photo-remove { color: #9e5e78; background: transparent; }
 .cat-gallery-caption { max-width: 70ch; margin: .25rem 0; color: #765b6a; font-size: .84rem; line-height: 1.6; }
 .family-area-link { display: inline-flex; align-items: center; min-height: 44px; margin-top: 1rem; color: #75445e; font-weight: 700; text-underline-offset: .2em; }
 .family-area-link:focus-visible { outline: 3px solid #8f4564; outline-offset: 3px; border-radius: 4px; }
@@ -39,9 +47,11 @@
 
 @media (max-width: 720px) {
   .mobile-quick-nav { grid-template-columns: repeat(6,minmax(0,1fr)); }
-  .cat-coat-grid { grid-template-columns: repeat(2, minmax(0,1fr)); gap: .65rem; }
-  .cat-coat-card { padding: .55rem; border-radius: 16px; }
-  .cat-coat-figure figcaption { font-size: .88rem; }
+  .cat-gallery-intro { grid-template-columns: 1fr; gap: .2rem; padding: .85rem; }
+  .cat-gallery-accent { max-height: 78px; order: -1; }
+  .cat-photo-grid { grid-template-columns: repeat(2, minmax(0,1fr)); gap: .65rem; }
+  .cat-photo-card { padding: .55rem; border-radius: 16px; }
+  .cat-photo-name { font-size: .92rem; }
   .avatar-care-grid { gap: .65rem; }
   .avatar-care-card { padding: .7rem; border-radius: 18px; }
   .avatar-care-card h3 { font-size: 1.05rem; }

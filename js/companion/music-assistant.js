@@ -19,11 +19,37 @@ const defaultPlayer = {
 function normalize(value) {
   return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 }
+function levenshtein(a, b) {
+  const previous = Array.from({ length: b.length + 1 }, (_, index) => index);
+  for (let i = 1; i <= a.length; i += 1) {
+    let diagonal = previous[0];
+    previous[0] = i;
+    for (let j = 1; j <= b.length; j += 1) {
+      const above = previous[j];
+      previous[j] = Math.min(
+        previous[j] + 1,
+        previous[j - 1] + 1,
+        diagonal + (a[i - 1] === b[j - 1] ? 0 : 1),
+      );
+      diagonal = above;
+    }
+  }
+  return previous[b.length];
+}
+function tokenSimilarity(queryWord, trackWord) {
+  if (queryWord === trackWord || trackWord.includes(queryWord) || queryWord.includes(trackWord)) return 1;
+  // Só perdoa trocas pequenas em palavras com contexto suficiente para não criar falsos positivos.
+  if (queryWord.length < 4 || trackWord.length < 4) return 0;
+  const distance = levenshtein(queryWord, trackWord);
+  return distance <= 2 && distance / Math.max(queryWord.length, trackWord.length) <= 0.34
+    ? 1 - distance / Math.max(queryWord.length, trackWord.length)
+    : 0;
+}
 function scoreTrack(track, query) {
   const words = normalize(query).split(/\s+/).filter(word => word.length > 1);
-  const hay = normalize(`${track.name || ''} ${track.artist || ''}`);
+  const trackWords = normalize(`${track.name || ''} ${track.artist || ''}`).split(/\s+/).filter(Boolean);
   if (!words.length) return 0;
-  return words.reduce((score, word) => score + (hay.includes(word) ? 1 : 0), 0) / words.length;
+  return words.reduce((score, word) => score + Math.max(...trackWords.map(trackWord => tokenSimilarity(word, trackWord))), 0) / words.length;
 }
 function findLocal(player, query) {
   return player.getPlaylist().map((track, index) => ({ track, index, score: scoreTrack(track, query) }))

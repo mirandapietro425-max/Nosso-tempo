@@ -92,6 +92,11 @@ assert.match(played.reply, /Reproduzindo/);
 assert.equal(playerCalls.loaded.at(-1), 'DeumyOzKqgI');
 assert.equal(music.getMusicPlaylist().length, beforePlayLength);
 
+// Pequeno erro fonético/ortográfico: deve encontrar a faixa local sem inventar uma busca externa.
+const buble = await assistant.handleMusicCommand('bota Michael Dublê');
+assert.match(buble.reply, /Reproduzindo “Home”/);
+assert.equal(playerCalls.loaded.at(-1), 'MCFIEkz9nNQ');
+
 // Adicionar e tocar: resultados ambíguos pedem escolha; a segunda opção faz ambas ações.
 const bothPrompt = await assistant.handleMusicCommand('adiciona e toca Yellow');
 assert.match(bothPrompt.reply, /mais de uma faixa|Encontrei estas músicas/);

@@ -571,6 +571,8 @@
   .nt-companion-composer input { height: 42px; padding-inline: .65rem; font-size: 16px; }
   .nt-companion-composer button { flex-basis: 36px; width: 36px; height: 36px; border-radius: 11px; }
   .nt-companion-privacy-note { padding-inline: .7rem; font-size: .56rem; }
+  .nt-companion-voice-callout { align-items: stretch; flex-direction: column; gap: .45rem; margin-inline: .6rem; }
+  .nt-companion-voice-start { width: 100%; min-height: 44px; font-size: .7rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   .nt-chat-typing { animation: none; }
@@ -613,6 +615,12 @@
   border-color: #bd6b97;
   color: #713255;
 }
+.nt-companion-voice-callout { display: flex; align-items: center; gap: .65rem; margin: .15rem .75rem .55rem; padding: .65rem .7rem; border: 1px solid #edcbd9; border-radius: 15px; background: linear-gradient(125deg,#fff4f8,#fffdfd); }
+.nt-companion-voice-callout > div { min-width: 0; flex: 1; }
+.nt-companion-voice-callout strong { display: block; color: #783c58; font-size: .72rem; }
+.nt-companion-voice-callout small { display: block; margin-top: .18rem; color: #98788a; font-size: .59rem; line-height: 1.35; }
+.nt-companion-voice-start { flex: 0 0 auto; min-height: 42px; border: 0; border-radius: 12px; padding: .48rem .65rem; color: #fff; background: linear-gradient(135deg,#c75d85,#9e3c66); font-size: .65rem; font-weight: 800; cursor: pointer; }
+.nt-companion-voice-start:hover { filter: brightness(1.06); }
 @media (max-height: 520px) {
   .nt-companion-panel {
     bottom: max(4.6rem, calc(env(safe-area-inset-bottom) + 4.25rem));
