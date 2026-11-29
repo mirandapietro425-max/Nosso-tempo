@@ -89,3 +89,8 @@ O pedido de nova auditoria foi tentado no My Browser em 2026-11-29 após a publi
 Foi adicionado `js/companion/cinema-notice.js`, módulo puro que converte estados confirmados `sent`, `received`, `deferred`, `viewed` e `error` em avisos honestos para a conversa local da Soso. O aviso de `sent` distingue claramente confirmação de envio de recebimento remoto. `companion.js` escuta `watchparty:video-state`, deduplica a mesma transição e registra o aviso local na conversa; não executa envio, não cria sincronização e não afirma que a outra pessoa recebeu.
 
 A arte original `assets/cinema-library-card.png` foi integrada ao cabeçalho da Caixa particular do Cinema em `watchparty.js`, com função visual concreta, `alt`, dimensões explícitas e recorte compacto responsivo. O Lampião já havia integrado `assets/cantinho-midnight-garden.png` no bloco local do Cantinho.
+
+## Tentativas de consulta após a publicação — bloqueio do My Browser
+
+Após o push para `origin/main`, o My Browser ficou indisponível/congelado. A tentativa de enviar uma nova auditoria ao GPT terminou em timeout e uma leitura posterior retornou HTTP 504; não atribuo nova resposta ao GPT. As tentativas de abrir novamente Claude (`https://claude.ai/chat/0e499428-21d5-4e4a-977b-2b3965d3197f`), Ninja (`https://myninja.ai/`), Qwen (`https://chat.qwen.ai/`) e Replit (`https://replit.com/`) também terminaram em timeout/HTTP 504. Nenhuma dessas tentativas enviou dados privados e nenhuma recomendação nova é atribuída a essas IAs.
+A tentativa de abrir Perplexity (`https://www.perplexity.ai/`) também retornou HTTP 504 pelo My Browser; não houve resposta aproveitável.
