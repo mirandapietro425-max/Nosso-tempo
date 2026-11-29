@@ -1337,27 +1337,35 @@ function speak(text) {
   if (!('speechSynthesis' in window) || !text) return false;
   const spoken = toSpeechText(text, 900);
   if (!spoken) return false;
-  const sequence = ++speechSequence;
-  window.speechSynthesis.cancel();
-  lastSpokenText = normalizeText(spoken);
-  lastSpokenAt = 0;
-  isSpeaking = true;
-  const finishSpeaking = () => {
-    if (sequence !== speechSequence) return;
+  try {
+    const sequence = ++speechSequence;
+    window.speechSynthesis.cancel();
+    lastSpokenText = normalizeText(spoken);
+    lastSpokenAt = 0;
+    isSpeaking = true;
+    const finishSpeaking = () => {
+      if (sequence !== speechSequence) return;
+      isSpeaking = false;
+      // O reconhecimento pode entregar o eco depois do evento onend da síntese.
+      lastSpokenAt = Date.now();
+    };
+    const Utterance = window.SpeechSynthesisUtterance;
+    if (typeof Utterance !== 'function' || typeof window.speechSynthesis.speak !== 'function') throw new Error('speech synthesis unavailable');
+    const utterance = new Utterance(spoken);
+    utterance.lang = 'pt-BR';
+    utterance.rate = 0.96;
+    utterance.pitch = 1.08;
+    const voices = typeof window.speechSynthesis.getVoices === 'function' ? window.speechSynthesis.getVoices() : [];
+    utterance.voice = voices.find(voice => /^pt-BR/i.test(voice.lang)) || voices.find(voice => /^pt/i.test(voice.lang)) || null;
+    utterance.onend = finishSpeaking;
+    utterance.onerror = finishSpeaking;
+    window.speechSynthesis.speak(utterance);
+    return true;
+  } catch (_) {
     isSpeaking = false;
-    // O reconhecimento pode entregar o eco depois do evento onend da síntese.
-    lastSpokenAt = Date.now();
-  };
-  const utterance = new SpeechSynthesisUtterance(spoken);
-  utterance.lang = 'pt-BR';
-  utterance.rate = 0.96;
-  utterance.pitch = 1.08;
-  const voices = window.speechSynthesis.getVoices();
-  utterance.voice = voices.find(voice => /^pt-BR/i.test(voice.lang)) || voices.find(voice => /^pt/i.test(voice.lang)) || null;
-  utterance.onend = finishSpeaking;
-  utterance.onerror = finishSpeaking;
-  window.speechSynthesis.speak(utterance);
-  return true;
+    lastSpokenText = '';
+    return false;
+  }
 }
 
 function isLikelySpeechEcho(transcript) {
@@ -1376,9 +1384,11 @@ function stopListening() {
   }
 }
 
-function startListening(surface = 'widget') {
+async function startListening(surface = 'widget') {
   const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!Recognition) {
+    const status = document.getElementById(surface === 'study' ? 'study-voice-status' : 'nt-companion-voice-status');
+    if (status) status.textContent = 'Este navegador não oferece transcrição por voz. Digite a pergunta abaixo; a conversa continua funcionando normalmente.';
     createMessage('assistant', 'Este navegador não oferece transcrição por voz. Você pode digitar normalmente; o balão continua mostrando minhas respostas e a leitura em voz alta é opcional.');
     return;
   }
@@ -1387,8 +1397,30 @@ function startListening(surface = 'widget') {
   listeningSurface = surface === 'study' ? 'study' : 'widget';
   const inputId = listeningSurface === 'study' ? 'study-question-input' : 'nt-companion-input';
   const buttonId = listeningSurface === 'study' ? 'study-question-mic' : 'nt-companion-mic';
+  const status = document.getElementById(listeningSurface === 'study' ? 'study-voice-status' : 'nt-companion-voice-status');
+  if (!window.isSecureContext) {
+    if (status) status.textContent = 'A voz precisa de uma página HTTPS. Você ainda pode digitar e conversar comigo.';
+    return;
+  }
+  if (navigator.mediaDevices?.getUserMedia) {
+    try {
+      if (status) status.textContent = 'Solicitando permissão do microfone…';
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream.getTracks().forEach(track => track.stop());
+    } catch (_) {
+      if (status) status.textContent = 'Microfone bloqueado. Permita o acesso nas configurações do site ou digite sua pergunta.';
+      createMessage('assistant', 'Não consegui acessar o microfone. Permita o acesso para falar comigo ou use o campo de texto.');
+      return;
+    }
+  }
 
-  recognition = new Recognition();
+  try {
+    recognition = new Recognition();
+  } catch (_) {
+    if (status) status.textContent = 'Este navegador não conseguiu iniciar a voz. Digite sua pergunta normalmente.';
+    recognition = null;
+    return;
+  }
   recognition.lang = 'pt-BR';
   recognition.interimResults = false;
   recognition.continuous = false;
@@ -1407,9 +1439,8 @@ function startListening(surface = 'widget') {
       input.value = transcript;
       input.focus({ preventScroll: true });
     }
-    const statusId = listeningSurface === 'study' ? 'study-voice-status' : 'nt-companion-voice-status';
-    const status = document.getElementById(statusId);
-    if (status) status.textContent = transcript
+    const resultStatus = document.getElementById(listeningSurface === 'study' ? 'study-voice-status' : 'nt-companion-voice-status');
+    if (resultStatus) resultStatus.textContent = transcript
       ? `Transcrição pronta: “${transcript}”. Revise ou edite antes de enviar.`
       : 'Não reconheci palavras. Você pode tentar de novo ou digitar.';
   };
@@ -2518,6 +2549,13 @@ function bindEvents() {
     const button = event.target.closest('button');
     if (!button) return;
     if (button.id === 'study-question-mic') startListening('study');
+    else if (button.dataset.studyPrompt) {
+      const input = document.getElementById('study-question-input');
+      if (input) {
+        input.value = button.dataset.studyPrompt;
+        input.focus({ preventScroll: true });
+      }
+    }
     else if (button.dataset.action === 'study-timer-toggle' || button.dataset.action === 'study-timer-reset') handleStudyTimerAction(button);
     else if (['study-reaction', 'study-search', 'study-open', 'study-related', 'study-quiz-answer'].includes(button.dataset.action)) handleStudyBoardAction(button);
   });

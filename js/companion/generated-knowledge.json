@@ -413,6 +413,36 @@
       "aliases": "escutar ouvir conversa atenção interromper empatia conversar",
       "answer": "Escutar bem é prestar atenção ao que a pessoa disse, não apenas preparar a própria resposta. Faz perguntas abertas, confirma se entendeu e evita transformar imediatamente o relato em conselho ou comparação.",
       "example": "Podes dizer “entendi que o mais difícil foi…” e perguntar “tu queres desabafar ou pensar em soluções?”"
+    },
+    {
+      "title": "Como estudar com revisão espaçada",
+      "aliases": "revisão espaçada | estudo espaçado | revisar conteúdos",
+      "answer": "A revisão espaçada consiste em retomar um conteúdo várias vezes, deixando intervalos entre as revisões. Tenta recuperar as informações de memória antes de consultar as anotações e aumenta gradualmente o intervalo quando estiveres lembrando bem.",
+      "example": "Depois de estudar vocabulário hoje, revisa amanhã, alguns dias depois e novamente na semana seguinte."
+    },
+    {
+      "title": "Diferença entre correlação e causalidade",
+      "aliases": "correlação | causalidade | correlação versus causa",
+      "answer": "Correlação significa que duas variáveis mudam de maneira relacionada; isso, por si só, não prova que uma cause a outra. Para sustentar uma relação de causa e efeito, é preciso considerar outros fatores e buscar evidências adequadas.",
+      "example": "As vendas de sorvete e os casos de queimadura solar podem aumentar no verão, mas isso não significa que comprar sorvete cause queimaduras."
+    },
+    {
+      "title": "Mudanças climáticas e efeito estufa",
+      "aliases": "aquecimento global | efeito estufa | mudanças no clima",
+      "answer": "O efeito estufa é um processo natural em que gases da atmosfera retêm parte do calor, ajudando a manter a Terra habitável. As atividades humanas aumentam a concentração de gases como o dióxido de carbono, intensificando esse efeito e contribuindo para o aquecimento global e outras mudanças no clima.",
+      "example": "A queima de carvão e petróleo libera dióxido de carbono, que se acumula na atmosfera e reforça a retenção de calor."
+    },
+    {
+      "title": "Como avaliar uma fonte na internet",
+      "aliases": "verificar fontes online | avaliar informação na internet | confiabilidade de fontes",
+      "answer": "Verifica quem publicou a informação, quais evidências são apresentadas e quando o conteúdo foi atualizado. Compara a afirmação com fontes independentes e confiáveis, e observa se o título exagera ou se há interesse em persuadir o leitor.",
+      "example": "Antes de compartilhar uma notícia, confere a data, procura a fonte original dos dados e vê se outros veículos confiáveis confirmam a informação."
+    },
+    {
+      "title": "Frações e porcentagens no dia a dia",
+      "aliases": "frações no cotidiano | porcentagens no cotidiano | fração e percentual",
+      "answer": "Uma fração representa partes de um todo, e uma porcentagem expressa uma proporção em cada 100. Para converter uma fração em porcentagem, divide o numerador pelo denominador e multiplica o resultado por 100.",
+      "example": "Se uma garrafa tem 1 litro e bebeste 1/4, bebeste 25% do conteúdo, ou 250 mililitros."
     }
   ]
 }

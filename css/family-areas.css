@@ -21,6 +21,7 @@
 .family-area-link:focus-visible { outline: 3px solid #8f4564; outline-offset: 3px; border-radius: 4px; }
 
 .avatar-care-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; max-width: 900px; margin: 1.25rem 0 0; }
+.avatar-care-card[hidden] { display: none; }
 .avatar-care-card { min-width: 0; padding: 1rem; border: 1px solid rgba(129,77,104,.16); border-radius: 22px; background: linear-gradient(145deg,#fffdf9,#f8edf0); box-shadow: 0 12px 32px rgba(66,43,59,.08); }
 .avatar-care-card h3 { margin: .35rem 0 .8rem; color: #493447; font-family: 'Playfair Display', Georgia, serif; font-size: 1.25rem; text-align: center; }
 .avatar-care-portrait { display: block; width: min(100%, 220px); height: auto; aspect-ratio: 4 / 5; margin: 0 auto .75rem; border: 3px solid rgba(255,255,255,.9); border-radius: 18px; object-fit: contain; background: #f4e9e0; box-shadow: 0 8px 24px rgba(66,43,59,.13); }

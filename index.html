@@ -790,6 +790,14 @@
     <img src="assets/study-hub-hero.webp" alt="Ilustração aquarelada de um cantinho de estudos acolhedor, com livros, caderno, lápis e luz suave." width="1920" height="1080" loading="lazy" decoding="async">
     <figcaption>Aprender também pode ser um momento tranquilo.</figcaption>
   </figure>
+  <div class="study-learning-map" aria-label="Caminho rápido para estudar">
+    <div class="study-learning-map-heading"><span>✦</span><div><strong>Escolha um jeito de aprender</strong><small>A Soso adapta a explicação ao que você pedir.</small></div></div>
+    <div class="study-learning-steps">
+      <button type="button" data-study-prompt="Me explica de um jeito simples: ">🌱 Entender<small>comece pelo básico</small></button>
+      <button type="button" data-study-prompt="Me mostra um exemplo prático de ">🔎 Ver exemplo<small>ligue a ideia à vida real</small></button>
+      <button type="button" data-study-prompt="Crie 3 questões sobre ">🧠 Praticar<small>teste o que aprendeu</small></button>
+    </div>
+  </div>
   <div class="study-hub-compose">
     <form id="study-question-form" class="study-question-form">
       <label for="study-question-input">O que você quer entender?</label>
@@ -799,12 +807,9 @@
         <button type="submit">Perguntar</button>
       </div>
     </form>
+    <p class="study-voice-status" id="study-voice-status" role="status" aria-live="polite">Toque no microfone para falar; se o navegador não oferecer voz, digite normalmente.</p>
     <p class="study-privacy-note">A pergunta usa a mesma Soso e a mesma conversa do widget; não criamos um segundo histórico nem mudamos a sincronização atual.</p>
   </div>
-  <section class="study-answer-panel" aria-label="Conversa de estudos">
-    <h3>Conversa com a Soso</h3>
-    <div id="study-answer-log" class="study-answer-log" aria-live="polite" aria-relevant="additions text"></div>
-  </section>
   <div class="study-hub-columns">
     <section class="study-timer-card" data-study-timer aria-labelledby="study-timer-heading">
       <div class="study-timer-heading"><div><h3 id="study-timer-heading">Bloco de foco</h3><span data-study-timer-mode>Foco</span></div><small data-study-timer-sessions>0 blocos concluídos</small></div>
@@ -818,6 +823,10 @@
       <div id="study-board-list" class="study-board-list"></div>
     </section>
   </div>
+  <section class="study-answer-panel" aria-label="Conversa de estudos">
+    <h3>Conversa com a Soso</h3>
+    <div id="study-answer-log" class="study-answer-log" aria-live="polite" aria-relevant="additions text"></div>
+  </section>
 </section>
 
 <!-- ── CINEMA EM DUPLA ── -->
@@ -1273,9 +1282,9 @@
   <div class="divider"><span class="divider-icon">🧑‍🤝‍🧑</span></div>
   <div class="section-label">Cuidados lúdicos, neste aparelho</div>
   <h2 class="section-title" id="sec-avatares-title">Avatares <em>Cuidáveis</em> ✨</h2>
-  <p class="avatar-care-note">Retratos ilustrados preliminares, inspirados em fotos já existentes no site. Carinho, brincadeira, lanche e descanso alteram apenas o estado local do avatar; nada é sincronizado ou enviado para a nuvem.</p>
+  <p class="avatar-care-note" data-care-profile-note>Escolha uma ação para criar uma cena e cuidar de quem está do outro lado. O estado fica neste aparelho; nada é sincronizado ou enviado para a nuvem.</p>
   <div class="avatar-care-grid">
-    <article class="avatar-care-card" aria-labelledby="avatar-emilly-title">
+    <article class="avatar-care-card" data-care-profile="emilly" aria-labelledby="avatar-emilly-title">
       <img class="avatar-care-portrait" src="assets/avatar-emilly-2d.webp" width="640" height="800" loading="lazy" decoding="async" alt="Ilustração preliminar da Emilly, inspirada em uma foto já existente no site.">
       <h3 id="avatar-emilly-title">Emilly</h3>
       <div class="avatar-care-metrics" aria-label="Estado do avatar da Emilly">
@@ -1285,13 +1294,13 @@
       </div>
       <p class="avatar-care-reaction" data-care-reaction="emilly" role="status" aria-live="polite">Pronta para um carinho, uma brincadeira ou uma pausa.</p>
       <div class="avatar-care-actions" aria-label="Cuidados para Emilly">
-        <button type="button" data-care-person="emilly" data-care-action="carinho">💗 Fazer carinho</button>
-        <button type="button" data-care-person="emilly" data-care-action="brincar">🎾 Brincar</button>
-        <button type="button" data-care-person="emilly" data-care-action="lanche">🍓 Lanchinho</button>
-        <button type="button" data-care-person="emilly" data-care-action="descanso">🌙 Descansar</button>
+        <button type="button" data-care-person="emilly" data-care-action="carinho">💌 Enviar um abraço</button>
+        <button type="button" data-care-person="emilly" data-care-action="brincar">🗺️ Inventar aventura</button>
+        <button type="button" data-care-person="emilly" data-care-action="lanche">🎁 Preparar surpresa</button>
+        <button type="button" data-care-person="emilly" data-care-action="descanso">🌙 Noite tranquila</button>
       </div>
     </article>
-    <article class="avatar-care-card" aria-labelledby="avatar-pietro-title">
+    <article class="avatar-care-card" data-care-profile="pietro" aria-labelledby="avatar-pietro-title">
       <img class="avatar-care-portrait" src="assets/avatar-pietro-2d.webp" width="640" height="800" loading="lazy" decoding="async" alt="Ilustração preliminar do Pietro, inspirada em uma foto já existente no site.">
       <h3 id="avatar-pietro-title">Pietro</h3>
       <div class="avatar-care-metrics" aria-label="Estado do avatar do Pietro">
@@ -1301,10 +1310,10 @@
       </div>
       <p class="avatar-care-reaction" data-care-reaction="pietro" role="status" aria-live="polite">Pronto para um carinho, uma brincadeira ou uma pausa.</p>
       <div class="avatar-care-actions" aria-label="Cuidados para Pietro">
-        <button type="button" data-care-person="pietro" data-care-action="carinho">💗 Fazer carinho</button>
-        <button type="button" data-care-person="pietro" data-care-action="brincar">🎾 Brincar</button>
-        <button type="button" data-care-person="pietro" data-care-action="lanche">🍓 Lanchinho</button>
-        <button type="button" data-care-person="pietro" data-care-action="descanso">🌙 Descansar</button>
+        <button type="button" data-care-person="pietro" data-care-action="carinho">💌 Enviar um abraço</button>
+        <button type="button" data-care-person="pietro" data-care-action="brincar">🗺️ Inventar aventura</button>
+        <button type="button" data-care-person="pietro" data-care-action="lanche">🎁 Preparar surpresa</button>
+        <button type="button" data-care-person="pietro" data-care-action="descanso">🌙 Noite tranquila</button>
       </div>
     </article>
   </div>

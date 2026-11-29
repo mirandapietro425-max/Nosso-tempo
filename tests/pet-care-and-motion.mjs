@@ -11,7 +11,7 @@ assert.equal(afterPlay.pietro.joy, 74);
 assert.equal(afterPlay.pietro.energy, 71);
 assert.equal(afterPlay.pietro.updatedAt, 1234);
 assert.equal(applyPetCareAction(afterPlay, 'pietro', 'hack').pietro.energy, 71);
-assert.equal(getCareReaction('emilly', 'carinho'), 'A Emilly recebeu um carinho e sorriu.');
+assert.equal(getCareReaction('emilly', 'carinho'), 'A Emilly recebeu um abraço à distância e sorriu.');
 assert.equal(normalizePetCareState({ emilly: { bond: 140, energy: -5, joy: 'x' } }).emilly.bond, 100);
 assert.equal(normalizeVisualPreferences({ mode: 'bogus', petals: false }).mode, 'normal');
 assert.equal(normalizeVisualPreferences({ mode: 'soft', petals: false }).petals, false);

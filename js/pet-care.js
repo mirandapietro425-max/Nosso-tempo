@@ -3,10 +3,10 @@ export const CARE_PEOPLE = Object.freeze(['emilly', 'pietro']);
 
 const INITIAL = Object.freeze({ bond: 42, energy: 78, joy: 66, lastAction: '', updatedAt: 0 });
 const ACTIONS = Object.freeze({
-  carinho: { bond: 4, energy: 0, joy: 3, message: 'recebeu um carinho e sorriu.' },
-  brincar: { bond: 2, energy: -7, joy: 8, message: 'brincou um pouquinho e ficou feliz.' },
-  lanche: { bond: 1, energy: 6, joy: 3, message: 'ganhou um lanchinho virtual.' },
-  descanso: { bond: 0, energy: 10, joy: 1, message: 'descansou e recuperou energia.' },
+  carinho: { bond: 4, energy: 0, joy: 3, message: 'recebeu um abraço à distância e sorriu.' },
+  brincar: { bond: 2, energy: -7, joy: 8, message: 'inventou uma aventura e voltou cheio de histórias.' },
+  lanche: { bond: 1, energy: 6, joy: 3, message: 'recebeu uma surpresa preparada com carinho.' },
+  descanso: { bond: 0, energy: 10, joy: 1, message: 'teve uma noite tranquila e recuperou energia.' },
 });
 
 const clamp = value => Math.max(0, Math.min(100, Math.round(Number(value) || 0)));

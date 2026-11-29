@@ -413,5 +413,35 @@ export const GENERATED_KNOWLEDGE = [
     "escutar ouvir conversa atenção interromper empatia conversar",
     "Escutar bem é prestar atenção ao que a pessoa disse, não apenas preparar a própria resposta. Faz perguntas abertas, confirma se entendeu e evita transformar imediatamente o relato em conselho ou comparação.",
     "Podes dizer “entendi que o mais difícil foi…” e perguntar “tu queres desabafar ou pensar em soluções?”"
+  ],
+  [
+    "Como estudar com revisão espaçada",
+    "revisão espaçada estudo espaçado revisar conteúdos",
+    "A revisão espaçada consiste em retomar um conteúdo várias vezes, deixando intervalos entre as revisões. Tenta recuperar as informações de memória antes de consultar as anotações e aumenta gradualmente o intervalo quando estiveres lembrando bem.",
+    "Depois de estudar vocabulário hoje, revisa amanhã, alguns dias depois e novamente na semana seguinte."
+  ],
+  [
+    "Diferença entre correlação e causalidade",
+    "correlação causalidade correlação versus causa",
+    "Correlação significa que duas variáveis mudam de maneira relacionada; isso, por si só, não prova que uma cause a outra. Para sustentar uma relação de causa e efeito, é preciso considerar outros fatores e buscar evidências adequadas.",
+    "As vendas de sorvete e os casos de queimadura solar podem aumentar no verão, mas isso não significa que comprar sorvete cause queimaduras."
+  ],
+  [
+    "Mudanças climáticas e efeito estufa",
+    "aquecimento global efeito estufa mudanças no clima",
+    "O efeito estufa é um processo natural em que gases da atmosfera retêm parte do calor, ajudando a manter a Terra habitável. As atividades humanas aumentam a concentração de gases como o dióxido de carbono, intensificando esse efeito e contribuindo para o aquecimento global e outras mudanças no clima.",
+    "A queima de carvão e petróleo libera dióxido de carbono, que se acumula na atmosfera e reforça a retenção de calor."
+  ],
+  [
+    "Como avaliar uma fonte na internet",
+    "verificar fontes online avaliar informação na internet confiabilidade de fontes",
+    "Verifica quem publicou a informação, quais evidências são apresentadas e quando o conteúdo foi atualizado. Compara a afirmação com fontes independentes e confiáveis, e observa se o título exagera ou se há interesse em persuadir o leitor.",
+    "Antes de compartilhar uma notícia, confere a data, procura a fonte original dos dados e vê se outros veículos confiáveis confirmam a informação."
+  ],
+  [
+    "Frações e porcentagens no dia a dia",
+    "frações no cotidiano porcentagens no cotidiano fração e percentual",
+    "Uma fração representa partes de um todo, e uma porcentagem expressa uma proporção em cada 100. Para converter uma fração em porcentagem, divide o numerador pelo denominador e multiplica o resultado por 100.",
+    "Se uma garrafa tem 1 litro e bebeste 1/4, bebeste 25% do conteúdo, ou 250 mililitros."
   ]
 ];

@@ -18,6 +18,24 @@ export function initAvatarCare() {
   root.dataset.careReady = 'true';
   let state = readLocalState();
 
+  async function applyViewerProfile() {
+    try {
+      const response = await fetch('/api/auth/me', { credentials: 'same-origin', cache: 'no-store' });
+      if (!response.ok) return;
+      const identity = await response.json();
+      const viewer = identity?.user?.id;
+      if (!['pietro', 'emilly'].includes(viewer)) return;
+      const caredPerson = viewer === 'pietro' ? 'emilly' : 'pietro';
+      root.querySelectorAll('[data-care-profile]').forEach(card => {
+        card.hidden = card.dataset.careProfile !== caredPerson;
+      });
+      const note = root.querySelector('[data-care-profile-note]');
+      if (note) note.textContent = `Você está como ${viewer === 'pietro' ? 'Pietro' : 'Emilly'}. Aqui aparece ${caredPerson === 'emilly' ? 'a Emilly' : 'o Pietro'} para você cuidar e surpreender.`;
+    } catch (_) {
+      // Sem identidade confirmada, os dois cards continuam disponíveis no aparelho.
+    }
+  }
+
   function paint(person) {
     const values = state[person];
     for (const metric of ['bond', 'energy', 'joy']) {
@@ -29,12 +47,13 @@ export function initAvatarCare() {
     }
     const reaction = root.querySelector(`[data-care-reaction="${person}"]`);
     if (reaction) {
-      const labels = { carinho: 'Um carinho deixou o avatar feliz.', brincar: 'A brincadeira foi divertida!', lanche: 'O lanchinho virtual deu energia.', descanso: 'Um descanso renovou a energia.' };
-      reaction.textContent = labels[values.lastAction] || 'Pronto para um carinho, uma brincadeira ou uma pausa.';
+      const labels = { carinho: 'O abraço chegou e deixou o avatar feliz.', brincar: 'A aventura rendeu uma história nova!', lanche: 'A surpresa virtual trouxe energia.', descanso: 'A noite tranquila renovou a energia.' };
+      reaction.textContent = labels[values.lastAction] || 'Pronto para uma aventura, uma surpresa ou uma noite tranquila.';
     }
   }
 
   for (const person of ['emilly', 'pietro']) paint(person);
+  void applyViewerProfile();
 
   root.addEventListener('click', event => {
     const button = event.target.closest('[data-care-person][data-care-action]');
