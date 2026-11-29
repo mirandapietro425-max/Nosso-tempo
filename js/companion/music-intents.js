@@ -20,7 +20,10 @@ function extractQuery(raw) {
   query = query.replace(/\s+e\s+(?:toca|toque|tocar|reproduz|reproduza|reproduzir)(?:\s+(?:agora|a[ií]|aqui))?\s*$/i, '');
   query = query.replace(/\b(?:na playlist|no playlist|a playlist|à playlist|para a playlist|na fila|sem tocar|e tocar|e reproduzir|e adicionar|por favor|pra mim|para mim)\b/gi, ' ');
   query = query.replace(/^\s*(?:qualquer|alguma|algum|uma|um)\s+(?:m[uú]sica|faixa|can[cç][aã]o)\s+(?:do|da|de)\s+/i, '');
+  query = query.replace(/^\s*(?:qualquer|alguma|algum|uma|um)\s+(?:do|da|de)\s+/i, '');
+  query = query.replace(/^\s*(?:algo|qualquer coisa|qualquer faixa|alguma coisa)\s+(?:do|da|de)\s+(?:(?:cantor|cantora|artista|banda)\s+)?/i, '');
   query = query.replace(/^\s*(?:m[uú]sicas?|faixas?|can[cç][oõ]es?)\s+(?:do|da|de)\s+/i, '');
+  query = query.replace(/^\s*(?:do|da|de)\s+(?:(?:cantor|cantora|artista|banda)\s+)?/i, '');
   query = query.replace(/^\s*(?:(?:a[ií]|aqui|ali|por favor|pra mim|para mim)\s+)+/i, '');
   query = query.replace(/^\s*(?:(?:a|o|uma|um)\s+)?(?:m[uú]sica|faixa|can[cç][aã]o)\s+/i, '');
   query = query.replace(/^(?:um|uma)\s+/i, '');
@@ -44,7 +47,7 @@ export function classifyMusicIntent(input) {
   const explicitAdd = ADD_VERBS.test(normalizedCommand) || queueDestination;
   // No uso coloquial, “bota X” quer dizer “coloca para tocar”; só vira adição
   // quando a pessoa menciona playlist/fila ou combina explicitamente as ações.
-  const colloquialPlay = /\b(?:bota|botar)\b/.test(normalizedCommand) && !queueDestination;
+  const colloquialPlay = /\b(?:bota|botar|coloca|colocar)\b/.test(normalizedCommand) && !queueDestination;
   const hasPlay = PLAY_VERBS.test(normalizedCommand) || colloquialPlay;
   const placement = PLACEMENT_VERBS.test(normalizedCommand);
   const combinedPlacement = placement && hasPlay && /\b(?:e|depois|tambem)\b.*\b(?:toca|tocar|reproduz|reproduzir)\b/.test(normalizedCommand);

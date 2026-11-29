@@ -11,6 +11,10 @@ assert.equal(classifyMusicIntent('Ei Soso, qual a diferença entre adicionar e t
 assert.deepEqual(classifyMusicIntent('adiciona Photograph'), { type: 'track', actions: ['add'], query: 'Photograph' });
 assert.deepEqual(classifyMusicIntent('toca Photograph'), { type: 'track', actions: ['play'], query: 'Photograph' });
 assert.deepEqual(classifyMusicIntent('bota aí pra mim um Elvis Presley pra tocar'), { type: 'track', actions: ['play'], query: 'Elvis Presley' });
+assert.deepEqual(classifyMusicIntent('Bota qualquer música da Adele'), { type: 'track', actions: ['play'], query: 'Adele' });
+assert.deepEqual(classifyMusicIntent('Toca uma do Queen'), { type: 'track', actions: ['play'], query: 'Queen' });
+assert.deepEqual(classifyMusicIntent('Coloca algo do cantor X'), { type: 'track', actions: ['play'], query: 'X' });
+assert.deepEqual(classifyMusicIntent('Bota Michael Dublê'), { type: 'track', actions: ['play'], query: 'Michael Dublê' });
 assert.deepEqual(classifyMusicIntent('adiciona e toca Photograph'), { type: 'track', actions: ['add', 'play'], query: 'Photograph' });
 assert.deepEqual(classifyMusicIntent('bota Photograph e toca'), { type: 'track', actions: ['add', 'play'], query: 'Photograph' });
 assert.deepEqual(classifyMusicIntent('bota Photograph na playlist'), { type: 'track', actions: ['add'], query: 'Photograph' });
