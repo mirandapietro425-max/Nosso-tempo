@@ -38,7 +38,7 @@ export function initAvatarCare() {
 
   function paint(person) {
     const values = state[person];
-    for (const metric of ['bond', 'energy', 'joy']) {
+    for (const metric of ['bond', 'energy', 'joy', 'hunger']) {
       const value = root.querySelector(`[data-care-value="${person}-${metric}"]`);
       const bar = root.querySelector(`[data-care-bar="${person}-${metric}"]`);
       if (value) value.textContent = `${values[metric]}%`;
@@ -47,15 +47,33 @@ export function initAvatarCare() {
     }
     const reaction = root.querySelector(`[data-care-reaction="${person}"]`);
     if (reaction) {
-      const labels = { carinho: 'O abraço chegou e deixou o avatar feliz.', brincar: 'A aventura rendeu uma história nova!', lanche: 'A surpresa virtual trouxe energia.', descanso: 'A noite tranquila renovou a energia.' };
+      const labels = { carinho: 'O abraço chegou e deixou o avatar feliz.', brincar: 'A aventura rendeu uma história nova!', lanche: 'A surpresa virtual trouxe energia.', alimentar: 'A refeição trouxe energia e aconchego.', descanso: 'A noite tranquila renovou a energia.', descansar: 'A noite tranquila renovou a energia.' };
       reaction.textContent = labels[values.lastAction] || 'Pronto para uma aventura, uma surpresa ou uma noite tranquila.';
     }
+  }
+
+  function setAvatarStatus(person, text, stateName = 'disponivel') {
+    const status = root.querySelector(`[data-avatar-status="${person}"]`);
+    const card = root.querySelector(`[data-care-profile="${person}"]`);
+    if (status) status.textContent = text;
+    if (card) card.dataset.avatarState = stateName;
   }
 
   for (const person of ['emilly', 'pietro']) paint(person);
   void applyViewerProfile();
 
+  window.addEventListener('pestinha:watch-invite', event => {
+    if (event.detail?.from === 'pietro') {
+      setAvatarStatus('emilly', 'Pietro enviou um vídeo para você · abra o Cinema.', 'recebeu-video');
+    }
+  });
+
   root.addEventListener('click', event => {
+    const card = event.target.closest('[data-care-profile="emilly"]');
+    if (card && !event.target.closest('button') && card.dataset.avatarState === 'recebeu-video') {
+      window._wpOpen?.();
+      return;
+    }
     const button = event.target.closest('[data-care-person][data-care-action]');
     if (!button || !root.contains(button)) return;
     const { carePerson: person, careAction: action } = button.dataset;
@@ -70,5 +88,14 @@ export function initAvatarCare() {
     void button.offsetWidth;
     button.classList.add('is-reacting');
     window.setTimeout(() => button.classList.remove('is-reacting'), 650);
+  });
+
+  root.addEventListener('keydown', event => {
+    if (!['Enter', ' '].includes(event.key)) return;
+    const card = event.target.closest('[data-care-profile="emilly"]');
+    if (card?.dataset.avatarState === 'recebeu-video') {
+      event.preventDefault();
+      window._wpOpen?.();
+    }
   });
 }
