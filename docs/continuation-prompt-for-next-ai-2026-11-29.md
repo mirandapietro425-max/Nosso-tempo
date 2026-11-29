@@ -82,3 +82,38 @@ Não pare em recomendações. Inspecione o código real, implemente blocos peque
 ## Resultado esperado da próxima IA
 
 Continue implementando, testando e publicando em blocos pequenos até que as pendências sejam resolvidas. Ao final de cada rodada, informe exatamente: arquivos alterados, testes executados, commit/publicação, bloqueios externos e o que ainda falta. Não diga que o projeto inteiro está concluído enquanto houver itens pendentes no TODO.
+
+## Pedidos explícitos acumulados da usuária — não omitir
+
+A usuária pediu que você continue o trabalho real até concluir o escopo, sem parar em recomendações. Ela quer que você:
+
+- revise todos os históricos e conversas que ela teve com GPT/ChatGPT, especialmente as ideias de como o site deveria ficar e a auditoria pedido → evidência → pendência;
+- use GPT/ChatGPT, Claude, Ninja, Qwen, Green Coder, Replit Agent, Perplexity, Gemini e outras IAs disponíveis, dividindo tarefas entre elas quando for possível;
+- use o My Browser para as IAs autenticadas quando ele estiver disponível;
+- quando pedir código a GPT ou Claude, exija código completo escrito no chat, sem downloads ou anexos;
+- registre cada IA realmente usada, sua URL, o pedido sanitizado, a resposta real e qualquer bloqueio; nunca diga que uma IA foi consultada se ela travou ou não respondeu;
+- não envie fotos, memórias, mensagens, áudio, transcrições, cookies, tokens, credenciais ou qualquer dado privado do casal às IAs;
+- faça artes com IA para o site, inclusive usando Ninja quando disponível, e dê a cada arte um uso real antes de gerá-la;
+- integrar as artes ao código quando houver um ponto concreto, com `alt`, dimensões, fallback, cache apropriado e comportamento mobile;
+- considerar o estilo que GPT já sugeriu: identidade Midnight Garden, atmosfera noturna romântica, azul-marinho, índigo, lavanda, violeta e dourado suave, sem pessoas ou rostos inventados nas artes abstratas;
+- não remover fotos, memórias, convites, voz, piano, estudos, gatinhos, avatares, Cinema ou qualquer recurso existente;
+- melhorar a Soso, o avatar da Soso, o avatar da parceira, os avatares cuidáveis, os gatinhos, o Cantinho, o Cinema em Dupla, a Caixa local, a navegação, as animações e a identidade visual;
+- criar interações com propósito, sem partículas ou loops decorativos sem função;
+- manter teclado, foco, contraste, zoom, leitor de tela, mobile, safe areas, IME, `aria-live`, alvos de toque e `prefers-reduced-motion`;
+- tornar comandos coloquiais de vídeo robustos, como “bote este vídeo para a Emily”, “mande este vídeo para a Emilly”, “mostre o vídeo que o Pietro mandou”, “mostrar vídeos recebidos”, “assistir depois” e “abrir o último vídeo”;
+- exigir confirmação explícita antes de envio remoto e nunca tratar prévia, animação ou estado local como prova de envio/recebimento;
+- distinguir sempre `prepared`, `awaiting_confirmation`, `sending`, `sent`, `received`, `saved`, `viewed`, `deferred`, `local-only` e `error`;
+- não simular sincronização remota, videochamada, recebimento ou presença humana quando não houver confirmação real;
+- criar o modo visual de vídeo recebido com remetente, título, prévia, entrar, recusar e ver depois, mantendo estados funcionais separados da camada visual;
+- manter a Caixa local limitada, controlável e honesta, sem persistir blobs automaticamente e sem enviar arquivos locais sem autorização explícita;
+- evoluir o Cantinho para um pequeno mundo interativo de Soso, Emily/Emilly e gatinhos usando os estados existentes, sem criar uma segunda arquitetura paralela;
+- manter ações dos cuidados lúdicas, reversíveis e sem punição ou culpa por ausência;
+- melhorar a utilidade local da Soso com regras, comandos, sugestões, navegação, memória e feedback sem dizer que ela foi treinada por GPT, Claude ou outra IA;
+- se alterar corpus, exemplos, pesos ou limiares do classificador, repetir o mesmo holdout separado, comparar antes/depois com accuracy, Macro-F1, coverage, abstenção e falsos aceites, e só aceitar a alteração se a evidência justificar;
+- não chamar o classificador Bayesiano/autoral de modelo neural treinado externamente;
+- continuar em blocos pequenos, cada um implementado, testado e revisado antes do próximo;
+- fazer commit, push para `main` ou publicação somente quando houver autorização explícita da usuária; quando ela autorizar, publicar o estado real, informar o commit e verificar HTTP/Vercel;
+- nunca afirmar que tudo acabou enquanto ainda houver pendências, validação física, sessão autenticada ou consulta externa não concluída;
+- continuar trabalhando depois de cada bloco autorizado, em vez de encerrar apenas com uma lista de recomendações.
+
+A frase operacional é: **continue o trabalho real, consulte as IAs quando acessíveis, faça e integre artes com propósito, implemente as ideias no repositório, teste cada bloco, publique somente quando autorizado e mantenha honestidade total sobre o que foi ou não concluído.**
