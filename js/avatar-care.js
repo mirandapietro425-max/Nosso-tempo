@@ -1,4 +1,4 @@
-import { applyPetCareAction, getCareReaction, normalizePetCareState, PET_CARE_STORAGE_KEY } from './pet-care.js';
+import { applyPetCareAction, getCareActionLabel, getCarePresence, getCareReaction, normalizePetCareState, PET_CARE_STORAGE_KEY } from './pet-care.js';
 
 function readLocalState() {
   try {
@@ -17,6 +17,7 @@ export function initAvatarCare() {
   if (!root || root.dataset.careReady === 'true') return;
   root.dataset.careReady = 'true';
   let state = readLocalState();
+  const cooldowns = new Map();
 
   async function applyViewerProfile() {
     try {
@@ -38,6 +39,13 @@ export function initAvatarCare() {
 
   function paint(person) {
     const values = state[person];
+    const presence = getCarePresence(values);
+    const card = root.querySelector(`[data-care-profile="${person}"]`);
+    if (card) {
+      card.dataset.careMood = presence.mood;
+      const mood = card.querySelector('[data-care-mood]');
+      if (mood) mood.textContent = presence.label;
+    }
     for (const metric of ['bond', 'energy', 'joy']) {
       const value = root.querySelector(`[data-care-value="${person}-${metric}"]`);
       const bar = root.querySelector(`[data-care-bar="${person}-${metric}"]`);
@@ -59,6 +67,9 @@ export function initAvatarCare() {
     const button = event.target.closest('[data-care-person][data-care-action]');
     if (!button || !root.contains(button)) return;
     const { carePerson: person, careAction: action } = button.dataset;
+    const cooldownKey = `${person}:${action}`;
+    if (cooldowns.has(cooldownKey)) return;
+    cooldowns.set(cooldownKey, window.setTimeout(() => cooldowns.delete(cooldownKey), 700));
     const next = applyPetCareAction(state, person, action);
     if (next[person].lastAction !== action) return;
     state = next;
@@ -66,6 +77,8 @@ export function initAvatarCare() {
     paint(person);
     const bubble = root.querySelector(`[data-care-reaction="${person}"]`);
     if (bubble) bubble.textContent = getCareReaction(person, action);
+    const mood = root.querySelector(`[data-care-presence="${person}"] [data-care-mood]`);
+    if (mood) mood.textContent = `Agora está ${getCareActionLabel(action)}.`;
     button.classList.remove('is-reacting');
     void button.offsetWidth;
     button.classList.add('is-reacting');

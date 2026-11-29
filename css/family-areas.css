@@ -25,6 +25,14 @@
 .avatar-care-card { min-width: 0; padding: 1rem; border: 1px solid rgba(129,77,104,.16); border-radius: 22px; background: linear-gradient(145deg,#fffdf9,#f8edf0); box-shadow: 0 12px 32px rgba(66,43,59,.08); }
 .avatar-care-card h3 { margin: .35rem 0 .8rem; color: #493447; font-family: 'Playfair Display', Georgia, serif; font-size: 1.25rem; text-align: center; }
 .avatar-care-portrait { display: block; width: min(100%, 220px); height: auto; aspect-ratio: 4 / 5; margin: 0 auto .75rem; border: 3px solid rgba(255,255,255,.9); border-radius: 18px; object-fit: contain; background: #f4e9e0; box-shadow: 0 8px 24px rgba(66,43,59,.13); }
+.avatar-care-presence { display: flex; align-items: center; justify-content: center; gap: .35rem; min-height: 1.5rem; margin: -.35rem 0 .8rem; color: #8b6276; font-size: .75rem; }
+.avatar-care-presence::before { width: .5rem; height: .5rem; border-radius: 50%; background: #8fc7a4; box-shadow: 0 0 0 4px rgba(143,199,164,.16); content: ''; }
+.avatar-care-card[data-care-mood="brincando"] .avatar-care-presence::before,
+.avatar-care-card[data-care-mood="animado"] .avatar-care-presence::before,
+.avatar-care-card[data-care-mood="radiante"] .avatar-care-presence::before { background: #e4ad68; box-shadow: 0 0 0 4px rgba(228,173,104,.16); }
+.avatar-care-card[data-care-mood="descansando"] .avatar-care-presence::before,
+.avatar-care-card[data-care-mood="cansado"] .avatar-care-presence::before { background: #9aaed6; box-shadow: 0 0 0 4px rgba(154,174,214,.16); }
+.avatar-care-presence strong { color: #68465a; font-weight: 700; }
 .avatar-care-metrics { display: grid; gap: .55rem; }
 .avatar-care-metric { display: grid; grid-template-columns: 5.5rem minmax(0,1fr) 2.8rem; align-items: center; gap: .5rem; color: #6c5366; font-size: .76rem; }
 .avatar-care-track { height: .6rem; overflow: hidden; border-radius: 999px; background: #eee1e7; }

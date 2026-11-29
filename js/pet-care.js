@@ -9,6 +9,13 @@ const ACTIONS = Object.freeze({
   descanso: { bond: 0, energy: 10, joy: 1, message: 'teve uma noite tranquila e recuperou energia.' },
 });
 
+const MOODS = Object.freeze({
+  carinho: { mood: 'feliz', label: 'feliz e acolhido' },
+  brincar: { mood: 'brincando', label: 'brincando' },
+  lanche: { mood: 'animado', label: 'animado' },
+  descanso: { mood: 'descansando', label: 'descansando' },
+});
+
 const clamp = value => Math.max(0, Math.min(100, Math.round(Number(value) || 0)));
 
 function cleanPerson(value) {
@@ -46,4 +53,19 @@ export function getCareReaction(person, action) {
   const name = person === 'emilly' ? 'A Emilly' : person === 'pietro' ? 'O Pietro' : 'O avatar';
   const effect = ACTIONS[action];
   return effect ? `${name} ${effect.message}` : '';
+}
+
+export function getCarePresence(value) {
+  const state = value && typeof value === 'object' ? value : {};
+  const lastAction = MOODS[state.lastAction] ? state.lastAction : '';
+  if (lastAction) return { mood: MOODS[lastAction].mood, label: MOODS[lastAction].label };
+  const energy = clamp(state.energy ?? INITIAL.energy);
+  const joy = clamp(state.joy ?? INITIAL.joy);
+  if (energy <= 35) return { mood: 'cansado', label: 'precisando de uma pausa' };
+  if (joy >= 82) return { mood: 'radiante', label: 'radiante' };
+  return { mood: 'tranquilo', label: 'tranquilo e presente' };
+}
+
+export function getCareActionLabel(action) {
+  return MOODS[action]?.label || 'presente';
 }
