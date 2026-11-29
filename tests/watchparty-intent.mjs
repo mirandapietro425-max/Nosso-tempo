@@ -13,6 +13,16 @@ assert.equal(withoutUrl.needsLink, true);
 assert.equal(withoutUrl.youtubeUrl, '');
 assert.match(withoutUrl.title, /astronomia/);
 
+const colloquialWithoutUrl = parseWatchInviteRequest('Soso, bote tal vídeo para a Emily');
+assert.equal(colloquialWithoutUrl.isRequest, true);
+assert.equal(colloquialWithoutUrl.needsLink, true);
+assert.equal(colloquialWithoutUrl.youtubeUrl, '');
+
+const colloquialWithUrl = parseWatchInviteRequest('bote este vídeo para a Emily https://www.youtube.com/watch?v=abc123');
+assert.equal(colloquialWithUrl.isRequest, true);
+assert.equal(colloquialWithUrl.needsLink, false);
+assert.equal(colloquialWithUrl.youtubeUrl, 'https://www.youtube.com/watch?v=abc123');
+
 const ordinary = parseWatchInviteRequest('Soso, abre o Cinema em Dupla');
 assert.equal(ordinary.isRequest, false);
 console.log('OK — parser de Cinema em Dupla exige link explícito e reconhece pedidos naturais.');

@@ -122,8 +122,8 @@ function _injectHTML() {
   notif.id = 'wp-notif';
   notif.className = 'wp-notif';
   notif.innerHTML = `
-    <div class="wp-notif-inner">
-      <div class="wp-notif-icon">🎬</div>
+    <div class="wp-notif-inner" role="status" aria-live="polite">
+      <div class="wp-notif-icon" aria-hidden="true">🎬</div>
       <div class="wp-notif-text">
         <div class="wp-notif-title" id="wp-notif-title">Convite de Cinema</div>
         <div class="wp-notif-sub" id="wp-notif-sub">quer assistir juntos!</div>
@@ -510,6 +510,11 @@ function _injectStyles() {
 .wp-uploading {
   font-size: 0.72rem; color: rgba(232,83,111,0.7);
   font-family: 'DM Sans', sans-serif; text-align: center; padding: 4px 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wp-panel, .wp-notif, .wp-msg, .wp-reaction, .wp-waiting-icon,
+  .wp-notif-icon, .wp-status-dot { animation: none !important; transition: none !important; }
 }
   `;
   document.head.appendChild(s);
