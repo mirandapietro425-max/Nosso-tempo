@@ -114,3 +114,64 @@ body[data-motion="off"] *::after { animation: none !important; transition-durati
 @media (prefers-reduced-motion: reduce) {
   body *, body *::before, body *::after { animation: none !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
+
+/* Cinema em Dupla — atmosfera de sessão à luz baixa, sem alterar o convite. */
+#sec-dueto {
+  --dueto-cream: #fff4e6;
+  --dueto-muted: #e4d4c3;
+  --dueto-amber: #f2b66d;
+  --dueto-ink: #211812;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: clamp(2rem, 6vw, 5rem);
+  border: 1px solid rgb(255 244 230 / 16%);
+  border-radius: 1.5rem;
+  color: var(--dueto-cream);
+  background-color: #241912;
+  background-image:
+    linear-gradient(90deg, rgb(24 16 12 / 94%) 0%, rgb(30 20 15 / 82%) 48%, rgb(30 20 15 / 38%) 100%),
+    linear-gradient(0deg, rgb(24 16 12 / 42%), transparent 55%),
+    url('../assets/cinema-noite.webp');
+  background-position: center;
+  background-size: cover;
+  box-shadow: 0 1.5rem 4rem rgb(15 10 7 / 22%);
+}
+#sec-dueto .section-label { color: var(--dueto-muted); }
+#sec-dueto h2 {
+  max-width: 15ch;
+  margin-block: 0 .8rem;
+  color: var(--dueto-cream);
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: clamp(2.25rem, 5vw, 4.25rem);
+  font-weight: 500;
+  letter-spacing: -.04em;
+  line-height: 1.04;
+  text-wrap: balance;
+}
+#sec-dueto .cinema-art { margin: 1.25rem 0; border-color: rgb(255 244 230 / 22%); background: rgb(20 14 11 / 48%); }
+#sec-dueto .cinema-art figcaption { color: var(--dueto-muted); background: rgb(20 14 11 / 72%); }
+#sec-dueto p { max-width: 58ch; color: var(--dueto-muted); line-height: 1.65; }
+#sec-dueto .dueto-notice {
+  border-color: rgb(255 244 230 / 28%);
+  background: rgb(20 14 11 / 76%);
+  color: var(--dueto-cream);
+}
+#sec-dueto .dueto-notice p { color: var(--dueto-cream); }
+#sec-dueto .dueto-open-button {
+  border: 1px solid var(--dueto-amber);
+  border-radius: 999px;
+  background: var(--dueto-amber);
+  color: var(--dueto-ink);
+  transition: background-color 180ms ease, border-color 180ms ease, transform 180ms ease;
+}
+#sec-dueto .dueto-open-button:hover { transform: translateY(-2px); border-color: #ffd49e; background: #ffd49e; }
+#sec-dueto .dueto-open-button:focus-visible { outline: 3px solid var(--dueto-cream); outline-offset: 4px; }
+@media (max-width: 640px) {
+  #sec-dueto { padding: 1.5rem; border-radius: 1rem; }
+  #sec-dueto .dueto-open-button { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #sec-dueto .dueto-open-button { transition: none; }
+  #sec-dueto .dueto-open-button:hover { transform: none; }
+}

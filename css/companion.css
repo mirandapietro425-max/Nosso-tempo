@@ -621,6 +621,19 @@
 .nt-companion-voice-callout small { display: block; margin-top: .18rem; color: #98788a; font-size: .59rem; line-height: 1.35; }
 .nt-companion-voice-start { flex: 0 0 auto; min-height: 42px; border: 0; border-radius: 12px; padding: .48rem .65rem; color: #fff; background: linear-gradient(135deg,#c75d85,#9e3c66); font-size: .65rem; font-weight: 800; cursor: pointer; }
 .nt-companion-voice-start:hover { filter: brightness(1.06); }
+.nt-companion-voice-start.is-listening {
+  background: linear-gradient(135deg, #c74462, #9b234f);
+  box-shadow: 0 0 0 3px rgba(221, 114, 149, .18);
+  animation: nt-listen-pulse 1s infinite;
+}
+.nt-companion-voice-start.is-conversation-active {
+  border: 1px solid #bd6b97;
+  background: linear-gradient(135deg, #a94f7d, #713255);
+}
+.nt-companion-voice-start:focus-visible { outline: 3px solid rgba(221, 114, 149, .55); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  .nt-companion-voice-start.is-listening { animation: none; }
+}
 @media (max-height: 520px) {
   .nt-companion-panel {
     bottom: max(4.6rem, calc(env(safe-area-inset-bottom) + 4.25rem));
