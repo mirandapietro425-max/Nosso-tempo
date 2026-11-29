@@ -104,6 +104,7 @@ let wakeRestartTimer = null;
 let wakeConversationActive = false;
 let wakeConversationTimer = null;
 let voiceAlwaysOn = false;
+let wakePermissionState = 'unknown';
 let isSpeaking = false;
 let lastSpokenText = '';
 let lastSpokenAt = 0;
@@ -112,6 +113,34 @@ let isOpen = false;
 let currentMood = 'curioso';
 let lastQuestionSignals = null;
 let sessionReady = false;
+
+const VOICE_PREFERENCE_KEY = 'nosso-tempo:soso-voice-opt-in:v1';
+
+function hasSavedVoiceOptIn() {
+  try { return window.localStorage?.getItem(VOICE_PREFERENCE_KEY) === 'granted'; } catch (_) { return false; }
+}
+
+function saveVoiceOptIn(enabled) {
+  try {
+    if (enabled) window.localStorage?.setItem(VOICE_PREFERENCE_KEY, 'granted');
+    else window.localStorage?.removeItem(VOICE_PREFERENCE_KEY);
+  } catch (_) {}
+}
+
+async function readMicrophonePermission() {
+  try {
+    if (!navigator.permissions?.query) return 'unknown';
+    const permission = await navigator.permissions.query({ name: 'microphone' });
+    wakePermissionState = permission.state || 'unknown';
+    permission.onchange = () => {
+      wakePermissionState = permission.state || 'unknown';
+      updateWakeButton();
+    };
+  } catch (_) {
+    wakePermissionState = 'unknown';
+  }
+  return wakePermissionState;
+}
 
 let petSvgSequence = 0;
 let petOffset = { x: 0, y: 0 };
@@ -1323,6 +1352,16 @@ function openPanel(open = true) {
     setTab('conversa');
     renderChat();
     document.getElementById('nt-companion-input')?.focus({ preventScroll: true });
+    if (hasSavedVoiceOptIn() && !wakeListeningEnabled) void restoreSavedVoiceOnGesture();
+  }
+}
+
+async function restoreSavedVoiceOnGesture() {
+  const permission = await readMicrophonePermission();
+  if (permission === 'granted') {
+    await enableWakeListening({ conversation: true, restored: true });
+  } else {
+    updateWakeButton();
   }
 }
 
@@ -1465,10 +1504,16 @@ function updateWakeButton() {
     const isCallout = button.classList.contains('nt-companion-voice-start');
     button.textContent = wakeListeningEnabled
       ? `🔴 ${isCallout ? 'Encerrar conversa por voz' : 'Desligar conversa por voz'}`
-      : `🎧 ${isCallout ? 'Começar conversa por voz' : 'Ligar conversa por voz'}`;
+      : `🎧 ${isCallout ? 'Ativar conversa por voz' : 'Ligar conversa por voz'}`;
   });
   if (status) {
-    if (!wakeListeningEnabled) status.textContent = 'Conversa por voz desligada. Só ligo quando você tocar no botão.';
+    const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!Recognition) status.textContent = 'Este navegador não oferece escuta por voz. Digite normalmente; a conversa continua funcionando.';
+    else if (wakeStartInFlight) status.textContent = 'Solicitando permissão do microfone…';
+    else if (wakePermissionState === 'denied') status.textContent = 'Microfone bloqueado pelo navegador. Libere a permissão nas configurações do site e tente novamente.';
+    else if (!wakeListeningEnabled) status.textContent = hasSavedVoiceOptIn()
+      ? 'Sua preferência de voz está salva somente neste navegador. Toque em “Ativar conversa por voz” para ativar.'
+      : 'Quer que eu te escute? Ative a conversa por voz; o microfone só será pedido após seu toque.';
     else if (wakeConversationActive) status.textContent = 'Conversa por voz ativa: pode falar normalmente, sem repetir “Soso”. “Agora não” ou “fica quietinho” desliga o microfone.';
     else status.textContent = 'Estou aguardando “Soso”. Depois da chamada, podemos conversar sem repetir o nome em cada frase.';
   }
@@ -1501,9 +1546,10 @@ function cancelActiveReply() {
   try { activeReplyController?.abort(); } catch (_) {}
   activeReplyController = null;
 }
-function stopWakeListening({ announce = false } = {}) {
+function stopWakeListening({ announce = false, forgetPreference = false } = {}) {
   wakeListeningEnabled = false;
   voiceAlwaysOn = false;
+  if (forgetPreference) saveVoiceOptIn(false);
   cancelActiveReply();
   if (isSpeaking) {
     speechSequence++;
@@ -1594,14 +1640,14 @@ function startWakeRecognition() {
 
 function toggleWakeListening() {
   if (wakeListeningEnabled) {
-    stopWakeListening();
+    stopWakeListening({ forgetPreference: true });
     createMessage('assistant', 'Conversa por voz desligada. Não vou captar áudio até tu ativares de novo. 🐾');
     return;
   }
   enableWakeListening({ conversation: true });
 }
 
-async function enableWakeListening({ conversation = false } = {}) {
+async function enableWakeListening({ conversation = false, restored = false } = {}) {
   if (wakeListeningEnabled || wakeStartInFlight) return;
   const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!Recognition) {
@@ -1613,16 +1659,23 @@ async function enableWakeListening({ conversation = false } = {}) {
     return;
   }
   wakeStartInFlight = true;
+  updateWakeButton();
   if (navigator.mediaDevices?.getUserMedia) {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       stream.getTracks().forEach(track => track.stop());
     } catch (_) {
+      wakePermissionState = 'denied';
       wakeStartInFlight = false;
-      showReplyBubble('Para eu ouvir “Soso”, permita o microfone neste site. Depois, toque novamente no botão de voz para ligar quando quiser.');
+      updateWakeButton();
+      showReplyBubble(restored
+        ? 'O navegador não retomou o microfone sem um novo gesto. Toque novamente em “Ativar conversa por voz” quando quiser.'
+        : 'Para eu ouvir “Soso”, permita o microfone neste site. Depois, toque novamente no botão de voz para ligar quando quiser.');
       return;
     }
   }
+  wakePermissionState = 'granted';
+  saveVoiceOptIn(true);
   wakeListeningEnabled = true;
   wakeStartInFlight = false;
   voiceAlwaysOn = Boolean(conversation);
@@ -2287,12 +2340,12 @@ function createWidget() {
           <label class="nt-companion-speaker-label">Falando como <select id="nt-companion-speaker"><option value="Pietro">Pietro</option><option value="Emilly">Emilly</option><option value="Pietro e Emilly">Nós dois</option></select></label>
           <label><input type="checkbox" id="nt-companion-speak-enabled"> 🔊 Ler respostas em voz alta (opcional)</label>
           <button type="button" data-action="clear-chat">Apagar conversa</button>
-          <button type="button" class="nt-companion-wake-toggle" data-action="toggle-wake-listening" aria-pressed="false">🎧 Chamar “Soso”</button>
+          <button type="button" class="nt-companion-wake-toggle" data-action="toggle-wake-listening" aria-pressed="false">🎧 Ativar voz</button>
         </div>
-        <small class="nt-companion-wake-status" id="nt-companion-wake-status">A conversa por voz fica desligada até você tocar no botão. O microfone depende do navegador e da sua permissão.</small>
+        <small class="nt-companion-wake-status" id="nt-companion-wake-status" role="status" aria-live="polite">Quer que eu te escute? Ative a conversa por voz; o microfone só será pedido após seu toque.</small>
         <div class="nt-companion-voice-callout">
-          <div><strong>Quer falar comigo?</strong><small>Toque uma vez para liberar o microfone. Você pode desligar quando quiser.</small></div>
-          <button type="button" class="nt-companion-voice-start" data-action="toggle-wake-listening">🎙️ Começar conversa por voz</button>
+          <div><strong>Quer que eu te escute?</strong><small>Ative a conversa por voz. O navegador pedirá a permissão e você pode desligar quando quiser.</small></div>
+          <button type="button" class="nt-companion-voice-start" data-action="toggle-wake-listening" aria-pressed="false">🎙️ Ativar conversa por voz</button>
         </div>
         <div class="nt-companion-local-note">
           <strong>🧠 Cérebro local ativo</strong>
@@ -2736,6 +2789,7 @@ export async function initCompanion() {
   renderBrainStats();
   renderStatus();
   startNeedsClock();
+  await readMicrophonePermission();
   updateWakeButton();
   // O microfone só inicia por ação explícita no botão de voz.
   // Ao voltar para a aba, não reativa sozinho: a pessoa decide quando ouvir.
