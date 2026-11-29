@@ -38,3 +38,20 @@ Nenhum bloqueio crítico foi comprovado pelas revisões. Foram aplicadas somente
 ## Revisão independente read-only — 2026-11-29
 
 Uma revisão independente do primeiro bloco não encontrou bloqueio funcional. Apontou, porém, que a altura mínima de 44 px das abas era aplicada somente até 560 px, deixando alvos menores em algumas telas táteis mais largas. Corrigido no estilo base para todas as larguras; a regra mobile redundante foi removida e o teste focal agora verifica que o limite existe antes dos media queries. A suíte completa, executada após a correção, passou 66/66; `git diff --check` também passou. A revisão enfatizou que os testes de contrato não substituem validação real de foco, IME, geometria e teclado virtual em Safari iOS e Chrome Android.
+
+
+## Consultas adicionais no My Browser — 2026-11-29
+
+### ChatGPT — revisão do bloco de avatares
+Fonte: https://chatgpt.com/c/6b0c6029-a180-83e9-b2d5-a8a6af5d70a8
+
+Foi enviado apenas contexto técnico sanitizado, sem fotos, memórias, mensagens, áudio, transcrições, cookies ou tokens. O pedido descreveu `pet-care.js` com presença local derivada, `avatar-care.js` com `data-care-mood`, texto acessível e cooldown de 700 ms, indicadores `role=status aria-live`, além dos resultados 66/66, `node --check` e `git diff --check`. A revisão solicitada deve avaliar regressões, acessibilidade, compatibilidade com saves antigos e propor melhorias pequenas com testes determinísticos.
+
+### ChatGPT — escopo ampliado de animações e vídeo
+Fonte: https://chatgpt.com/c/6b0c69af-68f4-83e9-8f79-f6b1e10b1c6d
+
+Foi solicitado parecer sobre uma arquitetura de animações com propósito para mensagens, Soso pensando/respondendo, avatar, cuidados, vídeo preparado/enviado/recebido/reproduzindo/erro e Cinema conectado/desconectado, usando classes `data-state`, fallback estático e `prefers-reduced-motion`.
+
+Também foi enviado o requisito do fluxo real para pedidos como “bote tal vídeo para a Emily”, “mande este vídeo para a Emilly” e “mostre o vídeo que o Pietro mandou”: detectar destinatário/remetente/referência, aceitar URL autorizada, arquivo local ou item já disponível, mostrar prévia com origem/título/thumbnail, exigir confirmação explícita, registrar status verificável e exibir recebidos com assistir depois, marcar visto, reagir e responder. Foi reforçada a distinção entre modo local e sincronização remota autorizada.
+
+As IAs foram consultadas como revisores técnicos; nenhuma recebeu autorização para alterar o repositório. Nenhum dado privado do casal foi enviado.

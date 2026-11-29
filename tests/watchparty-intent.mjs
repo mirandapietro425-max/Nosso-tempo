@@ -22,6 +22,17 @@ const colloquialWithUrl = parseWatchInviteRequest('bote este vídeo para a Emily
 assert.equal(colloquialWithUrl.isRequest, true);
 assert.equal(colloquialWithUrl.needsLink, false);
 assert.equal(colloquialWithUrl.youtubeUrl, 'https://www.youtube.com/watch?v=abc123');
+assert.equal(colloquialWithUrl.kind, 'invite');
+assert.equal(colloquialWithUrl.recipient, 'emilly');
+
+const received = parseWatchInviteRequest('mostre o vídeo que o Pietro mandou');
+assert.equal(received.isRequest, false);
+assert.equal(received.isReceivedRequest, true);
+assert.equal(received.kind, 'received');
+assert.equal(received.sender, 'pietro');
+
+const referenced = parseWatchInviteRequest('bote este vídeo de astronomia para a Emily');
+assert.equal(referenced.reference, 'astronomia');
 
 const ordinary = parseWatchInviteRequest('Soso, abre o Cinema em Dupla');
 assert.equal(ordinary.isRequest, false);
