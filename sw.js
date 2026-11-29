@@ -29,7 +29,7 @@
    BUG-R:  todos os domínios de streaming PT-BR em externalHosts.
    ═══════════════════════════════════════════════ */
 
-const CACHE_VERSION = 'v105'; // Atualiza módulos do Soso e estilos do Mural de Estudos
+const CACHE_VERSION = 'v106'; // Lazy loading real: módulos pesados entram somente quando usados
 const CACHE_STATIC  = `pe-static-${CACHE_VERSION}`;
 const CACHE_DYNAMIC = `pe-dynamic-${CACHE_VERSION}`;
 const CACHE_IMAGES  = `pe-images-${CACHE_VERSION}`;
@@ -38,7 +38,6 @@ const MAX_IMAGE_CACHE = 120;
 
 const STATIC_ASSETS = [
   '/css/retrospectiva.css',
-  '/js/retrospectiva.js',
   '/css/piano-3d-touch.css',
   '/manifest.json',
   '/css/main.css',
@@ -58,7 +57,6 @@ const STATIC_ASSETS = [
   '/css/visual-refresh.css',
   '/css/date-passport.css',
   '/js/app.js',
-  '/js/date-passport.js',
   '/js/local-db.js',
   '/js/local-media.js',
   '/js/data-manager.js',
@@ -68,41 +66,7 @@ const STATIC_ASSETS = [
   '/js/stickers.js',
   '/js/experience.js',
   '/js/home.js',
-  '/js/library.js',
-  '/js/games.js',
-  '/js/cinema.js',
-  '/js/cinema/cinema-state.js',
-  '/js/cinema/cinema-player.js',
-  '/js/cinema/cinema-catalog.js',
-  '/js/cinema/cinema-playlt.js',
-  '/js/emotional-state.js',
-  '/js/event-unlock.js',
-  '/js/living-moments.js',
   '/js/love-city-core.js',
-  '/js/memory-anniversaries.js',
-  '/js/time-capsule.js',
-  '/js/memory-of-day.js',
-  '/js/companion/companion.js',
-  '/js/companion/project-knowledge.js',
-  '/js/companion/music-intents.js',
-  '/js/companion/music-assistant.js',
-  '/js/companion/voice-session.js',
-  '/js/companion/neural-brain.js',
-  '/js/companion/memory-search.js',
-  '/js/companion/conversation-context.js',
-  '/js/companion/generated-knowledge.js',
-  '/js/museum.js',
-  '/js/memory-album.js',
-  '/css/memory-album.css',
-  '/js/progress.js',
-  '/js/watchparty.js',
-  '/js/watchparty-remote.js',
-  '/js/companion/knowledge-base.js',
-  '/js/companion/behavior-model.js',
-  '/js/companion/correction-learning.js',
-  '/js/companion/site-actions.js',
-  '/js/companion/study-intent.js',
-  '/js/companion/radar-knowledge.js',
 ];
 
 // ── INSTALL ──
