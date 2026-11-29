@@ -33,3 +33,12 @@
 - [ ] Integrar uma camada visual de efeitos ao fluxo real de ligação quando existir câmera compartilhada; atualmente o Cinema em Dupla é vídeo sincronizado, não uma videochamada.
 - [ ] Criar catálogo de roupas/avatar persistido localmente e selecionável durante a conversa.
 - [ ] Criar gráficos educacionais determinísticos e emotes/elementos animados com alternativa para movimento reduzido.
+
+## Soso — painel conversável e responsivo (primeiro bloco, 2026-11-29)
+- [x] Trocar o campo de uma linha por uma área multilinha expansível, manter o botão Enviar, enviar com Enter, quebrar linha com Shift+Enter e não enviar enquanto houver composição de texto IME, inclusive com o fallback legado `keyCode === 229`.
+- [x] Dar ao diálogo um nome acessível; ao abrir no celular, focar o próprio diálogo (sem abrir teclado virtual); ao fechar, devolver primeiro o foco ao launcher, tornar o painel `inert` e então atualizar `aria-hidden`; manter entrada textual independente do suporte de voz.
+- [x] Ampliar o espaço de conversa, usar a viewport visual e safe areas em telas estreitas, oferecer alvos táteis de pelo menos 44 px em todas as larguras (inclusive nas abas fora do breakpoint mobile) e respeitar `prefers-reduced-motion` no fechamento.
+- [x] Isolar a regra de teclado em `js/companion/chat-input.js` e as métricas de viewport em `js/companion/panel-viewport.js`; manter o cancelamento/guarda do fechamento; adicionar seis subtestes determinísticos em `tests/companion-chat-input.test.mjs`; atualizar contratos de cache `v112` e o smoke de segurança para tolerar quebra de linha na formatação.
+- [x] Executar `node --test tests/companion-chat-input.test.mjs` (6/6); executar `node --test tests/*.mjs tests/*.test.mjs` (66/66 testes passaram); `node --check` nos módulos JS tocados e `git diff --check` passaram.
+- [x] Inspecionar visualmente fixture isolado derivado do HTML real do painel e do `css/companion.css` em Chromium 1280×900 e 390×844. Não carrega memórias nem conteúdo do casal.
+- [ ] Verificar a experiência no site completo em uma sessão autorizada: a prévia e o My Browser redirecionaram para autorização por código; nenhum código foi solicitado ou inserido. Não contornar o pareamento.

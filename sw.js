@@ -28,7 +28,7 @@
   BUG-R:  todos os domínios de streaming PT-BR em externalHosts.
   ═══════════════════════════════════════════════ */
 
-const CACHE_VERSION = 'v111'; // Pétalas locais e experiência visual sob demanda
+const CACHE_VERSION = 'v112'; // Painel responsivo e conversa acessível da Soso
 const CACHE_STATIC  = `pe-static-${CACHE_VERSION}`;
 const CACHE_DYNAMIC = `pe-dynamic-${CACHE_VERSION}`;
 const CACHE_IMAGES  = `pe-images-${CACHE_VERSION}`;

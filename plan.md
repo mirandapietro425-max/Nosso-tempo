@@ -19,6 +19,14 @@ Preservar as experiências do casal e a navegação atual, integrar a casa 3D en
 - Refinar a apresentação do piano WebGL sem alterar mecânica, controles, áudio local, gravação/importação MIDI ou privacidade do afinador; reduzir brilho decorativo, clarificar contraste/estados e manter alvos táteis, foco visível e movimento reduzido, sem dependências ou pós-processamento.
 - Acrescentar à Soso fatos revisados da casa integrada e do piano com ID, projeto, status, fonte e data; filtrar pelo projeto antes do ranking, pedir distinção para saves ambíguos e testar abstenção; feedback continua alterando associações, não fatos nem pesos de GPT.
 
+## Continuação aprovada — primeiro bloco do painel da Soso
+- Usar uma área `<textarea>` multilinha com redimensionamento limitado e regra de teclado independente: Enter envia, Shift+Enter mantém a quebra e composição IME não envia.
+- Manter o botão de voz opcional e o envio textual; não focar automaticamente o campo em telas táteis.
+- Dar ao painel semântica de diálogo não modal e nome acessível; mover o foco inicial mobile para o próprio diálogo, retornar ao launcher ao fechar e preservar navegação por teclado.
+- Dar mais espaço à conversa e dimensionar o painel para `visualViewport`/safe areas; garantir alvos táteis confortáveis e saída animada dispensável por `prefers-reduced-motion`.
+- Manter separadas as próximas fatias: estados e reações do avatar, avatares cuidáveis, gatinhos, Cinema em Dupla, animações reutilizáveis e fluxo de mídia compartilhada com seleção, prévia, confirmação e entrega verificável.
+- Não superar a autenticação do aparelho. Para verificar a interface completa, usar uma sessão autorizada; fixtures sem dados privados servem apenas para inspecionar o HTML/CSS e não substituem a navegação real no site.
+
 ## Estrutura relevante
 - `index.html`: composição da entrada, hero e navegação.
 - `js/ui.js`: recadinho diário, contador e efeitos de UI.
@@ -29,3 +37,4 @@ Preservar as experiências do casal e a navegação atual, integrar a casa 3D en
 - `games/nossa-casa-3d/index.html`, `sw.js`: jogo fornecido e funcionamento offline.
 - `piano-3d.html`, `css/piano-3d-touch.css`: cena WebGL, acessibilidade e teclado tátil.
 - `js/companion/project-knowledge.js` e `tests/`: conhecimento local da Soso e verificações smoke.
+- `js/companion/companion.js`, `js/companion/chat-input.js` e `css/companion.css`: painel, interação, entrada de conversa e estilos da Soso.

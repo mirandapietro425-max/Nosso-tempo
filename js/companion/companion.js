@@ -26,6 +26,8 @@ import { parseWatchInviteRequest } from './watchparty-intent.js';
 import { chooseStudyAdaptation, makeStudyVerification, recordStudyDifficulty } from './adaptive-study.js';
 import { classifyWakeUtterance, isLikelySpeechEcho as isSpeechEcho, VOICE_CONVERSATION_IDLE_MS } from './voice-session.js';
 import { shouldStartSosoFlight } from './jetpack-motion.js';
+import { shouldSubmitChatOnEnter } from './chat-input.js';
+import { getCompanionViewportMetrics } from './panel-viewport.js';
 
 const LEGACY_STORAGE_REF = doc(getFirestore(), 'companion', 'pestinha-v1');
 let STORAGE_REF = LEGACY_STORAGE_REF;
@@ -110,6 +112,7 @@ let lastSpokenText = '';
 let lastSpokenAt = 0;
 let speechSequence = 0;
 let isOpen = false;
+let panelCloseTimer = null;
 let currentMood = 'curioso';
 let lastQuestionSignals = null;
 let sessionReady = false;
@@ -1338,20 +1341,46 @@ function setTab(tab) {
 }
 
 function openPanel(open = true) {
-  isOpen = Boolean(open);
   const panel = document.getElementById('nt-companion-panel');
-  if (panel) panel.setAttribute('role', 'dialog');
   const launcher = document.getElementById('nt-companion-launcher');
-  if (panel) panel.hidden = !isOpen;
-  if (!isOpen) { stopListening(); stopWakeListening(); interruptSpeech(); }
+  if (!panel) return;
+  clearTimeout(panelCloseTimer);
+  panelCloseTimer = null;
+  isOpen = Boolean(open);
   if (launcher) {
     launcher.setAttribute('aria-expanded', String(isOpen));
     launcher.classList.toggle('is-open', isOpen);
   }
+  if (!isOpen) {
+    stopListening();
+    stopWakeListening();
+    interruptSpeech();
+    panel.dataset.state = 'closing';
+    launcher?.focus({ preventScroll: true });
+    panel.inert = true;
+    panel.setAttribute('aria-hidden', 'true');
+    const finishClose = () => {
+      if (isOpen) return;
+      panelCloseTimer = null;
+      panel.hidden = true;
+      panel.dataset.state = 'closed';
+    };
+    if (panel.hidden || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) finishClose();
+    else panelCloseTimer = window.setTimeout(finishClose, 180);
+    return;
+  }
+  panel.hidden = false;
+  panel.inert = false;
+  panel.setAttribute('aria-hidden', 'false');
+  panel.dataset.state = 'open';
   if (isOpen) {
     setTab('conversa');
     renderChat();
-    document.getElementById('nt-companion-input')?.focus({ preventScroll: true });
+    const avoidMobileKeyboard = window.matchMedia?.('(max-width: 560px), (hover: none) and (pointer: coarse)').matches;
+    const initialFocus = avoidMobileKeyboard
+      ? panel
+      : document.getElementById('nt-companion-input');
+    initialFocus?.focus({ preventScroll: true });
     if (hasSavedVoiceOptIn() && !wakeListeningEnabled) void restoreSavedVoiceOnGesture();
   }
 }
@@ -1753,7 +1782,13 @@ async function submitQuestion(rawText, fromVoice = false, inputId = 'nt-companio
   const signals = lastQuestionSignals || buildSensoryInput({ action: 'conversa', text: question, voice: fromVoice }).signals;
   createMessage('user', question, { author: state.activeSpeaker });
   const input = document.getElementById(inputId);
-  if (input) input.value = '';
+  if (input) {
+    input.value = '';
+    if (input instanceof HTMLTextAreaElement) {
+      input.style.height = '';
+      input.style.overflowY = 'hidden';
+    }
+  }
 
   const watchInvite = parseWatchInviteRequest(question);
   // O parser puro mantém a mesma intenção de vídeo (/v[ií]deo/) para o contrato legado.
@@ -2322,19 +2357,19 @@ function createWidget() {
       </span>
     </div>
     <div class="nt-companion-bubble" id="nt-companion-bubble" role="status" aria-live="polite"></div>
-    <button class="nt-companion-launcher" id="nt-companion-launcher" type="button" aria-label="Abrir o Soso" aria-expanded="false">
+    <button class="nt-companion-launcher" id="nt-companion-launcher" type="button" aria-label="Abrir o Soso" aria-expanded="false" aria-controls="nt-companion-panel">
       <span class="nt-companion-launcher-pet" aria-hidden="true">${petSVG()}</span>
       <span class="nt-companion-launcher-dot" aria-hidden="true"></span>
     </button>
-    <section class="nt-companion-panel" id="nt-companion-panel" aria-label="Soso, companheiro virtual" hidden>
+    <section class="nt-companion-panel" id="nt-companion-panel" role="dialog" aria-modal="false" aria-labelledby="nt-companion-title" aria-hidden="true" tabindex="-1" data-state="closed" hidden>
       <header class="nt-companion-header">
         <div class="nt-companion-avatar" aria-hidden="true">${petSVG()}</div>
         <div class="nt-companion-heading">
-          <strong>Soso <span>✦</span></strong>
+          <strong id="nt-companion-title">Soso <span>✦</span></strong>
           <small>companheiro das memórias</small>
           <div class="nt-companion-presence"><i></i> conhecimento local · ${getKnowledgeStats().topics} temas · ${NEURON_COUNT} neurônios</div>
         </div>
-        <button class="nt-companion-close" type="button" data-action="close" aria-label="Fechar">×</button>
+        <button class="nt-companion-close" id="nt-companion-close" type="button" data-action="close" aria-label="Fechar conversa com Soso">×</button>
       </header>
       <nav class="nt-companion-tabs" aria-label="Seções do companheiro">
         <button type="button" data-companion-tab="conversa" class="is-active">💬 Conversa</button>
@@ -2360,11 +2395,12 @@ function createWidget() {
         </div>
         <div class="nt-companion-messages" id="nt-companion-messages" aria-live="polite" aria-relevant="additions"></div>
         <form class="nt-companion-composer" id="nt-companion-form">
-          <label class="nt-sr-only" for="nt-companion-input">Escreva para o Soso</label>
-          <input id="nt-companion-input" name="message" maxlength="500" placeholder="Converse comigo sobre qualquer assunto…" autocomplete="off">
+          <label class="nt-sr-only" for="nt-companion-input">Escreva para a Soso</label>
+          <textarea id="nt-companion-input" name="message" rows="2" maxlength="500" placeholder="Converse comigo sobre qualquer assunto…" enterkeyhint="send" aria-describedby="nt-companion-chat-hint"></textarea>
             <button type="button" id="nt-companion-mic" aria-label="Falar com o Soso" aria-pressed="false" title="Falar">🎙️</button>
           <button type="submit" aria-label="Enviar mensagem">➤</button>
         </form>
+        <small class="nt-companion-chat-hint" id="nt-companion-chat-hint">Enter envia · Shift+Enter quebra linha</small>
         <small class="nt-companion-voice-status" id="nt-companion-voice-status" aria-live="polite">Depois da transcrição, revise o texto e toque em enviar.</small>
         <div class="nt-companion-prompts" aria-label="Perguntas sugeridas">
           <button type="button" data-action="quick-question" data-question="Como começou nossa história?">Como tudo começou?</button>
@@ -2497,6 +2533,16 @@ function petSVG() {
 
 function bindEvents() {
   const widget = document.getElementById('nt-companion-widget');
+  const updateVisualViewport = () => {
+    const metrics = getCompanionViewportMetrics(window.visualViewport);
+    if (!metrics || !widget) return;
+    widget.style.setProperty('--nt-companion-visual-height', metrics.height);
+    widget.style.setProperty('--nt-companion-visual-bottom', metrics.bottom);
+  };
+  updateVisualViewport();
+  window.visualViewport?.addEventListener('resize', updateVisualViewport, { passive: true });
+  window.visualViewport?.addEventListener('scroll', updateVisualViewport, { passive: true });
+  window.addEventListener('resize', updateVisualViewport, { passive: true });
   const flightLayer = document.getElementById('nt-companion-flight');
   const flightSprite = flightLayer?.querySelector('.nt-companion-flight-sprite');
   let flightActive = false;
@@ -2662,11 +2708,29 @@ function bindEvents() {
     openPanel(!isOpen);
   });
   widget.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && isOpen) { event.preventDefault(); interruptSpeech(); openPanel(false); launcher.focus(); }
+    if (event.key === 'Escape' && isOpen) { event.preventDefault(); interruptSpeech(); openPanel(false); }
   });
-  document.getElementById('nt-companion-form').addEventListener('submit', event => {
+  const chatForm = document.getElementById('nt-companion-form');
+  const chatInput = document.getElementById('nt-companion-input');
+  const submitComposer = () => {
+    if (typeof chatForm.requestSubmit === 'function') chatForm.requestSubmit();
+    else chatForm.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+  };
+  chatInput.addEventListener('input', () => {
+    chatInput.style.height = 'auto';
+    const maxHeight = 128;
+    const contentHeight = chatInput.scrollHeight;
+    chatInput.style.height = `${Math.min(Math.max(contentHeight, 64), maxHeight)}px`;
+    chatInput.style.overflowY = contentHeight > maxHeight ? 'auto' : 'hidden';
+  });
+  chatInput.addEventListener('keydown', event => {
+    if (!shouldSubmitChatOnEnter(event)) return;
     event.preventDefault();
-    submitQuestion(document.getElementById('nt-companion-input')?.value || '');
+    submitComposer();
+  });
+  chatForm.addEventListener('submit', event => {
+    event.preventDefault();
+    submitQuestion(chatInput.value || '');
   });
   document.getElementById('nt-companion-mic').addEventListener('click', startListening);
   document.getElementById('study-question-form')?.addEventListener('submit', event => {

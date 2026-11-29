@@ -166,9 +166,9 @@
   position: fixed;
   right: max(1rem, env(safe-area-inset-right));
   bottom: max(10rem, calc(env(safe-area-inset-bottom) + 9.3rem));
-  width: min(390px, calc(100vw - 2rem));
-  height: min(660px, 76vh);
-  min-height: 420px;
+  width: min(430px, calc(100vw - 2rem));
+  height: min(760px, 82dvh);
+  min-height: 460px;
   /* O painel usa <section> por semântica, mas não pode herdar o layout
      editorial global das seções do site (padding, max-width e margens). */
   max-width: none;
@@ -221,7 +221,7 @@
 .nt-companion-close:hover { opacity: 1; transform: scale(1.08); }
 
 .nt-companion-tabs { flex: 0 0 auto; display: grid; grid-template-columns: repeat(3,1fr); gap: .25rem; padding: .55rem .65rem; border-bottom: 1px solid var(--nt-line); background: #fff7fa; }
-.nt-companion-tabs button { border: 0; border-radius: 11px; padding: .58rem .3rem; color: #956579; background: transparent; font-size: .72rem; font-weight: 700; cursor: pointer; transition: background .18s ease, color .18s ease; }
+.nt-companion-tabs button { min-height: 44px; border: 0; border-radius: 11px; padding: .58rem .3rem; color: #956579; background: transparent; font-size: .72rem; font-weight: 700; cursor: pointer; transition: background .18s ease, color .18s ease; }
 .nt-companion-tabs button:hover { background: #fbe8ef; }
 .nt-companion-tabs button.is-active { color: #8d3155; background: #f8dce6; box-shadow: inset 0 0 0 1px #f2c5d4; }
 
@@ -231,6 +231,8 @@
 #nt-companion-widget input[type="checkbox"] { accent-color: var(--nt-rose-deep); }
 .nt-companion-chat-toolbar button { border: 0; padding: .25rem; color: #aa7187; background: transparent; font-size: .65rem; cursor: pointer; }
 .nt-companion-messages { display: flex; flex-direction: column; gap: .65rem; min-height: 205px; max-height: 315px; overflow-y: auto; padding: .5rem .85rem .75rem; scrollbar-width: thin; }
+#nt-companion-widget .nt-companion-view[data-companion-view="conversa"] { display: flex; flex-direction: column; }
+#nt-companion-widget .nt-companion-view[data-companion-view="conversa"] .nt-companion-messages { flex: 1 1 auto; min-height: 10rem; max-height: none; }
 .nt-chat-message { max-width: 88%; padding: .65rem .78rem .46rem; border-radius: 15px; box-shadow: 0 2px 9px rgba(96,35,61,.05); overflow-wrap: anywhere; }
 .nt-chat-message p { margin: 0; white-space: pre-wrap; font-size: .79rem; line-height: 1.48; }
 .nt-chat-message time { display: block; margin-top: .28rem; color: #aa8998; font-size: .57rem; text-align: right; }
@@ -240,11 +242,12 @@
 .nt-chat-feedback button { border: 1px solid #f0d4df; border-radius: 30px; padding: .2rem .48rem; color: #98516f; background: #fff8fb; font-size: .6rem; cursor: pointer; }
 .nt-chat-feedback button:disabled { opacity: .55; cursor: default; }
 .nt-feedback-note { display: block; flex-basis: 100%; margin-top: .2rem; color: #8e6174; font-size: .6rem; }
-.nt-companion-composer { position: sticky; bottom: 0; z-index: 3; display: flex; align-items: center; gap: .42rem; padding: .55rem .75rem; border-top: 1px solid var(--nt-line); background: #fff; box-shadow: 0 -4px 12px rgba(96,35,61,.06); }
-.nt-companion-composer input { flex: 1; min-width: 0; height: 42px; border: 1px solid #ead0dc; border-radius: 14px; padding: 0 .8rem; outline: none; color: var(--nt-ink); background: #fffafd; font-size: .77rem; }
-.nt-companion-composer input:focus { border-color: #d77d9c; box-shadow: 0 0 0 3px rgba(215,125,156,.12); }
-.nt-companion-composer button { flex: 0 0 39px; width: 39px; height: 39px; border: 0; border-radius: 13px; color: white; background: linear-gradient(135deg,#c75d85,#9e3c66); font-size: 1rem; cursor: pointer; }
+.nt-companion-composer { position: sticky; bottom: 0; z-index: 3; display: flex; align-items: flex-end; gap: .42rem; padding: .55rem .75rem; border-top: 1px solid var(--nt-line); background: #fff; box-shadow: 0 -4px 12px rgba(96,35,61,.06); }
+.nt-companion-composer textarea { flex: 1; min-width: 0; min-height: 64px; max-height: 128px; height: 64px; resize: none; overflow-y: hidden; border: 1px solid #ead0dc; border-radius: 14px; padding: .62rem .8rem; outline: none; color: var(--nt-ink); background: #fffafd; font-size: 1rem; line-height: 1.4; }
+.nt-companion-composer textarea:focus { border-color: #d77d9c; box-shadow: 0 0 0 3px rgba(215,125,156,.12); }
+.nt-companion-composer button { flex: 0 0 44px; width: 44px; height: 44px; min-height: 44px; border: 0; border-radius: 13px; color: white; background: linear-gradient(135deg,#c75d85,#9e3c66); font-size: 1rem; cursor: pointer; }
 .nt-companion-composer button:first-of-type { color: #97516d; background: #fbe8ef; }
+.nt-companion-chat-hint { display: block; margin: -.12rem .9rem .25rem; color: #98788a; font-size: .61rem; text-align: right; }
 .nt-companion-composer button.is-listening { color: #fff; background: #c74462; animation: nt-listen-pulse 1s infinite; }
 .nt-companion-privacy-note { margin: 0; padding: .15rem .9rem .65rem; color: #a17d8d; background: white; font-size: .59rem; line-height: 1.4; }
 .nt-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
@@ -568,8 +571,8 @@
   .nt-companion-chat-toolbar { padding-inline: .65rem; }
   .nt-companion-messages { min-height: 155px; max-height: none; padding-inline: .65rem; }
   .nt-companion-composer { gap: .3rem; padding: .45rem .55rem; }
-  .nt-companion-composer input { height: 42px; padding-inline: .65rem; font-size: 16px; }
-  .nt-companion-composer button { flex-basis: 36px; width: 36px; height: 36px; border-radius: 11px; }
+  .nt-companion-composer textarea { min-height: 64px; height: 64px; padding-inline: .65rem; font-size: 16px; }
+  .nt-companion-composer button { flex-basis: 44px; width: 44px; height: 44px; border-radius: 11px; }
   .nt-companion-privacy-note { padding-inline: .7rem; font-size: .56rem; }
   .nt-companion-voice-callout { align-items: stretch; flex-direction: column; gap: .45rem; margin-inline: .6rem; }
   .nt-companion-voice-start { width: 100%; min-height: 44px; font-size: .7rem; }
@@ -774,4 +777,27 @@
 @media (max-width: 370px) {
   .nt-study-quiz { padding: .58rem; }
   .nt-study-quiz-option { font-size: .63rem; }
+}
+
+/* Painel expansivo, com espaço para conversar e sem abrir o teclado ao entrar no celular. */
+.nt-companion-panel[data-state="closing"] { animation: nt-panel-out .18s ease-in both; pointer-events: none; }
+.nt-companion-close { min-width: 44px; min-height: 44px; display: grid; place-items: center; }
+@keyframes nt-panel-out { to { opacity: 0; transform: translateY(10px) scale(.985); } }
+@media (max-width: 560px) {
+  #nt-companion-widget .nt-companion-panel {
+    top: max(.45rem, env(safe-area-inset-top));
+    right: max(.4rem, env(safe-area-inset-right));
+    bottom: max(.45rem, calc(100vh - var(--nt-companion-visual-bottom, 100vh) + env(safe-area-inset-bottom)));
+    left: max(.4rem, env(safe-area-inset-left));
+    width: auto;
+    height: min(760px, calc(var(--nt-companion-visual-height, 100dvh) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - .9rem));
+    min-height: min(360px, calc(var(--nt-companion-visual-height, 100dvh) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - .9rem));
+    max-height: calc(var(--nt-companion-visual-height, 100dvh) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - .9rem);
+    border-radius: 20px;
+  }
+  #nt-companion-widget .nt-companion-view[data-companion-view="conversa"] .nt-companion-messages { min-height: 8rem; }
+  #nt-companion-widget .nt-companion-composer { padding-bottom: max(.55rem, env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nt-companion-panel[data-state="closing"] { animation: none !important; }
 }

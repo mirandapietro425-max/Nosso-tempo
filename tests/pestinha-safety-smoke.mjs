@@ -5,7 +5,7 @@ const music = readFileSync(new URL('../api/pestinha/music-search.mjs', import.me
 assert.match(companion, /let replyGeneration = 0/);
 assert.match(companion, /function cancelActiveReply\(\)/);
 assert.match(companion, /cancelActiveReply\(\);\n  if \(isSpeaking\)/);
-assert.match(companion, /stopListening\(\); stopWakeListening\(\)/);
+assert.match(companion, /stopListening\(\);\s*stopWakeListening\(\)/);
 assert.match(companion, /function localConversationalReply\(question\)/);
 assert.match(companion, /function responseFor\(question\)/);
 assert.doesNotMatch(companion, /fetch\('\/api\/pestinha\/chat'/);
