@@ -50,14 +50,21 @@ authMe(req(`nosso_tempo_session=${token}`), authRes);
 assert.equal(authRes.statusCode, 200);
 assert.equal(authRes.body.user.id, 'pietro');
 
+const expiresAt = Date.now() + 60_000;
+function pairingEntry(code, salt) {
+  return {
+    username: 'pietro',
+    displayName: 'Pietro',
+    expiresAt,
+    codeHash: `scrypt$${salt}$${scryptSync(code, salt, 64).toString('hex')}`,
+  };
+}
 const pairingCode = 'test-only-desktop-pair-code';
-const pairingSalt = 'a'.repeat(32);
-process.env.DEVICE_PAIRING_CODES_JSON = JSON.stringify([{
-  username: 'pietro',
-  displayName: 'Pietro',
-  expiresAt: Date.now() + 60_000,
-  codeHash: `scrypt$${pairingSalt}$${scryptSync(pairingCode, pairingSalt, 64).toString('hex')}`,
-}]);
+const existingPairingCode = 'test-only-primary-pair-code';
+const extraPairingCode = 'test-only-extra-pair-code';
+process.env.DEVICE_PAIRING_CODES_JSON = JSON.stringify([pairingEntry(existingPairingCode, 'b'.repeat(32))]);
+process.env.DEVICE_PAIRING_CODES_EXTRA_JSON = JSON.stringify([pairingEntry(extraPairingCode, 'c'.repeat(32))]);
+process.env.DEVICE_PAIRING_CODES_DESKTOP_JSON = JSON.stringify([pairingEntry(pairingCode, 'a'.repeat(32))]);
 const throttledIp = '192.0.2.80';
 for (let attempt = 0; attempt < 5; attempt += 1) {
   const invalidRes = responseMock();
@@ -88,8 +95,17 @@ assert.equal(pairRes.body.user.id, 'pietro');
 assert.match(pairRes.headers['Set-Cookie'], /HttpOnly; Secure; SameSite=Lax/);
 const pairedCookie = pairRes.headers['Set-Cookie'].split(';')[0];
 assert.equal(getSessionFromRequest(req(pairedCookie), secret)?.sub, 'pietro');
+for (const [code, ip] of [[existingPairingCode, '192.0.2.82'], [extraPairingCode, '192.0.2.83']]) {
+  const existingPairRes = responseMock();
+  await authPair({
+    method: 'POST',
+    headers: { host: 'example.test', origin: 'https://example.test', 'x-forwarded-for': ip },
+    body: { code },
+  }, existingPairRes);
+  assert.equal(existingPairRes.statusCode, 200, 'desktop code must not replace existing code arrays');
+}
 
- delete process.env.SITE_USERS_JSON;
+delete process.env.SITE_USERS_JSON;
 const loginConfigRes = responseMock();
 await authLogin({ method: 'POST', headers: { host: 'example.test' }, body: { username: 'pietro', password: 'not-a-real-password' } }, loginConfigRes);
 assert.equal(loginConfigRes.statusCode, 503);
@@ -116,6 +132,8 @@ try {
   globalThis.fetch = originalFetch;
   delete process.env.SESSION_SECRET;
   delete process.env.DEVICE_PAIRING_CODES_JSON;
+  delete process.env.DEVICE_PAIRING_CODES_EXTRA_JSON;
+  delete process.env.DEVICE_PAIRING_CODES_DESKTOP_JSON;
   delete process.env.GITHUB_DATA_REPO;
   delete process.env.GITHUB_DATA_TOKEN;
   delete process.env.GITHUB_DATA_BRANCH;

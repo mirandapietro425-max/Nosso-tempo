@@ -80,7 +80,7 @@ export default async function handler(req, res) {
   if (!code || code.length > 256) return res.status(400).json({ error: 'Informe o código de pareamento.' });
 
   const configured = [];
-  for (const key of ['DEVICE_PAIRING_CODES_JSON', 'DEVICE_PAIRING_CODES_EXTRA_JSON']) {
+  for (const key of ['DEVICE_PAIRING_CODES_JSON', 'DEVICE_PAIRING_CODES_EXTRA_JSON', 'DEVICE_PAIRING_CODES_DESKTOP_JSON']) {
     const raw = process.env[key];
     if (!raw) continue;
     let entries;
