@@ -21,6 +21,7 @@ const TARGETS = Object.freeze([
   { id: 'sec-biblioteca', label: 'biblioteca', aliases: ['biblioteca', 'livros'] },
   { id: 'sec-jogos', label: 'jogos', aliases: ['jogos', 'arcade'] },
   { id: 'sec-album-memorias', label: 'álbum de memórias', aliases: ['album', 'album de fotos', 'album de memorias'] },
+  { id: 'sec-cantinho', label: 'Cantinho', aliases: ['cantinho', 'cantinho da noite', 'lampiao'] },
   { id: 'sec-gatinhos', label: 'Gatinhos', aliases: ['gatinhos', 'gatos', 'gatinhas', 'pelagens dos gatos'] },
   { id: 'sec-avatares', label: 'Avatares', aliases: ['avatares', 'avatar', 'cuidados dos avatares'] },
   { id: 'sec-dados-locais', label: 'backup', aliases: ['backup', 'dados locais', 'dados salvos'] },

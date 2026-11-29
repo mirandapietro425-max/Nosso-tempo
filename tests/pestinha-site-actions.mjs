@@ -22,6 +22,7 @@ const cases = [
   ['abre os jogos', { type: 'navigate', id: 'sec-jogos', label: 'jogos' }],
   ['abre os gatinhos', { type: 'navigate', id: 'sec-gatinhos', label: 'Gatinhos' }],
   ['abre os avatares', { type: 'navigate', id: 'sec-avatares', label: 'Avatares' }],
+  ['abre o cantinho', { type: 'navigate', id: 'sec-cantinho', label: 'Cantinho' }],
   ['abre o caderno do Soso', { type: 'companion_tab', tab: 'memorias' }],
   ['abre o cérebro', { type: 'companion_tab', tab: 'cerebro' }],
   ['abre o quiz da Casinha', { type: 'home_tab', tab: 'quiz', label: 'quiz da Casinha' }],
