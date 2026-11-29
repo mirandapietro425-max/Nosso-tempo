@@ -211,6 +211,16 @@
   border-radius: 18px 18px 18px 7px;
   background: rgba(255,255,255,.2);
 }
+.nt-companion-avatar-image,
+.nt-companion-launcher-pet img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.nt-companion-avatar-image { border-radius: inherit; }
+.nt-companion-action-icon { display: inline-flex; width: 30px; height: 30px; align-items: center; justify-content: center; }
+.nt-companion-kitten-image { display: block; width: 30px; height: 30px; object-fit: contain; }
 .nt-companion-heading { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 2px; }
 .nt-companion-heading strong { font-family: 'Playfair Display', Georgia, serif; font-size: 1.17rem; letter-spacing: .01em; }
 .nt-companion-heading strong span { color: #ffe0a8; font-size: .82rem; }

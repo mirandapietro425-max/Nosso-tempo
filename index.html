@@ -26,7 +26,7 @@
   <link rel="stylesheet" href="css/main.css?v=65">
   <link rel="stylesheet" href="css/components.css?v=66">
   <link rel="stylesheet" href="css/modals.css?v=63">
-  <link rel="stylesheet" href="css/animations.css?v=63">
+  <link rel="stylesheet" href="css/animations.css?v=65">
   <link rel="stylesheet" href="css/stickers.css?v=63">
   <link rel="stylesheet" href="css/home.css?v=63">
   <link rel="stylesheet" href="css/games.css?v=48">
@@ -37,6 +37,7 @@
   <link rel="stylesheet" href="css/retrospectiva.css?v=1">
   <link rel="stylesheet" href="css/time-capsule.css?v=1">
   <link rel="stylesheet" href="css/family-areas.css?v=1">
+  <link rel="stylesheet" href="css/cantinho.css?v=1">
   <link rel="preload" as="image" href="assets/hero-nosso-tempo.webp" type="image/webp" fetchpriority="high">
 
   <!-- CSS crítico inline (garante render mesmo com service worker antigo) -->
@@ -193,7 +194,7 @@
     .location-card-time{font-size:.65rem;color:#c9a9b0}
   </style>
   <link rel="stylesheet" href="css/redesign.css?v=1">
-  <link rel="stylesheet" href="css/visual-refresh.css?v=1">
+  <link rel="stylesheet" href="css/visual-refresh.css?v=2">
   <link rel="stylesheet" href="css/date-passport.css?v=1">
   <link rel="stylesheet" href="css/mural.css?v=1">
   <link rel="stylesheet" href="css/performance.css?v=1">
@@ -1262,6 +1263,30 @@
 
 </section>
 
+<section id="sec-cantinho" aria-labelledby="sec-cantinho-title">
+  <div class="divider"><span class="divider-icon">🏮</span></div>
+  <div class="section-label">Um espaço calmo, só neste aparelho</div>
+  <h2 class="section-title" id="sec-cantinho-title">Cantinho da <em>Noite</em> ✨</h2>
+  <div class="cantinho-shell">
+    <div class="cantinho-copy">
+      <h3>Acenda uma pequena presença</h3>
+      <p>O lampião tem três estados locais para marcar o clima do momento. Não envia nada e não sincroniza com outro aparelho.</p>
+      <p class="cantinho-local-note">O recado abaixo fica legível neste navegador. Apague-o quando quiser.</p>
+      <label class="cantinho-note-label" for="cantinho-note">Recado do Cantinho
+        <textarea id="cantinho-note" data-cantinho-note maxlength="140" aria-describedby="cantinho-count" placeholder="Uma frase para esta noite…"></textarea>
+      </label>
+      <div class="cantinho-note-meta"><span id="cantinho-count" data-cantinho-count>0/140 caracteres</span><button class="cantinho-clear" data-cantinho-clear type="button">Apagar recado</button></div>
+      <p class="cantinho-status" data-cantinho-status role="status" aria-live="polite"></p>
+    </div>
+    <div class="cantinho-scene">
+      <img class="cantinho-scene-art" src="assets/cantinho-midnight-garden.png" alt="Jardim noturno abstrato em tons de índigo e dourado" width="2816" height="1584" loading="lazy" decoding="async">
+      <button class="cantinho-lamp" data-cantinho-lamp type="button" aria-pressed="false" aria-label="Lampião apagado. Toque para alternar.">
+        <span class="cantinho-lamp-label" data-cantinho-lamp-label>Lampião apagado</span>
+      </button>
+    </div>
+  </div>
+</section>
+
 <section id="sec-gatinhos" aria-labelledby="sec-gatinhos-title" aria-busy="true">
   <div class="divider"><span class="divider-icon">🐈</span></div>
   <div class="section-label">Um cantinho para os seis</div>
@@ -1293,7 +1318,7 @@
         <div class="avatar-care-metric"><span>Energia</span><div class="avatar-care-track"><span class="avatar-care-fill" data-care-bar="emilly-energy" role="progressbar" aria-label="Energia de Emilly" aria-valuemin="0" aria-valuemax="100" aria-valuenow="78"></span></div><output data-care-value="emilly-energy">78%</output></div>
         <div class="avatar-care-metric"><span>Alegria</span><div class="avatar-care-track"><span class="avatar-care-fill" data-care-bar="emilly-joy" role="progressbar" aria-label="Alegria de Emilly" aria-valuemin="0" aria-valuemax="100" aria-valuenow="66"></span></div><output data-care-value="emilly-joy">66%</output></div>
       </div>
-      <p class="avatar-care-reaction" data-care-reaction="emilly" role="status" aria-live="polite">Pronta para um carinho, uma brincadeira ou uma pausa.</p>
+      <p class="avatar-care-reaction" data-care-reaction="emilly">Pronta para um carinho, uma brincadeira ou uma pausa.</p>
       <div class="avatar-care-actions" aria-label="Cuidados para Emilly">
         <button type="button" data-care-person="emilly" data-care-action="carinho">💌 Enviar um abraço</button>
         <button type="button" data-care-person="emilly" data-care-action="brincar">🗺️ Inventar aventura</button>
@@ -1310,7 +1335,7 @@
         <div class="avatar-care-metric"><span>Energia</span><div class="avatar-care-track"><span class="avatar-care-fill" data-care-bar="pietro-energy" role="progressbar" aria-label="Energia de Pietro" aria-valuemin="0" aria-valuemax="100" aria-valuenow="78"></span></div><output data-care-value="pietro-energy">78%</output></div>
         <div class="avatar-care-metric"><span>Alegria</span><div class="avatar-care-track"><span class="avatar-care-fill" data-care-bar="pietro-joy" role="progressbar" aria-label="Alegria de Pietro" aria-valuemin="0" aria-valuemax="100" aria-valuenow="66"></span></div><output data-care-value="pietro-joy">66%</output></div>
       </div>
-      <p class="avatar-care-reaction" data-care-reaction="pietro" role="status" aria-live="polite">Pronto para um carinho, uma brincadeira ou uma pausa.</p>
+      <p class="avatar-care-reaction" data-care-reaction="pietro">Pronto para um carinho, uma brincadeira ou uma pausa.</p>
       <div class="avatar-care-actions" aria-label="Cuidados para Pietro">
         <button type="button" data-care-person="pietro" data-care-action="carinho">💌 Enviar um abraço</button>
         <button type="button" data-care-person="pietro" data-care-action="brincar">🗺️ Inventar aventura</button>

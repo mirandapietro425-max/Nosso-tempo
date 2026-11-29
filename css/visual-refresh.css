@@ -198,3 +198,54 @@
   .skip-link, .hero-cta { transition: none; }
   .hero-cta:hover { transform: none; }
 }
+
+/* ── Midnight Garden — tokens visuais compartilhados ──
+   A camada só define linguagem e estados; os componentes continuam donos
+   da sua semântica e do seu comportamento. */
+:root {
+  --nt-night-950: #171326;
+  --nt-night-900: #211a35;
+  --nt-indigo-700: #3d3565;
+  --nt-lavender-300: #c9b9e8;
+  --nt-lavender-100: #f0ebfb;
+  --nt-gold-300: #e8c98f;
+  --nt-rose-300: #e6a9bd;
+  --nt-ink-900: #2a2034;
+  --nt-ink-600: #675a70;
+  --nt-surface-soft: color-mix(in srgb, #fffaf6 92%, var(--nt-lavender-100));
+  --nt-border-soft: color-mix(in srgb, var(--nt-lavender-300) 35%, white);
+  --nt-shadow-soft: 0 14px 38px rgba(38, 27, 58, .12);
+  --nt-focus-ring: 0 0 0 3px rgba(232, 201, 143, .72);
+}
+
+/* Contraste e hierarquia ficam estáveis mesmo se a cor de fundo da área variar. */
+.section-label {
+  color: var(--nt-indigo-700);
+  letter-spacing: .16em;
+}
+.section-title { color: var(--nt-ink-900); }
+.section-title em { color: var(--nt-indigo-700); }
+.letter-card,
+.daily-card,
+.anniv-card,
+.mood-card,
+.cinema-card {
+  border-color: var(--nt-border-soft);
+  box-shadow: var(--nt-shadow-soft);
+}
+.hero-cta:focus-visible,
+.hero-nav-btn:focus-visible,
+.mood-tab:focus-visible,
+.mood-option:focus-visible,
+.cinema-card :is(button, a):focus-visible {
+  outline: none;
+  box-shadow: var(--nt-focus-ring);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .letter-card,
+  .daily-card,
+  .anniv-card,
+  .mood-card,
+  .cinema-card { box-shadow: none; }
+}

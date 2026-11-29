@@ -42,3 +42,46 @@
 - [x] Executar `node --test tests/companion-chat-input.test.mjs` (6/6); executar `node --test tests/*.mjs tests/*.test.mjs` (66/66 testes passaram); `node --check` nos módulos JS tocados e `git diff --check` passaram.
 - [x] Inspecionar visualmente fixture isolado derivado do HTML real do painel e do `css/companion.css` em Chromium 1280×900 e 390×844. Não carrega memórias nem conteúdo do casal.
 - [ ] Verificar a experiência no site completo em uma sessão autorizada: a prévia e o My Browser redirecionaram para autorização por código; nenhum código foi solicitado ou inserido. Não contornar o pareamento.
+
+## Soso — avatar e gatinho visual no painel (bloco concluído; 2026-11-29)
+- [x] Integrar o avatar ilustrado gerado por IA no launcher e no cabeçalho do painel sem substituir o `data-component="avatar"`, o rótulo acessível ou os estados existentes.
+- [x] Integrar o gatinho ilustrado gerado por IA no botão real de carinho, mantendo a ação local existente; não criar persistência, rede ou sincronização nova.
+- [x] Pré-carregar os PNGs no Service Worker `v114`, manter os assets transparentes e aplicar `object-fit: contain`; o movimento continua vindo apenas dos estados já existentes e permanece compatível com `prefers-reduced-motion`.
+- [x] Testar existência dos assets, markup/alt vazio para imagens decorativas, cache v114, sintaxe e suíte completa: 94/94.
+- [x] Preservar saves legados sem campo de humor/ação, normalizar ações desconhecidas e manter apenas a presença como `role=status aria-live=polite`; a reação visível não cria um segundo anúncio. Teste determinístico incluído; suíte completa passou 96/96.
+- [ ] Conferir visualmente em sessão autenticada e em aparelhos físicos; não foi feito nesta etapa.
+
+## Soso — estados interativos do avatar (bloco concluído; 2026-11-29)
+- [x] Implementar máquina pura sem persistência, rede, cookies, storage ou microfone para `tranquila`, `feliz`, `curiosa`, `pensando`, `sonolenta` e `ouvindo`; o estado `ouvindo` é somente visual.
+- [x] Integrar toque/clique/Enter/Espaço via o botão existente, foco/blur, Escape e timers injetáveis sem quebrar drag, abertura/fechamento do painel ou `motion-state.js`; `sonolenta` só sai por interação explícita.
+- [x] Atualizar `data-avatar-state`, `aria-label` dinâmico e região `aria-live="polite"` somente quando o estado muda; adicionar feedback estático para os seis estados e fallback `prefers-reduced-motion`.
+- [x] Testar transições válidas/inválidas, retorno temporizado, acessibilidade, ausência de APIs externas e CSS reduzido; suíte completa passou 95/95, `node --check` e `git diff --check` passaram.
+- [ ] Conferir comportamento do launcher em sessão autenticada, Safari iOS, Chrome Android e aparelhos físicos; ainda não foi realizado e não deve ser alegado.
+
+## Gatinhos — seleção e estados locais (bloco concluído; 2026-11-29)
+- [x] Adicionar seleção de estado por gatinho sem alterar a galeria de fotos: `curioso`, `brincando`, `dormindo`, `fome` e `piano`.
+- [x] Persistir somente a seleção/estado na chave local separada `nt-cat-gallery-states-v1`; fotos continuam na chave existente, sem upload, rede ou sincronização.
+- [x] Exibir estado textual, controles com `aria-pressed`, grupo nomeado, foco visível e fallback de `prefers-reduced-motion`.
+- [x] Preservar a ordem DOM histórica dos controles de foto e validar com testes focais e suíte completa: 97/97; sintaxe e `git diff --check` passaram.
+- [ ] Conferir visualmente os seis cartões em sessão autenticada e aparelhos físicos; ainda não foi realizado.
+
+
+## Cinema em Dupla — prévia local e estados visuais (bloco concluído; holdout pendente)
+- [x] Integrar a arte `cinema-inbox-placeholder.webp` como miniatura de contingência dos convites recebidos; usar texto alternativo descritivo, ocultar a imagem se a própria contingência falhar e incluir o arquivo no cache offline. A WebP RGBA 512×512 substituiu o PNG intermediário de 2048×2048; testes do fallback passaram.
+- [x] Implementar seleção local explícita com prévia reproduzível, indicação `local-only`, cancelamento/troca e revogação da URL temporária ao cancelar, trocar, fechar ou descarregar a página; não persistir blobs, não chamar o fluxo remoto com mídia local e não exibir sincronização. O YouTube só envia após confirmar o mesmo rascunho e destinatário; testes do lease, do guard e do fluxo passaram.
+- [x] Adicionar controlador pequeno para `data-state` em estados reais de Soso, avatar, vídeo e Cinema, com fallback, acessibilidade e `prefers-reduced-motion`; ligar `sent`/`received`/`connected` apenas a eventos confirmados. O adaptador remoto informa snapshots só após resposta HTTP e permite detectar recuperação do polling sem renderizar novamente dados iguais.
+- [x] Implementar a Caixa particular dentro do painel real do Cinema: repositório local de metadados com limite de 24 itens, estados `prepared`, `sent`, `received`, `saved`, `viewed` e `error`, modo `local-only` explícito, ações de marcar visto/excluir e sem cópia automática de blobs locais. Convites recebidos só entram após o snapshot do fluxo remoto; links externos permanecem protegidos por `noopener noreferrer`.
+- [x] Validar o bloco com 22 testes do Cinema, `node --check js/watchparty.js js/companion/watchparty-library.js` e `git diff --check`; a suíte global passou em 99/99 antes deste bloco e deve ser repetida após a próxima integração visual.
+- [ ] Conferir visualmente a Caixa em sessão autenticada e em aparelhos físicos; a implementação foi verificada por contratos e testes locais, não em produção ou hardware real.
+- [ ] Avaliar a classificação local em conjunto holdout separado do corpus de treino antes de alterar limiares ou exemplos; manter resultados, semente e critérios reproduzíveis.
+- [ ] Se for desejado, ligar a confirmação posterior à conversa da Soso; atualmente a resposta inicial informa corretamente que a prévia está pronta e que nada foi enviado, e o Cinema mostra o estado do convite depois do clique.
+- [x] Executar o baseline holdout separado em `docs/behavior-holdout-2026-11-29.md`: 24 casos novos, accuracy 0,4583, macro-F1 0,3983, coverage 0,2917 e abstenção 0,7083. Nenhum exemplo, limiar ou dado privado foi alterado durante a medição.
+- [ ] Melhorar a generalização do classificador somente após comparar o baseline holdout com uma versão alterada no mesmo conjunto, mantendo o holdout fora do treino.
+
+## Cantinho — Lampião local (bloco concluído; validação visual pendente)
+- [x] Implementar `js/cantinho-state.js` como módulo puro com estados `apagado`, `aceso` e `suave`, recado local limitado a 140 caracteres, serialização versionada e fallback seguro para JSON/storage inválidos.
+- [x] Integrar `js/cantinho-view.js` antes das áreas de gatinhos e avatares, com botão `aria-pressed`, label visível, contador associado, `aria-live`, apagar recado e aviso explícito de que não há rede nem sincronização.
+- [x] Integrar `assets/cantinho-midnight-garden.png` como arte atmosférica original de apoio, com `alt`, dimensões explícitas e carregamento lazy; o estado funcional continua comunicado por texto e halo CSS, sem alegar camadas interativas na arte.
+- [x] Adicionar `css/cantinho.css` com tokens Midnight Garden, alvos táteis, foco visível, layout mobile-first, `prefers-reduced-motion` e pausa quando a aba fica oculta; incluir a folha no precache existente.
+- [x] Testes focais do estado: 4/4; suíte completa: 105/105; `node --check` dos módulos tocados e `git diff --check` passaram.
+- [ ] Conferir visualmente o bloco em sessão autenticada nas larguras 360, 390 e 768 px e em aparelho físico; essa validação não foi realizada nesta etapa.

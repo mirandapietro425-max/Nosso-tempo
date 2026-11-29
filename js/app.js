@@ -89,6 +89,7 @@ const featureDefinitions = {
   experience: { load: () => import('./experience.js'), init: m => { m.setExperienceMotionMode(document.body?.dataset.motion || 'normal'); m.initExperience(activeEventId); } },
   cats: { load: () => import('./cat-gallery.js'), init: m => m.initCatGallery() },
   avatars: { load: () => import('./avatar-care.js'), init: m => m.initAvatarCare() },
+  cantinho: { load: () => import('./cantinho-view.js'), init: m => m.initCantinho() },
   companion: { load: () => import('./companion/companion.js'), init: m => m.initCompanion() },
   capsule: { load: () => import('./time-capsule.js'), init: m => m.initTimeCapsule() },
   library: { load: () => import('./library.js'), init: m => m.initLibrary(db, () => { try { return localStorage.getItem('pe_active_player'); } catch { return null; } }) },
@@ -266,6 +267,7 @@ observeFeature('#sec-jogos', 'games');
 observeFeature('#sec-dueto', 'watchparty');
 observeFeature('#sec-gatinhos', 'cats');
 observeFeature('#sec-avatares', 'avatars');
+observeFeature('#sec-cantinho', 'cantinho');
 observeFeature('#sec-museu', 'museum');
 observeFeature('#sec-album-memorias', 'album');
 observeFeature('#retrospectiva-wrap', 'retrospectiva');

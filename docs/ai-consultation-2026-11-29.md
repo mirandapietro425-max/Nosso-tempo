@@ -55,3 +55,29 @@ Foi solicitado parecer sobre uma arquitetura de animações com propósito para 
 Também foi enviado o requisito do fluxo real para pedidos como “bote tal vídeo para a Emily”, “mande este vídeo para a Emilly” e “mostre o vídeo que o Pietro mandou”: detectar destinatário/remetente/referência, aceitar URL autorizada, arquivo local ou item já disponível, mostrar prévia com origem/título/thumbnail, exigir confirmação explícita, registrar status verificável e exibir recebidos com assistir depois, marcar visto, reagir e responder. Foi reforçada a distinção entre modo local e sincronização remota autorizada.
 
 As IAs foram consultadas como revisores técnicos; nenhuma recebeu autorização para alterar o repositório. Nenhum dado privado do casal foi enviado.
+
+## Retomada do histórico do GPT — prioridades de evolução visual — 2026-11-29
+
+Fonte exata: https://chatgpt.com/c/6b0c69af-68f4-83e9-8f79-f6b1e10b1c6d
+
+O GPT foi retomado pelo My Browser sem dados privados e priorizou três blocos independentes, visualmente conectados:
+
+1. **Identidade global “Midnight Garden” (P0):** tokens reutilizáveis com azul-marinho, índigo, lavanda, violeta e dourado suave; superfícies com profundidade discreta; foco visível; contraste; zoom; `prefers-reduced-motion`; sem depender somente de cor.
+2. **Cantinho mobile (P1):** avatar e gatinhos com ações curtas e reversíveis, como brincar, alimentar e descansar, com alternativas estáticas e persistência local limitada.
+3. **Caixa local do Cinema (P0):** biblioteca particular separando preparados, recebidos confirmados, assistir depois, enviados e histórico; `local-only` nunca deve parecer recebimento remoto; exclusão e retenção devem ser controláveis.
+
+O GPT recomendou implementar primeiro a identidade visual, depois a caixa local do Cinema e por último o Cantinho. Aplicação real iniciada nesta etapa: `css/visual-refresh.css` recebeu tokens Midnight Garden, superfícies compartilhadas e foco; `index.html` foi atualizado para `visual-refresh.css?v=2`. Em seguida, a Caixa particular foi integrada ao painel real do Cinema com metadados locais, limite de 24 entradas, estados explícitos e sem persistência de blobs. A implementação foi validada por testes locais; não foi declarada como produção, sessão autenticada ou aparelho físico.
+
+## Claude — próximo bloco do Cantinho (resposta recebida em 2026-11-29)
+
+Fonte: https://claude.ai/chat/0e499428-21d5-4e4a-977b-2b3965d3197f
+
+O Claude propôs o microbloco **“Lampião do Cantinho”**: uma casca local do Cantinho com um único elemento interativo que alterna entre `apagado`, `aceso` e `suave`, além de um recado curto salvo apenas no aparelho. A proposta explicitamente não inclui rede, sincronização ou integração com a Soso nesta etapa.
+
+A sugestão conceitual foi separar `cantinho-state.js` (estado puro, transições e serialização), `cantinho-view.js` (DOM e eventos) e `cantinho.css` (layout mobile-first e movimento). O recado deve ser limitado a aproximadamente 140 caracteres, normalizado e renderizado com `textContent`; persistência deve usar `localStorage` com fallback seguro. Acessibilidade sugerida: botão com `aria-pressed`, label visível, contador associado por `aria-describedby`, região `aria-live`, foco visível e alvos de toque de pelo menos 44 px. Para `prefers-reduced-motion`, usar troca curta/instantânea de opacidade, sem pulsação/parallax; em movimento normal, no máximo um tremor leve da chama pausado quando a aba estiver oculta.
+
+Uso de arte sugerido: um lampião/lanterna com chama e halo em camadas. No repositório, a arte original disponível `assets/cantinho-midnight-garden.png` é uma cena ampla de atmosfera (não um SVG em camadas); ela será usada como ilustração de apoio/fundo contido da seção, enquanto o estado funcional será comunicado pelo botão, texto e halo CSS. Isso adapta a proposta ao asset real sem alegar que a imagem possui camadas interativas.
+
+Testes sugeridos pelo Claude: transições válidas e ações desconhecidas sem mutação; persistência corrompida/desconhecida/indisponível retornando padrão sem lançar; recado cortado, trimado e tratado como texto literal. Riscos: escopo crescer para recados/fotos/sincronização, dado íntimo legível no aparelho e arte pesada no mobile. Mitigações adotadas: bloco local-only, botão para apagar recado, `maxlength`, `loading="lazy"`, dimensões explícitas, `object-fit: cover` e animações apenas em `opacity`/`transform`.
+
+**Status:** recomendação consultiva registrada; implementação abaixo é adaptação própria ao código existente, não código fornecido pelo Claude nem alegação de que Claude alterou o repositório.

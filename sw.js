@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════
-   PIETRO & EMILLY — sw.js v111
+   PIETRO & EMILLY — sw.js v114
    Service Worker · Cache · Offline Support
 
    BUGS CORRIGIDOS nesta versão (v57):
@@ -28,7 +28,7 @@
   BUG-R:  todos os domínios de streaming PT-BR em externalHosts.
   ═══════════════════════════════════════════════ */
 
-const CACHE_VERSION = 'v112'; // Painel responsivo e conversa acessível da Soso
+const CACHE_VERSION = 'v114'; // Avatar e gatinho visuais do painel, além do fallback do Cinema
 const CACHE_STATIC  = `pe-static-${CACHE_VERSION}`;
 const CACHE_DYNAMIC = `pe-dynamic-${CACHE_VERSION}`;
 const CACHE_IMAGES  = `pe-images-${CACHE_VERSION}`;
@@ -39,6 +39,9 @@ const STATIC_ASSETS = [
   '/css/retrospectiva.css',
   '/css/piano-3d-touch.css',
   '/manifest.json',
+  '/assets/cinema-inbox-placeholder.webp',
+  '/assets/soso-avatar-soft.png',
+  '/assets/interactive-kitten-resting.png',
   '/css/main.css',
   '/css/components.css',
   '/css/modals.css',
@@ -56,6 +59,7 @@ const STATIC_ASSETS = [
   '/css/date-passport.css',
   '/css/study-hub.css',
   '/css/family-areas.css',
+  '/css/cantinho.css',
   '/js/app.js',
   '/js/local-db.js',
   '/js/local-media.js',

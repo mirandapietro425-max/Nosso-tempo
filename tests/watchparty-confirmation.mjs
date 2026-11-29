@@ -9,8 +9,13 @@ assert.match(makeLinkConfirmationText({ recipient: 'Emilly', message: 'https://e
 assert.match(makePhotoConfirmationText({ recipient: 'Emilly', fileName: 'lembranca.png', sizeBytes: 2048 }), /lembranca\.png \(2 KB\)/);
 
 const watchparty = readFileSync(new URL('../js/watchparty.js', import.meta.url), 'utf8');
-const invite = watchparty.slice(watchparty.indexOf('async function _sendInvite()'), watchparty.indexOf('function _listenForInvite()'));
-assert.ok(invite.indexOf('_confirmRemoteSend(') >= 0 && invite.indexOf('_confirmRemoteSend(') < invite.indexOf('await setDoc('), 'convite só pode gravar depois da confirmação');
+const inviteStart = watchparty.indexOf('async function _sendInvite(');
+const invite = watchparty.slice(inviteStart, watchparty.indexOf('function _listenForInvite()'));
+const inviteWrite = invite.indexOf('await setDoc(');
+assert.ok(inviteStart >= 0 && inviteWrite >= 0, 'a função de convite e sua gravação devem existir');
+assert.ok(invite.indexOf('_confirmRemoteSend(') >= 0 && invite.indexOf('_confirmRemoteSend(') < inviteWrite, 'convite sem vídeo só pode gravar depois da confirmação');
+assert.ok(invite.indexOf('canSendConfirmedRemoteVideo(') >= 0 && invite.indexOf('canSendConfirmedRemoteVideo(') < inviteWrite, 'convite com vídeo exige confirmar exatamente a prévia e destinatário mostrados');
+assert.ok(invite.indexOf("pendingVideo?.mode === 'local-only'") >= 0 && invite.indexOf("pendingVideo?.mode === 'local-only'") < inviteWrite, 'vídeo local deve ser bloqueado antes de qualquer gravação remota');
 const sendMessage = watchparty.slice(watchparty.indexOf('async function _sendMessage()'), watchparty.indexOf('async function _sendReaction('));
 assert.ok(sendMessage.indexOf('_confirmRemoteSend(') >= 0 && sendMessage.indexOf('_confirmRemoteSend(') < sendMessage.indexOf('await updateDoc('), 'link no chat só pode gravar depois da confirmação');
 const photo = watchparty.slice(watchparty.indexOf('async function _handlePhotoUpload('), watchparty.indexOf('function _renderMessages('));

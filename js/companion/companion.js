@@ -28,9 +28,14 @@ import { classifyWakeUtterance, isLikelySpeechEcho as isSpeechEcho, VOICE_CONVER
 import { shouldStartSosoFlight } from './jetpack-motion.js';
 import { shouldSubmitChatOnEnter } from './chat-input.js';
 import { getCompanionViewportMetrics } from './panel-viewport.js';
+import { createMotionController } from './motion-state.js';
+import { applyAvatarInteractionToElement, createAvatarInteractionController } from './avatar-interaction-state.js';
 
+const motion = createMotionController();
+let avatarInteraction = null;
 const LEGACY_STORAGE_REF = doc(getFirestore(), 'companion', 'pestinha-v1');
 let STORAGE_REF = LEGACY_STORAGE_REF;
+const messageMotionStates = new WeakMap();
 let remoteUserId = null;
 let remoteSaveTimer = null;
 let remoteMemoryReady = false;
@@ -345,12 +350,36 @@ function setMood(mood, bubbleText = '') {
     clearTimeout(showReplyBubble.timer);
     bubble.classList.remove('is-reply', 'is-thinking');
     bubble.textContent = bubbleText;
+    bubble.setAttribute('aria-busy', 'false');
+    motion.set(bubble, 'idle');
     bubble.classList.add('is-visible');
     clearTimeout(setMood.bubbleTimer);
     setMood.bubbleTimer = setTimeout(() => bubble.classList.remove('is-visible'), 3600);
   }
   const launcher = document.getElementById('nt-companion-launcher');
-  if (launcher) launcher.dataset.mood = currentMood;
+  if (launcher) {
+    launcher.dataset.mood = currentMood;
+    const motionState = ['feliz', 'surpreso', 'brincando'].includes(currentMood)
+      ? 'reacting'
+      : currentMood === 'cuidando'
+        ? 'caring'
+        : currentMood === 'assistindo'
+          ? 'watching'
+          : 'present';
+    motion.set(launcher, motionState);
+    const interactionEvent = currentMood === 'sonolento'
+      ? 'sleep'
+      : currentMood === 'escutando'
+        ? 'listen'
+        : currentMood === 'pensando'
+          ? 'think'
+          : ['feliz', 'surpreso', 'brincando'].includes(currentMood)
+            ? 'interact'
+            : currentMood === 'curioso'
+              ? 'focus'
+              : null;
+    if (interactionEvent) avatarInteraction?.send(interactionEvent);
+  }
 }
 
 function buildSensoryInput({ action = '', text = '', voice = false } = {}) {
@@ -603,6 +632,7 @@ function responseFor(question) {
 
 function createMessage(role, text, options = {}) {
   const message = { role, text: String(text), time: Date.now(), id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, ...options };
+  messageMotionStates.set(message, 'entering');
   chatMessages.push(message);
   chatMessages = chatMessages.slice(-60);
   if (state.rememberConversation) {
@@ -616,11 +646,32 @@ function createMessage(role, text, options = {}) {
 function renderChat() {
   const list = document.getElementById('nt-companion-messages');
   if (!list) return;
+  const existingIds = new Set(Array.from(list.children, item => item.dataset.messageId));
+  for (const message of chatMessages) {
+    if (existingIds.has(message.id) && messageMotionStates.get(message) === 'entering') {
+      messageMotionStates.set(message, 'visible');
+    }
+  }
   list.replaceChildren();
   for (const message of chatMessages) {
     const item = document.createElement('article');
     item.className = `nt-chat-message is-${message.role}`;
     item.dataset.messageId = message.id;
+    item.dataset.component = 'message';
+    const messageState = messageMotionStates.get(message) || 'visible';
+    motion.set(item, messageState);
+    if (messageState === 'entering') {
+      item.addEventListener('animationend', event => {
+        if (event.animationName !== 'nt-motion-message-enter') return;
+        messageMotionStates.set(message, 'visible');
+        motion.set(item, 'visible');
+      }, { once: true });
+      if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+        messageMotionStates.set(message, 'visible');
+        motion.set(item, 'visible');
+      }
+    }
+    if (message.pending) item.setAttribute('aria-busy', 'true');
     if (message.role === 'user' && message.author) {
       const author = document.createElement('small');
       author.className = 'nt-chat-author';
@@ -648,6 +699,8 @@ function renderChat() {
     if (message.pending && !message.text) {
       const typing = document.createElement('span');
       typing.className = 'nt-chat-typing';
+      typing.dataset.component = 'soso';
+      motion.set(typing, 'thinking');
       typing.textContent = 'Soso está pensando';
       typing.setAttribute('aria-label', 'Soso está escrevendo uma resposta');
       item.appendChild(typing);
@@ -1350,6 +1403,7 @@ function openPanel(open = true) {
   if (launcher) {
     launcher.setAttribute('aria-expanded', String(isOpen));
     launcher.classList.toggle('is-open', isOpen);
+    applyAvatarInteractionToElement(launcher, avatarInteraction?.getState() || 'tranquila');
   }
   if (!isOpen) {
     stopListening();
@@ -1728,11 +1782,15 @@ function showReplyBubble(text, thinking = false) {
   bubble.textContent = String(text || '');
   bubble.scrollTop = bubble.scrollHeight;
   bubble.classList.toggle('is-thinking', Boolean(thinking));
+  bubble.setAttribute('aria-busy', thinking ? 'true' : 'false');
+  motion.set(bubble, thinking && !text ? 'thinking' : 'responding');
   bubble.classList.add('is-visible', 'is-reply');
   clearTimeout(showReplyBubble.timer);
   clearTimeout(setMood.bubbleTimer);
   if (!thinking) showReplyBubble.timer = window.setTimeout(() => {
     bubble.classList.remove('is-visible', 'is-reply', 'is-thinking');
+    bubble.setAttribute('aria-busy', 'false');
+    motion.set(bubble, 'idle');
   }, 12000);
 }
 
@@ -1753,6 +1811,8 @@ function updatePendingReply(message, text, pending = false) {
     if (message.pending && !message.text && !typing) {
       const indicator = document.createElement('span');
       indicator.className = 'nt-chat-typing';
+      indicator.dataset.component = 'soso';
+      motion.set(indicator, 'thinking');
       indicator.textContent = 'Soso está pensando';
       item.appendChild(indicator);
     } else if ((!message.pending || message.text) && typing) typing.remove();
@@ -1806,7 +1866,11 @@ async function submitQuestion(rawText, fromVoice = false, inputId = 'nt-companio
       let result = 'failed';
       try { result = await window._wpInviteVideo({ url: watchInvite.youtubeUrl, title: watchInvite.title }); }
       catch (error) { console.warn('[Soso] Não foi possível abrir o convite:', error); }
-      const reply = result === 'sent'
+      const reply = result === 'prepared'
+        ? 'A prévia do vídeo está pronta no Cinema em Dupla. Ainda não enviei o convite nem o link. Revise e toque em “Confirmar e enviar convite” se quiser; se cancelar, nada será enviado. 🎬'
+        : result === 'busy'
+          ? 'Já há um convite em envio. Não preparei outro vídeo; aguarde o estado do Cinema antes de tentar novamente.'
+        : result === 'sent'
         ? 'Convite enviado após sua confirmação! Quando ela entrar no Nosso-tempo, receberá o aviso e poderá abrir o link no Cinema em Dupla. 🎬'
         : result === 'cancelled'
           ? 'Convite cancelado. Não enviei o link nem o aviso.'
@@ -2356,14 +2420,15 @@ function createWidget() {
         <span class="nt-companion-flight-pet">${petSVG()}</span>
       </span>
     </div>
-    <div class="nt-companion-bubble" id="nt-companion-bubble" role="status" aria-live="polite"></div>
-    <button class="nt-companion-launcher" id="nt-companion-launcher" type="button" aria-label="Abrir o Soso" aria-expanded="false" aria-controls="nt-companion-panel">
-      <span class="nt-companion-launcher-pet" aria-hidden="true">${petSVG()}</span>
+	    <div class="nt-companion-bubble" id="nt-companion-bubble" data-component="soso" data-state="idle" aria-busy="false" role="status" aria-live="polite"></div>
+	    <span class="nt-companion-avatar-status nt-sr-only" id="nt-companion-avatar-status" role="status" aria-live="polite"></span>
+	    <button class="nt-companion-launcher" id="nt-companion-launcher" data-component="avatar" data-state="present" type="button" aria-label="Abrir o Soso" aria-expanded="false" aria-controls="nt-companion-panel">
+      <span class="nt-companion-launcher-pet" aria-hidden="true">${sosoAvatarImage()}</span>
       <span class="nt-companion-launcher-dot" aria-hidden="true"></span>
     </button>
     <section class="nt-companion-panel" id="nt-companion-panel" role="dialog" aria-modal="false" aria-labelledby="nt-companion-title" aria-hidden="true" tabindex="-1" data-state="closed" hidden>
       <header class="nt-companion-header">
-        <div class="nt-companion-avatar" aria-hidden="true">${petSVG()}</div>
+        <div class="nt-companion-avatar" aria-hidden="true">${sosoAvatarImage()}</div>
         <div class="nt-companion-heading">
           <strong id="nt-companion-title">Soso <span>✦</span></strong>
           <small>companheiro das memórias</small>
@@ -2496,13 +2561,21 @@ function createWidget() {
           <label>Vínculo <span id="nt-companion-bond-value">42%</span><i><b id="nt-companion-bond"></b></i></label>
         </div>
         <div class="nt-companion-actions">
-          <button type="button" data-action="pet">🤗 Carinho</button>
+          <button type="button" data-action="pet"><span class="nt-companion-action-icon" aria-hidden="true">${kittenImage()}</span><span>Carinho</span></button>
           <button type="button" data-action="play">🎾 Brincar</button>
           <button type="button" data-action="nap">💤 Descansar</button>
         </div>
       </footer>
     </section>`;
   document.body.appendChild(widget);
+}
+
+function sosoAvatarImage() {
+  return '<img class="nt-companion-avatar-image" src="./assets/soso-avatar-soft.png" alt="" width="64" height="64" decoding="async">';
+}
+
+function kittenImage() {
+  return '<img class="nt-companion-kitten-image" src="./assets/interactive-kitten-resting.png" alt="" width="36" height="36" loading="lazy" decoding="async">';
 }
 
 function petSVG() {
@@ -2532,8 +2605,14 @@ function petSVG() {
 }
 
 function bindEvents() {
-  const widget = document.getElementById('nt-companion-widget');
-  const updateVisualViewport = () => {
+	  const widget = document.getElementById('nt-companion-widget');
+	  const launcher = document.getElementById('nt-companion-launcher');
+	  const avatarStatus = document.getElementById('nt-companion-avatar-status');
+	  avatarInteraction = createAvatarInteractionController({
+	    onChange: ({ state: nextState }) => applyAvatarInteractionToElement(launcher, nextState, { liveRegion: avatarStatus }),
+	  });
+  applyAvatarInteractionToElement(launcher, avatarInteraction.getState());
+	  const updateVisualViewport = () => {
     const metrics = getCompanionViewportMetrics(window.visualViewport);
     if (!metrics || !widget) return;
     widget.style.setProperty('--nt-companion-visual-height', metrics.height);
@@ -2666,8 +2745,9 @@ function bindEvents() {
     else if (['study-reaction', 'study-search', 'study-open', 'study-related', 'study-quiz-answer'].includes(button.dataset.action)) handleStudyBoardAction(button);
   });
 
-  const launcher = document.getElementById('nt-companion-launcher');
-  let dragStart = null;
+	  let dragStart = null;
+	  launcher.addEventListener('focus', () => avatarInteraction?.send('focus'));
+	  launcher.addEventListener('blur', () => avatarInteraction?.send('blur'));
   launcher.addEventListener('pointerdown', event => {
     if (isOpen || event.button !== 0) return;
     dragStart = { x: event.clientX, y: event.clientY, offsetX: petOffset.x, offsetY: petOffset.y, moved: false };
@@ -2703,13 +2783,18 @@ function bindEvents() {
   };
   launcher.addEventListener('pointerup', finishDrag);
   launcher.addEventListener('pointercancel', finishDrag);
-  launcher.addEventListener('click', () => {
-    if (launcher.dataset.dragged === 'true') return;
-    openPanel(!isOpen);
-  });
-  widget.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && isOpen) { event.preventDefault(); interruptSpeech(); openPanel(false); }
-  });
+	  launcher.addEventListener('click', () => {
+	    if (launcher.dataset.dragged === 'true') return;
+	    avatarInteraction?.send('interact');
+	    openPanel(!isOpen);
+	  });
+	  widget.addEventListener('keydown', event => {
+	    if (event.key === 'Escape') {
+	      event.preventDefault();
+	      avatarInteraction?.send('escape');
+	      if (isOpen) { interruptSpeech(); openPanel(false); }
+	    }
+	  });
   const chatForm = document.getElementById('nt-companion-form');
   const chatInput = document.getElementById('nt-companion-input');
   const submitComposer = () => {

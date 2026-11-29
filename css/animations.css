@@ -446,3 +446,137 @@ body.period-madrugada .hero::after {
 
 /* ── HERO AMPERSAND — pulso de coração ── */
 .hero-ampersand { display: inline-block; animation: heartbeat 4s ease-in-out infinite; }
+
+
+/* ── Nosso Tempo: estados visuais funcionais e reutilizáveis ── */
+:root {
+  --nt-motion-fast: 150ms;
+  --nt-motion-normal: 190ms;
+  --nt-motion-ease: cubic-bezier(.2,.7,.2,1);
+  --nt-motion-success: #73bc91;
+  --nt-motion-warning: #e0b35f;
+  --nt-motion-error: #d97986;
+  --nt-motion-accent: #bc7196;
+}
+
+/* Estilos estáticos são o fallback; nenhuma ação depende de keyframes. */
+[data-component][data-state] {
+  transition: border-color var(--nt-motion-normal) var(--nt-motion-ease),
+              background-color var(--nt-motion-normal) var(--nt-motion-ease),
+              box-shadow var(--nt-motion-normal) var(--nt-motion-ease),
+              outline-color var(--nt-motion-normal) var(--nt-motion-ease);
+}
+[data-state-label] { color: inherit; }
+
+.nt-chat-message[data-component="message"][data-state="failed"] {
+  border-color: var(--nt-motion-error);
+  box-shadow: inset 3px 0 0 var(--nt-motion-error);
+}
+.nt-companion-bubble[data-component="soso"][data-state="thinking"] {
+  outline: 1px solid rgba(188,113,150,.32);
+  outline-offset: 1px;
+}
+.nt-companion-bubble[data-component="soso"][data-state="error"] {
+  outline: 2px solid var(--nt-motion-error);
+  outline-offset: 1px;
+}
+#nt-companion-widget .nt-companion-launcher[data-component="avatar"][data-state="reacting"] {
+  outline: 2px solid rgba(188,113,150,.68);
+  outline-offset: 2px;
+}
+#nt-companion-widget .nt-companion-launcher[data-component="avatar"][data-state="caring"] {
+  outline: 2px solid rgba(115,188,145,.72);
+  outline-offset: 2px;
+}
+#nt-companion-widget .nt-companion-launcher[data-component="avatar"][data-state="away"] {
+  opacity: .78;
+}
+#nt-companion-widget .nt-companion-launcher[data-avatar-state="tranquila"] {
+  opacity: 1;
+  filter: none;
+}
+#nt-companion-widget .nt-companion-launcher[data-avatar-state="feliz"] {
+  box-shadow: 0 0 0 3px rgba(233,111,152,.28), 0 10px 28px rgba(89,13,34,.2);
+}
+#nt-companion-widget .nt-companion-launcher[data-avatar-state="curiosa"] {
+  outline: 2px solid rgba(124,154,203,.72);
+  outline-offset: 2px;
+}
+#nt-companion-widget .nt-companion-launcher[data-avatar-state="pensando"] {
+  outline: 2px dashed rgba(188,113,150,.62);
+  outline-offset: 2px;
+}
+#nt-companion-widget .nt-companion-launcher[data-avatar-state="sonolenta"] {
+  opacity: .8;
+  filter: saturate(.82);
+}
+#nt-companion-widget .nt-companion-launcher[data-avatar-state="ouvindo"] {
+  outline: 2px solid rgba(115,188,145,.72);
+  outline-offset: 2px;
+}
+.wp-received-video[data-component="video"][data-state="received"] {
+  border-color: var(--nt-motion-success);
+  box-shadow: 0 0 0 1px rgba(115,188,145,.45);
+}
+.wp-received-video[data-component="video"][data-state="error"] {
+  border-color: var(--nt-motion-error);
+}
+.wp-video-preview[data-component="video"][data-state="prepared"] {
+  border-color: rgba(188,113,150,.55);
+}
+.wp-video-preview[data-component="video"][data-state="local-only"] {
+  border-color: var(--nt-motion-accent);
+}
+.wp-video-preview[data-component="video"][data-state="sending"] {
+  border-color: var(--nt-motion-warning);
+  box-shadow: 0 0 0 1px rgba(224,179,95,.28);
+}
+.wp-video-preview[data-component="video"][data-state="error"] {
+  border-color: var(--nt-motion-error);
+  box-shadow: 0 0 0 1px rgba(217,121,134,.25);
+}
+#wp-panel[data-component="cinema"][data-state="connected"] #wp-status-dot {
+  background: var(--nt-motion-success);
+}
+#wp-panel[data-component="cinema"][data-state="connecting"],
+#wp-panel[data-component="cinema"][data-state="reconnecting"] {
+  --nt-cinema-state-color: var(--nt-motion-warning);
+}
+#wp-panel[data-component="cinema"][data-state="disconnected"] {
+  --nt-cinema-state-color: rgba(255,255,255,.24);
+}
+#wp-panel[data-component="cinema"][data-state="error"] {
+  --nt-cinema-state-color: var(--nt-motion-error);
+}
+#wp-panel[data-component="cinema"] #wp-status-dot {
+  background: var(--nt-cinema-state-color, var(--nt-motion-success));
+}
+.wp-status-label {
+  max-width: 120px;
+  overflow: hidden;
+  color: rgba(255,255,255,.6);
+  font: 500 .62rem/1.2 'DM Sans', sans-serif;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .nt-chat-message[data-component="message"][data-state="entering"] {
+    animation: nt-motion-message-enter 180ms var(--nt-motion-ease) both;
+  }
+  .wp-received-video[data-component="video"][data-state="received"] {
+    animation: nt-motion-video-received 230ms var(--nt-motion-ease) both;
+  }
+}
+@keyframes nt-motion-message-enter {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes nt-motion-video-received {
+  from { box-shadow: 0 0 0 0 transparent; }
+  to { box-shadow: 0 0 0 2px rgba(115,188,145,.5); }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-component][data-state] { animation: none !important; transition: none !important; }
+  #nt-companion-widget .nt-companion-launcher[data-avatar-state] { animation: none !important; transition: none !important; }
+}

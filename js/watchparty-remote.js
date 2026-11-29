@@ -20,7 +20,13 @@ async function request(url, options = {}) {
   return payload;
 }
 function snapshot(reference, value) {
-  return Object.freeze({ id: reference.id, ref: reference, exists: () => value !== null && value !== undefined, data: () => value == null ? undefined : structuredClone(value) });
+  return Object.freeze({
+    id: reference.id,
+    ref: reference,
+    metadata: Object.freeze({ fromCache: false, hasPendingWrites: false }),
+    exists: () => value !== null && value !== undefined,
+    data: () => value == null ? undefined : structuredClone(value),
+  });
 }
 export async function getDoc(reference) {
   const result = await request(`${ENDPOINT}?id=${encodeURIComponent(reference.id)}`);
@@ -41,16 +47,19 @@ async function pollAll() {
     for (const watcher of [...watchers]) {
       const value = result.data?.[watcher.reference.id] ?? null;
       const serialized = JSON.stringify(value);
-      if (lastValues.get(watcher.reference.id) === serialized) continue;
-      lastValues.set(watcher.reference.id, serialized);
-      try { watcher.next(snapshot(watcher.reference, value)); } catch (error) { queueMicrotask(() => { throw error; }); }
+      const changed = lastValues.get(watcher.reference.id) !== serialized;
+      if (changed) {
+        lastValues.set(watcher.reference.id, serialized);
+        try { watcher.next(snapshot(watcher.reference, value)); } catch (error) { queueMicrotask(() => { throw error; }); }
+      }
+      try { watcher.success?.(); } catch (error) { queueMicrotask(() => { throw error; }); }
     }
   } catch (error) {
     for (const watcher of [...watchers]) watcher.error?.(error);
   } finally { pollBusy = false; }
 }
-export function onSnapshot(reference, next, error) {
-  const watcher = { reference, next, error };
+export function onSnapshot(reference, next, error, success) {
+  const watcher = { reference, next, error, success };
   watchers.add(watcher);
   lastValues.delete(reference.id);
   if (!pollTimer) pollTimer = window.setInterval(pollAll, POLL_MS);

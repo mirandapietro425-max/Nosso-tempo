@@ -12,6 +12,11 @@ import { doc, setDoc, getDoc, onSnapshot, updateDoc, deleteDoc, arrayUnion, enab
 import { optimizeImageFile, fileToDataURL } from './local-media.js';
 import { containsExternalLink, makeInviteConfirmationText, makeLinkConfirmationText, makePhotoConfirmationText } from './watchparty-confirmation.js';
 import { createVideoDraft, transitionVideoStatus, getVideoStatusLabel } from './companion/watchparty-video-state.js';
+import { clearVideoThumbnail, setVideoThumbnail } from './companion/watchparty-thumbnail.js';
+import { createMotionController, MOTION_LABELS, setVisualState } from './companion/motion-state.js';
+import { canConfirmRemoteVideo, canSendConfirmedRemoteVideo, createLocalVideoDraft, videoDraftConfirmationToken } from './companion/watchparty-video-selection.js';
+import { createObjectUrlLease } from './companion/object-url-lease.js';
+import { createWatchPartyLibrary } from './companion/watchparty-library.js';
 
 /* ────────────────────────────────────────────
    ESTADO GLOBAL
@@ -36,11 +41,17 @@ let _lastKnownStatus   = null;  // BUG-W1/W3 FIX: rastreia transição de status
 let _lastReactionTs    = 0;     // BUG-W2 FIX: rastreia timestamp da última reação (evita floating loop)
 let _lastSyncTs        = 0;     // rastreia timestamp do último videoSync processado
 let _pendingVideo = null;
+let _pendingVideoPreviewToken = '';
+let _pendingVideoRecipient = '';
+let _inviteSendInFlight = false;
+const localVideoUrlLease = createObjectUrlLease(globalThis.URL);
 let _ytPlayer = null;
 let _ytReadyPromise = null;
 let _ytSyncTimer = null;
 let _ytLastState = null;
 let _pendingYtState = null;
+const motion = createMotionController();
+const videoLibrary = createWatchPartyLibrary();
 
 const EMOJIS_CINEMA = [
   '😂','😭','😱','🥹','❤️','💙','💗','🔥','👏','😍',
@@ -64,9 +75,8 @@ export function initWatchParty(_localDb, _legacyName) {
   window._wpInviteVideo = async ({ url, title } = {}) => {
     const parsed = parseYouTubeVideo(url);
     if (parsed && title) parsed.title = String(title).slice(0, 120);
-    if (!parsed) { window.showToast?.('Cole um link válido de vídeo do YouTube.'); return; }
-    _pendingVideo = createVideoDraft({ source: 'youtube', url: parsed.url, title: parsed.title });
-    return await _sendInvite();
+    if (!parsed) { window.showToast?.('Cole um link válido de vídeo do YouTube.'); return 'invalid'; }
+    return _showVideoPreview(createVideoDraft({ source: 'youtube', url: parsed.url, title: parsed.title }));
   };
   window._wpAccept = _acceptInvite;
   window._wpDecline = _declineInvite;
@@ -96,6 +106,7 @@ export function initWatchParty(_localDb, _legacyName) {
   });
   window.addEventListener('beforeunload', () => {
     _localStream?.getTracks().forEach(track => track.stop());
+    _releaseLocalVideoObjectUrl();
     _unsub?.();
     _unsubNotif?.();
     clearInterval(_ytSyncTimer);
@@ -143,12 +154,15 @@ function _injectHTML() {
   const panel = document.createElement('div');
   panel.id = 'wp-panel';
   panel.className = 'wp-panel';
+  panel.dataset.component = 'cinema';
+  panel.dataset.state = 'disconnected';
   panel.innerHTML = `
     <div class="wp-panel-header">
       <div class="wp-panel-title">
         <span class="wp-panel-icon">🎬</span>
         <span>Cinema em Dupla</span>
         <span class="wp-status-dot" id="wp-status-dot"></span>
+        <span class="wp-status-label" data-state-label>Cinema desconectado</span>
       </div>
       <div class="wp-panel-actions">
         <button class="wp-icon-btn" id="wp-push-enable" title="Ativar notificações de convites" aria-label="Ativar notificações">🔔</button>
@@ -156,9 +170,10 @@ function _injectHTML() {
         <button class="wp-icon-btn wp-icon-btn--close" onclick="window._wpClose()" title="Minimizar">✕</button>
       </div>
     </div>
+    <span class="wp-sr-only" id="wp-motion-live" role="status" aria-live="polite" aria-atomic="true"></span>
 
-    <section class="wp-received-video" id="wp-received-video" hidden aria-labelledby="wp-received-video-title">
-      <div class="wp-received-video-kicker">📨 Vídeo que chegou para você</div>
+    <section class="wp-received-video" id="wp-received-video" data-component="video" data-state="prepared" hidden aria-labelledby="wp-received-video-title" aria-describedby="wp-received-video-context">
+      <div class="wp-received-video-kicker" id="wp-received-video-context">📨 Vídeo que chegou para você · <span data-state-label>Vídeo preparado</span></div>
       <div class="wp-received-video-main">
         <img id="wp-received-video-thumb" class="wp-received-video-thumb" alt="Prévia do vídeo recebido" hidden>
         <div class="wp-received-video-copy">
@@ -174,8 +189,17 @@ function _injectHTML() {
       </div>
     </section>
 
-    <div id="wp-shared-player" class="wp-shared-player" hidden>
-      <div class="wp-shared-player-title" id="wp-shared-player-title">Assistindo juntos</div>
+    <section class="wp-video-library" id="wp-video-library" aria-labelledby="wp-video-library-title">
+      <div class="wp-video-library-heading">
+        <div><span class="wp-video-library-kicker">Caixa particular</span><strong id="wp-video-library-title">Vídeos do nosso Cinema</strong></div>
+        <span id="wp-video-library-count" class="wp-video-library-count">0/24</span>
+      </div>
+      <p class="wp-video-library-note">Guardamos só metadados neste aparelho. Arquivos locais não são copiados nem enviados.</p>
+      <div id="wp-video-library-list" class="wp-video-library-list" aria-live="polite"></div>
+    </section>
+
+    <div id="wp-shared-player" class="wp-shared-player" data-component="video" data-state="prepared" hidden>
+      <div class="wp-shared-player-title"><span data-state-label>Vídeo preparado</span><span id="wp-shared-player-title">Assistindo juntos</span></div>
       <div id="wp-shared-iframe" aria-label="Player do YouTube compartilhado"></div>
     </div>
 
@@ -236,18 +260,71 @@ function _injectHTML() {
         Convidar agora 💕
       </button>
       <div class="wp-waiting-hint" id="wp-waiting-hint"></div>
-      <label for="wp-video-url" class="wp-video-link-label">Ou cole um link do YouTube para assistir juntos</label>
+      <label for="wp-video-url" class="wp-video-link-label">Ou cole um link autorizado do YouTube</label>
       <input id="wp-video-url" class="wp-chat-input" type="url" inputmode="url" placeholder="https://youtu.be/..." maxlength="500">
-      <button class="wp-btn wp-btn--primary" id="wp-video-invite" type="button">Convidar para ver este vídeo 🎬</button>
+      <button class="wp-btn wp-btn--primary" id="wp-video-invite" type="button">Preparar prévia do vídeo 🎬</button>
+      <label for="wp-video-file" class="wp-video-link-label">Ou escolha um arquivo de vídeo deste aparelho (não será enviado)</label>
+      <input id="wp-video-file" class="wp-video-file" type="file" accept="video/*">
+      <section class="wp-video-preview" id="wp-video-preview" data-component="video" data-state="prepared" hidden aria-labelledby="wp-video-preview-title">
+        <div class="wp-video-preview-state" data-state-label>Vídeo preparado</div>
+        <div class="wp-video-preview-media">
+          <img id="wp-video-preview-thumb" class="wp-video-preview-thumb" alt="" hidden>
+          <video id="wp-video-preview-player" class="wp-video-preview-player" controls playsinline preload="metadata" hidden aria-label="Prévia local do vídeo selecionado"></video>
+        </div>
+        <strong id="wp-video-preview-title">Prévia do vídeo</strong>
+        <span id="wp-video-preview-origin"></span>
+        <span id="wp-video-preview-recipient"></span>
+        <p id="wp-video-preview-note"></p>
+        <span id="wp-video-preview-play-state" class="wp-video-preview-play-state"></span>
+        <div class="wp-video-preview-actions">
+          <a class="wp-btn wp-btn--youtube" id="wp-video-preview-open" target="_blank" rel="noopener noreferrer" hidden>Assistir prévia no YouTube</a>
+          <button class="wp-btn wp-btn--accept" id="wp-video-preview-confirm" type="button" hidden>Confirmar e enviar convite</button>
+          <button class="wp-btn wp-btn--accept" id="wp-video-preview-play" type="button" hidden>Reproduzir neste aparelho</button>
+          <button class="wp-btn wp-btn--decline" id="wp-video-preview-cancel" type="button">Cancelar / trocar vídeo</button>
+        </div>
+      </section>
     </div>
   `;
   document.body.appendChild(panel);
+  _renderVideoLibrary();
 
   _chatInput = document.getElementById('wp-chat-input');
   document.getElementById('wp-video-invite')?.addEventListener('click', () => {
     const url = document.getElementById('wp-video-url')?.value || '';
     window._wpInviteVideo?.({ url });
   });
+  document.getElementById('wp-video-url')?.addEventListener('input', () => {
+    const input = document.getElementById('wp-video-url');
+    if (_pendingVideo?.source === 'youtube' && input.value.trim() !== _pendingVideo.url) {
+      _clearVideoPreview();
+      if (_sessionId) _showChatUI();
+    }
+  });
+  document.getElementById('wp-video-file')?.addEventListener('change', event => {
+    const file = event.currentTarget.files?.[0];
+    if (file) _prepareLocalVideo(file);
+  });
+  document.getElementById('wp-video-preview-confirm')?.addEventListener('click', () => {
+    const token = _pendingVideoPreviewToken;
+    if (!canConfirmRemoteVideo(_pendingVideo, token) || token !== videoDraftConfirmationToken(_pendingVideo)) {
+      window.showToast?.('A prévia mudou; prepare o vídeo novamente antes de confirmar.');
+      _clearVideoPreview();
+      return;
+    }
+    _sendInvite({ previewConfirmationToken: token });
+  });
+  document.getElementById('wp-video-preview-play')?.addEventListener('click', () => {
+    if (_pendingVideo?.mode !== 'local-only') return;
+    document.getElementById('wp-video-preview-player')?.play().catch(() => {
+      const note = document.getElementById('wp-video-preview-note');
+      if (note) note.textContent = 'A reprodução não começou. Use os controles do vídeo ou escolha outro arquivo.';
+    });
+  });
+  document.getElementById('wp-video-preview-player')?.addEventListener('play', () => {
+    const playState = document.getElementById('wp-video-preview-play-state');
+    if (_pendingVideo?.mode === 'local-only' && playState) playState.textContent = 'Reproduzindo somente neste aparelho; nada foi enviado.';
+  });
+  document.getElementById('wp-video-preview-cancel')?.addEventListener('click', _cancelVideoPreview);
 
   // Handler de foto
   window._wpHandlePhoto = _handlePhotoUpload;
@@ -327,11 +404,25 @@ function _injectStyles() {
 .wp-received-video-kicker { color: #f6b6c3; font-size: .68rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
 .wp-received-video-main { display: flex; gap: 10px; align-items: center; margin-top: 8px; min-width: 0; }
 .wp-received-video-thumb { width: 84px; height: 52px; object-fit: cover; border-radius: 9px; background: #2a0b17; }
+.wp-received-video-thumb[data-thumbnail-fallback="true"] { object-fit: contain; }
 .wp-received-video-copy { display: grid; gap: 3px; min-width: 0; }
 .wp-received-video-copy strong { overflow: hidden; color: white; font-size: .83rem; text-overflow: ellipsis; white-space: nowrap; }
 .wp-received-video-copy span { color: rgba(255,255,255,.58); font-size: .7rem; }
 .wp-received-video-actions { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px; }
 .wp-received-video-actions .wp-btn { padding: 6px 9px; font-size: .68rem; }
+.wp-video-library { margin: 8px 12px 0; padding: 11px 12px; border: 1px solid rgba(201,185,232,.24); border-radius: 18px; background: linear-gradient(145deg, rgba(61,53,101,.28), rgba(255,255,255,.035)); flex-shrink: 0; }
+.wp-video-library-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.wp-video-library-heading > div { display: grid; gap: 2px; min-width: 0; }
+.wp-video-library-kicker { color: #e8c98f; font-size: .62rem; letter-spacing: .08em; text-transform: uppercase; }
+.wp-video-library-heading strong { color: #fff; font-size: .82rem; }
+.wp-video-library-count { color: rgba(240,235,251,.72); font-size: .66rem; white-space: nowrap; }
+.wp-video-library-note, .wp-video-library-empty { margin: 7px 0 0; color: rgba(240,235,251,.65); font-size: .68rem; line-height: 1.35; }
+.wp-video-library-list { display: grid; gap: 6px; margin-top: 8px; max-height: 132px; overflow: auto; }
+.wp-video-library-item { display: grid; gap: 4px; padding: 8px; border: 1px solid rgba(255,255,255,.1); border-radius: 12px; background: rgba(0,0,0,.16); }
+.wp-video-library-item strong { overflow: hidden; color: #fff; font-size: .72rem; text-overflow: ellipsis; white-space: nowrap; }
+.wp-video-library-item > span { color: rgba(255,255,255,.58); font-size: .64rem; }
+.wp-video-library-actions { display: flex; flex-wrap: wrap; gap: 5px; }
+.wp-video-library-actions .wp-btn { min-height: 30px; padding: 5px 8px; font-size: .62rem; }
 @media (max-width: 420px) {
   .wp-received-video-actions .wp-btn { flex: 1 1 calc(50% - 5px); justify-content: center; text-align: center; }
   .wp-notif-actions { flex-wrap: wrap; justify-content: flex-end; }
@@ -355,9 +446,10 @@ function _injectStyles() {
   background: rgba(255,255,255,0.2);
   transition: background 0.3s;
 }
-.wp-status-dot.connected { background: #4ade80; box-shadow: 0 0 8px rgba(74,222,128,0.6); animation: wpBlink 2s infinite; }
-.wp-status-dot.waiting   { background: #fbbf24; box-shadow: 0 0 8px rgba(251,191,36,0.6); animation: wpBlink 1s infinite; }
-@keyframes wpBlink { 0%,100%{opacity:1} 50%{opacity:0.4} }
+.wp-status-dot.connected { background: #4ade80; box-shadow: 0 0 0 3px rgba(74,222,128,0.14); }
+.wp-status-dot.waiting   { background: #fbbf24; box-shadow: 0 0 0 3px rgba(251,191,36,0.14); }
+.wp-status-label { max-width: 120px; overflow: hidden; color: rgba(255,255,255,.6); font: 500 .62rem/1.2 'DM Sans',sans-serif; text-overflow: ellipsis; white-space: nowrap; }
+.wp-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
 .wp-panel-actions { display: flex; gap: 6px; }
 .wp-icon-btn {
   background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.1);
@@ -403,9 +495,23 @@ function _injectStyles() {
 }
 .wp-video-placeholder-icon { font-size: 1.5rem; opacity: 0.4; }
 .wp-video-link-label { color: rgba(255,255,255,.72); font: 12px 'DM Sans',sans-serif; margin-top: 8px; }
+.wp-video-file { width: min(100%, 420px); color: rgba(255,255,255,.72); font: 12px 'DM Sans',sans-serif; }
+.wp-video-file::file-selector-button { min-height: 40px; margin-right: 10px; padding: 8px 12px; border: 1px solid rgba(255,255,255,.2); border-radius: 10px; color: #fff; background: rgba(255,255,255,.08); font: 600 12px 'DM Sans',sans-serif; }
+.wp-video-preview { width: min(100%, 440px); box-sizing: border-box; display: grid; gap: 8px; padding: 12px; border: 1px solid rgba(255,255,255,.14); border-radius: 14px; background: rgba(255,255,255,.045); color: rgba(255,255,255,.78); font: 12px 'DM Sans',sans-serif; text-align: left; }
+.wp-video-preview[hidden] { display: none; }
+.wp-video-preview-state { color: #ffc5d0; font-weight: 700; }
+.wp-video-preview-media { width: 100%; overflow: hidden; border-radius: 10px; background: #080208; }
+.wp-video-preview-thumb, .wp-video-preview-player { display: block; width: 100%; max-height: 220px; object-fit: contain; background: #080208; }
+.wp-video-preview-thumb[hidden], .wp-video-preview-player[hidden] { display: none; }
+.wp-video-preview strong { color: #fff; font-size: 14px; overflow-wrap: anywhere; }
+.wp-video-preview p { margin: 0; line-height: 1.45; color: rgba(255,255,255,.82); }
+.wp-video-preview-play-state { color: #b8e5c3; }
+.wp-video-preview-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.wp-video-preview-actions .wp-btn { min-height: 42px; flex: 1 1 145px; white-space: normal; text-align: center; }
 .wp-shared-player { flex-shrink: 0; padding: 8px 10px; background: #080208; }
 .wp-shared-player[hidden] { display: none; }
-.wp-shared-player-title { color: #fff; font: 600 12px 'DM Sans',sans-serif; padding: 0 0 7px; }
+.wp-shared-player-title { display: grid; gap: 2px; color: #fff; font: 600 12px 'DM Sans',sans-serif; padding: 0 0 7px; }
+.wp-shared-player-title span:first-child { color: rgba(255,255,255,.56); font-size: 10px; font-weight: 500; }
 .wp-shared-player iframe, .wp-shared-player #wp-shared-iframe { display: block; width: 100%; aspect-ratio: 16/9; min-height: 160px; border: 0; border-radius: 10px; background: #000; }
 
 
@@ -529,8 +635,9 @@ function _injectStyles() {
 /* ── Tela de espera/convite ── */
 .wp-waiting {
   position: absolute; inset: 60px 0 0 0;
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
   gap: 10px; padding: 20px; text-align: center;
+  overflow-y: auto; overscroll-behavior: contain;
   background: linear-gradient(180deg, #120408 0%, #1c0810 100%);
   z-index: 2;
 }
@@ -579,6 +686,7 @@ function _openPanel() {
 }
 
 function _closePanel() {
+  _clearVideoPreview();
   document.getElementById('wp-panel')?.classList.remove('open');
 }
 
@@ -587,6 +695,7 @@ function _closePanel() {
 ──────────────────────────────────────────── */
 async function _checkExistingSession() {
   if (!_db) return;
+  _setCinemaState('connecting');
   try {
     const snap = await getDoc(_wpDoc);
     if (snap.exists() && snap.data().status === 'active') {
@@ -595,11 +704,15 @@ async function _checkExistingSession() {
       _isHost    = data.host === _myName;
       // FIX: pré-popula _lastKnownStatus para evitar mensagem "entrou!" espúria ao reconectar
       _lastKnownStatus = 'active';
+      _setCinemaState(snap.metadata?.fromCache === false ? 'connected' : 'reconnecting');
       _showChatUI();
       _subscribeSession();
       _renderMessages(data.messages || []);
+    } else {
+      _lastKnownStatus = null;
+      _setCinemaState('disconnected');
     }
-  } catch (e) {}
+  } catch (e) { _setCinemaState('error'); }
 }
 
 /* ────────────────────────────────────────────
@@ -617,17 +730,302 @@ function _confirmRemoteSend(message) {
   return window.confirm(message) === true;
 }
 
-async function _sendInvite() {
+function _setCinemaState(state) {
+  const panel = document.getElementById('wp-panel');
+  if (!panel || !motion.isValid('cinema', state)) return false;
+  const changed = panel.dataset.state !== state;
+  motion.set(panel, state, {
+    announcement: changed ? `${MOTION_LABELS.cinema[state]}.` : undefined,
+    liveRegion: document.getElementById('wp-motion-live'),
+  });
+  const dot = document.getElementById('wp-status-dot');
+  if (dot) {
+    dot.className = state === 'connected'
+      ? 'wp-status-dot connected'
+      : ['connecting', 'reconnecting'].includes(state)
+        ? 'wp-status-dot waiting'
+        : 'wp-status-dot';
+  }
+  return true;
+}
+
+function _releaseLocalVideoObjectUrl() {
+  try { localVideoUrlLease.revoke(); } catch (_) {}
+}
+
+function _libraryStatusLabel(entry) {
+  if (entry.mode === 'local-only') return 'local-only · só neste aparelho';
+  return ({ prepared: 'preparado', sent: 'enviado', received: 'recebido', saved: 'salvo', viewed: 'visto', error: 'erro' })[entry.status] || 'estado desconhecido';
+}
+
+function _renderVideoLibrary() {
+  const list = document.getElementById('wp-video-library-list');
+  const count = document.getElementById('wp-video-library-count');
+  if (!list) return;
+  const entries = videoLibrary.list();
+  if (count) count.textContent = `${entries.length}/${videoLibrary.maxEntries}`;
+  list.replaceChildren();
+  if (!entries.length) {
+    const empty = document.createElement('p');
+    empty.className = 'wp-video-library-empty';
+    empty.textContent = 'A caixa fica aqui quando vocês prepararem ou confirmarem um vídeo.';
+    list.append(empty);
+    return;
+  }
+  for (const entry of entries) {
+    const card = document.createElement('article');
+    card.className = 'wp-video-library-item';
+    card.dataset.state = entry.status;
+    const title = document.createElement('strong');
+    title.textContent = entry.title;
+    const meta = document.createElement('span');
+    meta.textContent = `${_libraryStatusLabel(entry)}${entry.fileName ? ` · ${entry.fileName}` : ''}`;
+    const actions = document.createElement('div');
+    actions.className = 'wp-video-library-actions';
+    if (entry.mode === 'remote' && entry.url) {
+      const open = document.createElement('a');
+      open.className = 'wp-btn wp-btn--youtube';
+      open.href = entry.url;
+      open.target = '_blank';
+      open.rel = 'noopener noreferrer';
+      open.textContent = 'Abrir';
+      actions.append(open);
+    }
+    if (entry.status !== 'viewed') {
+      const viewed = document.createElement('button');
+      viewed.className = 'wp-btn wp-btn--decline';
+      viewed.type = 'button';
+      viewed.textContent = 'Marcar visto';
+      viewed.addEventListener('click', () => { videoLibrary.update(entry.id, { status: 'viewed' }); _renderVideoLibrary(); });
+      actions.append(viewed);
+    }
+    const remove = document.createElement('button');
+    remove.className = 'wp-btn wp-btn--decline';
+    remove.type = 'button';
+    remove.textContent = 'Excluir';
+    remove.addEventListener('click', () => { videoLibrary.remove(entry.id); _renderVideoLibrary(); });
+    actions.append(remove);
+    card.append(title, meta, actions);
+    list.append(card);
+  }
+}
+
+function _rememberVideo(entry, status = entry?.status) {
+  if (!entry) return;
+  videoLibrary.save({
+    id: entry.id || `${entry.source}-${entry.url || entry.fileName || entry.title}`,
+    title: entry.title,
+    source: entry.source,
+    mode: entry.mode,
+    status: status === 'failed' ? 'error' : status,
+    url: entry.url,
+    fileName: entry.fileName,
+    note: entry.mode === 'local-only' ? 'Nenhum arquivo foi copiado ou enviado.' : 'Somente o convite e o link autorizado foram usados.',
+  });
+  _renderVideoLibrary();
+}
+
+function _setVideoSelectionControlsDisabled(disabled) {
+  for (const id of ['wp-video-url', 'wp-video-file', 'wp-video-invite', 'wp-video-preview-cancel']) {
+    const control = document.getElementById(id);
+    if (control) control.disabled = Boolean(disabled);
+  }
+}
+
+function _clearVideoPreview() {
+  const player = document.getElementById('wp-video-preview-player');
+  if (player) {
+    try { player.pause(); } catch (_) {}
+    player.removeAttribute('src');
+    try { player.load(); } catch (_) {}
+    player.hidden = true;
+  }
+  clearVideoThumbnail(document.getElementById('wp-video-preview-thumb'));
+  const preview = document.getElementById('wp-video-preview');
+  if (preview) {
+    preview.hidden = true;
+    motion.set(preview, 'prepared');
+  }
+  for (const id of ['wp-video-preview-origin', 'wp-video-preview-recipient', 'wp-video-preview-note', 'wp-video-preview-play-state']) {
+    const element = document.getElementById(id);
+    if (element) element.textContent = '';
+  }
+  for (const id of ['wp-video-preview-confirm', 'wp-video-preview-open', 'wp-video-preview-play', 'wp-video-preview-cancel']) {
+    const button = document.getElementById(id);
+    if (button) { button.hidden = true; if ('disabled' in button) button.disabled = false; }
+    if (id === 'wp-video-preview-open') button?.removeAttribute('href');
+  }
+  const title = document.getElementById('wp-video-preview-title');
+  if (title) title.textContent = 'Prévia do vídeo';
+  const fileInput = document.getElementById('wp-video-file');
+  if (fileInput) fileInput.value = '';
+  _setVideoSelectionControlsDisabled(false);
+  const inviteButton = document.getElementById('wp-invite-action-btn');
+  if (inviteButton?.dataset.videoPreviewDisabled === 'true') {
+    inviteButton.disabled = inviteButton.dataset.videoPreviewOriginalDisabled === 'true';
+    inviteButton.textContent = inviteButton.dataset.videoPreviewOriginalLabel || inviteButton.textContent;
+    delete inviteButton.dataset.videoPreviewDisabled;
+    delete inviteButton.dataset.videoPreviewOriginalLabel;
+    delete inviteButton.dataset.videoPreviewOriginalDisabled;
+  }
+  _pendingVideo = null;
+  _pendingVideoPreviewToken = '';
+  _pendingVideoRecipient = '';
+  _releaseLocalVideoObjectUrl();
+}
+
+function _renderVideoPreview(draft, localObjectUrl = '') {
+  const preview = document.getElementById('wp-video-preview');
+  if (!preview || !draft) return false;
+  _pendingVideo = draft;
+  _pendingVideoPreviewToken = videoDraftConfirmationToken(draft);
+  _pendingVideoRecipient = _shareRecipient();
+  _rememberVideo(draft, 'prepared');
+
+  const title = document.getElementById('wp-video-preview-title');
+  const origin = document.getElementById('wp-video-preview-origin');
+  const recipient = document.getElementById('wp-video-preview-recipient');
+  const note = document.getElementById('wp-video-preview-note');
+  const confirmButton = document.getElementById('wp-video-preview-confirm');
+  const openButton = document.getElementById('wp-video-preview-open');
+  const playButton = document.getElementById('wp-video-preview-play');
+  const cancelButton = document.getElementById('wp-video-preview-cancel');
+  if (title) title.textContent = draft.title;
+  if (origin) origin.textContent = draft.mode === 'local-only' ? 'Origem: arquivo selecionado neste aparelho' : 'Origem: YouTube';
+  if (recipient) recipient.textContent = `Destinatária(o): ${_pendingVideoRecipient}`;
+  const playState = document.getElementById('wp-video-preview-play-state');
+  if (playState) playState.textContent = '';
+
+  if (draft.mode === 'local-only') {
+    if (!localObjectUrl) return false;
+    motion.set(preview, 'local-only');
+    const player = document.getElementById('wp-video-preview-player');
+    if (!player) return false;
+    player.src = localObjectUrl;
+    player.hidden = false;
+    try { player.load(); } catch (_) {}
+    if (note) note.textContent = 'Somente neste aparelho. O arquivo não será enviado nem sincronizado.';
+    if (confirmButton) confirmButton.hidden = true;
+    if (openButton) { openButton.hidden = true; openButton.removeAttribute('href'); }
+    if (playButton) playButton.hidden = false;
+  } else {
+    motion.set(preview, 'prepared');
+    const parsed = parseYouTubeVideo(draft.url);
+    if (parsed) {
+      setVideoThumbnail(document.getElementById('wp-video-preview-thumb'), {
+        src: `https://img.youtube.com/vi/${parsed.id}/hqdefault.jpg`,
+        alt: `Miniatura de ${draft.title}`,
+      });
+      if (openButton) { openButton.href = parsed.url; openButton.hidden = false; }
+    }
+    if (note) note.textContent = 'Prévia pronta. Nada foi enviado. Confirme para enviar somente o convite do YouTube.';
+    if (confirmButton) confirmButton.hidden = false;
+    if (playButton) playButton.hidden = true;
+  }
+  if (cancelButton) cancelButton.hidden = false;
+  preview.hidden = false;
+  const inviteButton = document.getElementById('wp-invite-action-btn');
+  if (inviteButton) {
+    inviteButton.dataset.videoPreviewOriginalLabel = inviteButton.textContent;
+    inviteButton.dataset.videoPreviewOriginalDisabled = String(inviteButton.disabled);
+    inviteButton.dataset.videoPreviewDisabled = 'true';
+    inviteButton.disabled = true;
+  }
+  return true;
+}
+
+function _showVideoPreview(draft) {
+  if (_inviteSendInFlight) {
+    window.showToast?.('Já existe um convite em envio. Aguarde antes de preparar outro vídeo.');
+    return 'busy';
+  }
+  _clearVideoPreview();
+  if (!_renderVideoPreview(draft)) {
+    _clearVideoPreview();
+    window.showToast?.('Não foi possível preparar a prévia deste vídeo.');
+    return 'failed';
+  }
+  const panel = document.getElementById('wp-panel');
+  if (panel && !panel.classList.contains('open')) _openPanel();
+  document.getElementById('wp-waiting')?.classList.remove('hidden');
+  return 'prepared';
+}
+
+function _cancelVideoPreview() {
+  const hadPreview = Boolean(_pendingVideo);
+  _clearVideoPreview();
+  if (hadPreview) {
+    const hint = document.getElementById('wp-waiting-hint');
+    if (hint) hint.textContent = 'Prévia cancelada; nada foi enviado.';
+    if (_sessionId) _showChatUI();
+  }
+}
+
+function _prepareLocalVideo(file) {
+  if (_inviteSendInFlight) return 'busy';
+  const draft = createLocalVideoDraft(file);
+  _clearVideoPreview();
+  if (!draft) {
+    window.showToast?.('Escolha um arquivo de vídeo válido.');
+    return 'invalid';
+  }
+  if (typeof globalThis.URL?.createObjectURL !== 'function') {
+    window.showToast?.('A prévia local não está disponível neste navegador.');
+    return 'unavailable';
+  }
+  let localObjectUrl = '';
+  try {
+    localObjectUrl = localVideoUrlLease.create(file) || '';
+  } catch (_) {
+    window.showToast?.('Não foi possível abrir este vídeo neste aparelho.');
+    return 'failed';
+  }
+  if (!localObjectUrl || !_renderVideoPreview(draft, localObjectUrl)) {
+    _clearVideoPreview();
+    window.showToast?.('Não foi possível abrir este vídeo neste aparelho.');
+    return 'failed';
+  }
+  return 'prepared';
+}
+
+async function _sendInvite({ previewConfirmationToken = '' } = {}) {
   if (!_db || !_myName) return 'failed';
+  if (_inviteSendInFlight) return 'busy';
+  const pendingVideo = _pendingVideo;
   const recipient = _shareRecipient();
-  const title = _pendingVideo?.title || 'Cinema em Dupla';
-  const videoUrl = _pendingVideo?.url || '';
-  if (!_confirmRemoteSend(makeInviteConfirmationText({ recipient, title, url: videoUrl }))) {
+  const title = pendingVideo?.title || 'Cinema em Dupla';
+  const videoUrl = pendingVideo?.url || '';
+  if (pendingVideo?.mode === 'local-only') {
+    window.showToast?.('Vídeo local: somente neste aparelho; nenhum arquivo ou convite foi enviado.');
+    return 'local-only';
+  }
+  const previewConfirmed = canSendConfirmedRemoteVideo(pendingVideo, {
+    token: previewConfirmationToken,
+    expectedToken: _pendingVideoPreviewToken,
+    recipient,
+    previewRecipient: _pendingVideoRecipient,
+  });
+  if (pendingVideo && !previewConfirmed) {
+    window.showToast?.('Prepare e confirme a prévia do YouTube antes de enviar.');
+    return 'not-confirmed';
+  }
+  if (!previewConfirmed && !_confirmRemoteSend(makeInviteConfirmationText({ recipient, title, url: videoUrl }))) {
     _pendingVideo = null;
     const cancelledHint = document.getElementById('wp-waiting-hint');
     if (cancelledHint) cancelledHint.textContent = 'Convite cancelado; nada foi enviado.';
     return 'cancelled';
   }
+  const preview = document.getElementById('wp-video-preview');
+  const previewNote = document.getElementById('wp-video-preview-note');
+  const previewConfirmButton = previewConfirmed ? document.getElementById('wp-video-preview-confirm') : null;
+  if (previewConfirmed) {
+    motion.set(preview, 'sending');
+    if (previewNote) previewNote.textContent = 'Enviando apenas o convite remoto do YouTube…';
+    if (previewConfirmButton) previewConfirmButton.disabled = true;
+    _setVideoSelectionControlsDisabled(true);
+  }
+  _inviteSendInFlight = true;
+  _setCinemaState('connecting');
 
   const btn = document.getElementById('wp-invite-action-btn');
   if (btn) { btn.disabled = true; btn.textContent = '⏳ Enviando…'; }
@@ -667,9 +1065,16 @@ async function _sendInvite() {
     });
 
     if (videoUrl) showSharedVideo(videoUrl, title);
-    const sentVideo = transitionVideoStatus(_pendingVideo, 'sent');
+    const sentVideo = transitionVideoStatus(pendingVideo, 'sent');
+    _rememberVideo(sentVideo, 'sent');
     if (sentVideo) window.dispatchEvent(new CustomEvent('watchparty:video-state', { detail: sentVideo }));
-    _pendingVideo = null;
+    if (btn) {
+      delete btn.dataset.videoPreviewDisabled;
+      delete btn.dataset.videoPreviewOriginalLabel;
+      delete btn.dataset.videoPreviewOriginalDisabled;
+    }
+    _inviteSendInFlight = false;
+    _clearVideoPreview();
     if (hint) hint.textContent = `⏳ Aguardando ${recipient} entrar…`;
     const dot = document.getElementById('wp-status-dot');
     if (dot) { dot.className = 'wp-status-dot waiting'; }
@@ -677,11 +1082,20 @@ async function _sendInvite() {
     // Escuta quando aceitar
     _subscribeSession();
 
-    if (btn) { btn.textContent = '⏳ Aguardando…'; }
+    if (btn) { btn.disabled = true; btn.textContent = '⏳ Aguardando…'; }
     return 'sent';
   } catch(e) {
+    _inviteSendInFlight = false;
+    _setCinemaState('error');
     if (btn) { btn.disabled = false; btn.textContent = 'Tentar novamente'; }
     if (hint) hint.textContent = '❌ Erro ao enviar. Tente de novo.';
+    if (previewConfirmed) {
+      motion.set(preview, 'error');
+      if (previewNote) previewNote.textContent = 'Não consegui confirmar a conclusão do envio. Confira se o convite apareceu antes de tentar novamente.';
+      if (previewConfirmButton) previewConfirmButton.disabled = false;
+      if (btn) { btn.disabled = true; btn.textContent = 'Prévia disponível'; }
+      _setVideoSelectionControlsDisabled(false);
+    }
     return 'failed';
   }
 }
@@ -734,6 +1148,7 @@ async function _acceptInvite() {
   _inviteDismissTimer = null;
 
   _isHost = false;
+  _setCinemaState('connecting');
   try {
     const snap = await getDoc(_notifDoc);
     if (!snap.exists()) return;
@@ -746,6 +1161,7 @@ async function _acceptInvite() {
     // Atualiza status
     await setDoc(_wpDoc, { status: 'active', guest: _myName }, { merge: true });
     await setDoc(_notifDoc, { status: 'accepted' }, { merge: true });
+    _setCinemaState('connected');
     _clearDeferredInvite();
 
     // FIX: pré-popula _lastKnownStatus — o guest mesmo acaba de entrar, não precisa de notificação de transição
@@ -755,6 +1171,7 @@ async function _acceptInvite() {
     _subscribeSession();
     _appendStatusMsg(`Você entrou! 💕 Curtam o filme juntos 🎬`);
   } catch(e) {
+    _setCinemaState('error');
     window.showToast?.('❌ Erro ao entrar na sessão.');
   }
 }
@@ -805,6 +1222,7 @@ function _restoreDeferredInvite() {
 function _hideReceivedInvite() {
   const card = document.getElementById('wp-received-video');
   if (card) card.hidden = true;
+  clearVideoThumbnail(document.getElementById('wp-received-video-thumb'));
 }
 
 function _renderReceivedInvite(data) {
@@ -816,11 +1234,26 @@ function _renderReceivedInvite(data) {
   const thumb = document.getElementById('wp-received-video-thumb');
   const youtube = document.getElementById('wp-received-video-youtube');
   const sender = data.from === 'pietro' ? 'Pietro' : 'Emilly';
-  if (title) title.textContent = data.content || 'Vídeo do YouTube';
+  const videoTitle = String(data.content || 'Vídeo do YouTube').slice(0, 120);
+  _rememberVideo({
+    id: `received-${data.sessionId || data.videoUrl}`,
+    source: 'youtube',
+    mode: 'remote',
+    status: data.status === 'deferred' ? 'saved' : 'received',
+    title: videoTitle,
+    url: data.videoUrl,
+  }, data.status === 'deferred' ? 'saved' : 'received');
+  if (title) title.textContent = videoTitle;
+  setVisualState(card, 'received');
   const videoState = data.videoStatus ? { status: data.videoStatus, mode: data.videoMode || 'remote' } : null;
   if (from) from.textContent = `Enviado por ${sender} · ${videoState ? getVideoStatusLabel(videoState) : (data.status === 'deferred' ? 'guardado para depois' : 'aguardando você')}`;
   const parsed = parseYouTubeVideo(data.videoUrl);
-  if (parsed?.id && thumb) { thumb.src = `https://i.ytimg.com/vi/${encodeURIComponent(parsed.id)}/hqdefault.jpg`; thumb.hidden = false; }
+  if (parsed?.id && thumb) {
+    setVideoThumbnail(thumb, {
+      src: `https://i.ytimg.com/vi/${encodeURIComponent(parsed.id)}/hqdefault.jpg`,
+      alt: `Miniatura do vídeo recebido: ${videoTitle}`,
+    });
+  } else clearVideoThumbnail(thumb);
   if (youtube && parsed?.url) { youtube.href = parsed.url; youtube.hidden = false; }
   card.hidden = false;
 }
@@ -833,8 +1266,16 @@ function _subscribeSession() {
   if (!_wpDoc) return;
 
   _unsub = onSnapshot(_wpDoc, snap => {
-    if (!snap.exists()) return;
+    if (!snap.exists()) {
+      _lastKnownStatus = null;
+      _setCinemaState('disconnected');
+      return;
+    }
     const data = snap.data();
+    const serverConfirmed = snap.metadata?.fromCache === false && snap.metadata?.hasPendingWrites !== true;
+    _setCinemaState(data.status === 'active'
+      ? (serverConfirmed ? 'connected' : 'reconnecting')
+      : data.status === 'waiting' ? 'connecting' : 'disconnected');
 
     // BUG-W1/W3 FIX: só executa ações de transição quando o status MUDA, não a cada snapshot.
     // Sem isso: toda mensagem do chat dispara "entrou!" de novo e chama _showChatUI repetidamente.
@@ -877,7 +1318,15 @@ function _subscribeSession() {
     if (data.status === 'ended') {
       _onSessionEnded(false);
     }
-  }, () => {});
+  }, error => {
+    console.warn('[WatchParty] Poll da sessão falhou:', error?.message || error);
+    _setCinemaState(_lastKnownStatus === 'active'
+      ? 'reconnecting'
+      : _lastKnownStatus === 'waiting' ? 'connecting' : 'error');
+  }, () => {
+    if (_lastKnownStatus === 'active') _setCinemaState('connected');
+    else if (_lastKnownStatus === 'waiting') _setCinemaState('connecting');
+  });
 }
 
 /* ────────────────────────────────────────────
@@ -922,6 +1371,7 @@ async function showSharedVideo(value, title = 'Vídeo do YouTube') {
   const heading = document.getElementById('wp-shared-player-title');
   if (!wrap || !frame) return false;
   heading.textContent = title || 'Vídeo do YouTube';
+  setVisualState(wrap, 'prepared');
   wrap.hidden = false;
   try {
     const YT = await loadYouTubeIframeApi();
@@ -935,6 +1385,7 @@ async function showSharedVideo(value, title = 'Vídeo do YouTube') {
       events: {
         onReady: () => { if (_isHost && _sessionId) publishYouTubeState(); else if (_pendingYtState) { const pending = _pendingYtState; _pendingYtState = null; applyYouTubeState(pending); } },
         onStateChange: event => {
+          if ([0, 1, 2].includes(event.data)) setVisualState(wrap, event.data === 1 ? 'playing' : 'prepared');
           if (!_isHost || !_sessionId || ![0,1,2].includes(event.data) || _ytLastState === event.data) return;
           _ytLastState = event.data;
           publishYouTubeState();
@@ -947,6 +1398,7 @@ async function showSharedVideo(value, title = 'Vídeo do YouTube') {
     });
     return true;
   } catch (error) {
+    setVisualState(wrap, 'error');
     console.warn('[WatchParty] YouTube player indisponível:', error);
     frame.innerHTML = '';
     const link = document.createElement('a');
@@ -1253,7 +1705,10 @@ function _updateVideoLabels() {
    MOSTRAR UI DE CHAT (esconde tela de espera)
 ──────────────────────────────────────────── */
 function _showChatUI() {
-  document.getElementById('wp-waiting')?.classList.add('hidden');
+  const waiting = document.getElementById('wp-waiting');
+  const preview = document.getElementById('wp-video-preview');
+  const hasPendingPreview = Boolean(_pendingVideo && preview && !preview.hidden);
+  if (!hasPendingPreview) waiting?.classList.add('hidden');
   const dot = document.getElementById('wp-status-dot');
   if (dot) dot.className = 'wp-status-dot connected';
   _updateVideoLabels();
@@ -1302,6 +1757,7 @@ function _onSessionEnded(byMe) {
   _lastSyncTs      = 0;  // reseta para não bloquear eventos da próxima sessão
   _lastKnownStatus = null;
   _lastReactionTs  = 0;
+  _setCinemaState('disconnected');
 
   _localStream?.getTracks().forEach(t => t.stop());
   _localStream = null;
@@ -1328,6 +1784,7 @@ function _resetUI() {
   document.getElementById('wp-videos')?.classList.add('hidden');
   const dot = document.getElementById('wp-status-dot');
   if (dot) dot.className = 'wp-status-dot';
+  _setCinemaState('disconnected');
   const hint = document.getElementById('wp-waiting-hint');
   if (hint) hint.textContent = '';
   const btn = document.getElementById('wp-invite-action-btn');
