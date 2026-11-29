@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { classifyBehavior, getBehaviorModelStats } from '../js/companion/behavior-model.js';
+import { classifyBehavior, decideBehavior, getBehaviorModelStats } from '../js/companion/behavior-model.js';
+import { evaluateBehaviorClassifier } from '../js/companion/behavior-metrics.js';
 
 const cases = [
   ['Oi Soso, tudo bem?', 'greeting'],
@@ -22,6 +23,19 @@ for (const [input, expected] of cases) {
   assert(result.confidence >= 0.5, 'A classificação conhecida deve ter confiança mínima.');
 }
 assert.equal(classifyBehavior('Qual é a capital do Brasil?').label, 'unknown');
+assert.equal(decideBehavior('Mandou bem').status, 'accepted');
+assert.equal(decideBehavior('Qual é a capital do Brasil?').status, 'unknown');
+assert.equal(decideBehavior('quero pizza').status, 'clarify');
+assert.equal(classifyBehavior('Mandou bem').evidence.count >= 1, true);
+const metrics = evaluateBehaviorClassifier([
+  { input: 'Oi Soso, tudo bem?', expected: 'greeting' },
+  { input: 'Mandou bem', expected: 'praise' },
+  { input: 'Qual é a capital do Brasil?', expected: 'unknown' },
+], classifyBehavior);
+assert.equal(metrics.accuracy, 1);
+assert.equal(metrics.coverage, 2 / 3);
+assert.equal(metrics.abstentionRate, 1 / 3);
+assert.equal(metrics.macroF1, 1);
 const stats = getBehaviorModelStats();
 assert.equal(stats.examples, 77);
 assert.equal(stats.labels, 10);

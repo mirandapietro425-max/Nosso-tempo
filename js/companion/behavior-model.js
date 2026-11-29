@@ -91,12 +91,32 @@ export function classifyBehavior(text, model = MODEL) {
   const second = exps.length > 1 ? exps[1] / denominator : 0;
   const margin = confidence - second;
   const reliable = confidence >= 0.32 && margin >= 0.08;
+  const winningStats = model.labels.get(scores[0].label);
+  const matchedTokens = tokens.filter((token) => winningStats.tokens.has(token));
   return {
     label: reliable ? scores[0].label : 'unknown',
     confidence,
     margin,
     scores: scores.slice(0, 3).map(item => item.label),
+    evidence: { count: matchedTokens.length, tokens: [...new Set(matchedTokens)] },
   };
+}
+
+export function decideBehavior(text, model = MODEL, options = {}) {
+  const result = classifyBehavior(text, model);
+  const evidenceCount = result.evidence?.count || 0;
+  const acceptConfidence = options.acceptConfidence ?? 0.5;
+  const acceptMargin = options.acceptMargin ?? 0.12;
+  const clarifyConfidence = options.clarifyConfidence ?? 0.2;
+  const clarifyMargin = options.clarifyMargin ?? 0.03;
+  const hasEvidence = evidenceCount >= (options.minimumEvidence ?? 1);
+  let status = 'unknown';
+  if (result.label !== 'unknown' && result.confidence >= acceptConfidence && result.margin >= acceptMargin && hasEvidence) {
+    status = 'accepted';
+  } else if (result.confidence >= clarifyConfidence && result.margin >= clarifyMargin && hasEvidence) {
+    status = 'clarify';
+  }
+  return { ...result, status, label: status === 'accepted' ? result.label : 'unknown' };
 }
 
 export function getBehaviorModelStats() {
