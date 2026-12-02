@@ -97,14 +97,14 @@
 - [x] Adicionar `tests/soso-groq-route.mjs` com `fetch` simulado; inclui validação de bytes crus, sessão/origem/protocolo/consentimento/campos extras, limites, resposta válida e falhas sem rede real.
 - [x] Validar: teste focal aprovado, suíte completa 109/109, `node --check api/soso-groq.js tests/soso-groq-route.mjs` e `git diff --check` aprovados.
 - [x] Implementar e enviar a `origin/main` (commits `a0970ef` e `977efc9`) o controle opcional: somente perguntas digitadas comuns, após clique e confirmação com o texto exato; não inclui histórico, contexto, memórias, fotos ou áudio e bloqueia sinais comuns de conteúdo pessoal/do casal, voz e estudo. `GROQ_ENABLED=true` foi salvo em Production; nenhuma pergunta real foi enviada.
-- [ ] Confirmar que o novo deployment Production aplicou a variável `GROQ_ENABLED`; o deployment Ready anterior não a incluía.
+- [x] Confirmado no Vercel: deployment `dpl_9hpzZ9DgDyGPSJK6AaYdYJ2ajfi2` do commit `6e6f5a4` ficou `READY` em Production após salvar `GROQ_ENABLED=true`. Nenhuma pergunta real foi enviada.
 
 
 ## Soso — adaptador externo isolado (bloco 2; 2026-11-30)
 - [x] Criar `js/companion/external-ai.js` isolado e desligado por padrão; só envia com opt-in explícito e consentimento aprovado em cada envio válido. Payload allowlisted contém somente `consent` e a pergunta atual; timeout injetável de 15 s, sem retry, parsing JSON limitado e validação estrita de `{answer: string}`; resposta remota é texto inerte.
 - [x] Adicionar `tests/external-ai.test.mjs` com fetch e consentimento simulados: desligado, recusa, pergunta inválida, payload exato, consentimento por envio, resposta/campos inválidos, content-type, corpo excessivo, HTTP/rede e timeout; sem chamada real.
 - [x] Validar: teste focal 15/15, rota Groq simulada aprovada, suíte completa `node --test tests/*.mjs tests/*.test.mjs` aprovada 124/124, `node --check` dos arquivos novos e `git diff --check` aprovados.
-- [ ] O adaptador segue opt-in; nenhuma pergunta real foi enviada. `GROQ_ENABLED=true` foi salvo apenas em Production e precisa de um novo deployment para entrar em vigor. O segredo HMAC dedicado está configurado em Production; Preview não está confirmado. A configuração ZDR da conta Groq ainda não foi verificada; as fontes oficiais descrevem a possibilidade de registro por até 30 dias se ZDR não estiver ativo.
+- [ ] O adaptador segue opt-in; nenhuma pergunta real foi enviada. `GROQ_ENABLED=true` foi salvo apenas em Production e o deployment correspondente ficou `READY`. O segredo HMAC dedicado está configurado em Production; Preview não está confirmado. A configuração ZDR da conta Groq ainda não foi verificada; as fontes oficiais descrevem a possibilidade de registro por até 30 dias se ZDR não estiver ativo.
 
 ## Soso — limitador compartilhado (bloco 3; 2026-11-30)
 - [x] Implementar limitador Upstash REST server-side com `INCR`, `EXPIRE ... NX` e `PTTL` em `/multi-exec`, chave HMAC opaca por conta allowlisted, limite de 5 solicitações/60 segundos, timeout, limite de resposta, sem retry e falha fechada; aceitar os nomes gerados pela integração (`UPSTASH_REDIS_REST_KV_REST_API_URL` e `UPSTASH_REDIS_REST_KV_REST_API_TOKEN`) e os aliases genéricos `UPSTASH_REDIS_REST_URL`/`UPSTASH_REDIS_REST_TOKEN`, além do segredo dedicado `SOSO_RATE_LIMIT_HMAC_SECRET`.
