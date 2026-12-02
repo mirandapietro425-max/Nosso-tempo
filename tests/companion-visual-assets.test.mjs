@@ -32,8 +32,8 @@ test('assets têm estilo contido e não criam movimento decorativo', () => {
   assert.doesNotMatch(css, /nt-companion-kitten-image[^}]*animation:/);
 });
 
-test('Service Worker pré-carrega os assets na versão v114', () => {
-  assert.match(sw, /CACHE_VERSION = 'v114'/);
+test('Service Worker pré-carrega os assets na versão v115', () => {
+  assert.match(sw, /CACHE_VERSION = 'v115'/);
   assert.match(sw, /'\/assets\/soso-avatar-soft\.png'/);
   assert.match(sw, /'\/assets\/interactive-kitten-resting\.png'/);
 });

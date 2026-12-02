@@ -1,7 +1,7 @@
 /*
  * Soso do Nosso-tempo — companheiro virtual local.
  * O cérebro LIF, a conversa e as memórias funcionam localmente no navegador.
- * Nenhuma conversa depende de chave, cobrança ou serviço externo.
+ * A conversa local não depende de chave nem de serviço externo; a integração opcional é isolada.
  */
 import { getFirestore, doc, getDoc, setDoc } from '../local-db.js';
 import { DIALOGOS } from '../home.js';
@@ -31,12 +31,16 @@ import { getCompanionViewportMetrics } from './panel-viewport.js';
 import { createMotionController } from './motion-state.js';
 import { applyAvatarInteractionToElement, createAvatarInteractionController } from './avatar-interaction-state.js';
 import { getCinemaNotice } from './cinema-notice.js';
+import { createExternalAI } from './external-ai.js';
+import { canOfferExternalQuestion } from './external-ai-policy.js';
 
 const motion = createMotionController();
 let avatarInteraction = null;
 const LEGACY_STORAGE_REF = doc(getFirestore(), 'companion', 'pestinha-v1');
 let STORAGE_REF = LEGACY_STORAGE_REF;
 const messageMotionStates = new WeakMap();
+// As perguntas elegíveis são transitórias: nunca entram no estado persistido.
+const pendingExternalQuestions = new Map();
 let remoteUserId = null;
 let remoteSaveTimer = null;
 let remoteMemoryReady = false;
@@ -715,6 +719,19 @@ function renderChat() {
       saveButton.dataset.message = message.id;
       saveButton.textContent = 'Guardar como lembrança';
       item.appendChild(saveButton);
+    }
+    if (message.role === 'assistant' && pendingExternalQuestions.has(message.id)) {
+      const externalButton = document.createElement('button');
+      externalButton.type = 'button';
+      externalButton.className = 'nt-chat-save-memory nt-chat-groq-optin';
+      externalButton.dataset.action = 'ask-external-ai';
+      externalButton.dataset.message = message.id;
+      externalButton.textContent = 'Pedir uma resposta opcional à Groq';
+      item.appendChild(externalButton);
+      const disclosure = document.createElement('small');
+      disclosure.className = 'nt-chat-groq-note';
+      disclosure.textContent = 'Só a pergunta digitada, sem histórico, memórias, fotos ou áudio. Você confirma antes de enviar.';
+      item.appendChild(disclosure);
     }
     if (message.role === 'assistant' && !message.welcome && !message.pending && message.questionSignals) {
       const feedback = document.createElement('div');
@@ -1824,9 +1841,40 @@ function updatePendingReply(message, text, pending = false) {
   scheduleSave();
 }
 
+async function askExternalQuestion(messageId) {
+  const question = pendingExternalQuestions.get(String(messageId || ''));
+  if (!question) return;
+  pendingExternalQuestions.delete(String(messageId));
+  renderChat();
+  const externalAI = createExternalAI({
+    enabled: true,
+    requestConsent: () => window.confirm(
+      `Resposta local já está acima.\n\n` +
+      `Se continuar, o texto abaixo será enviado ao servidor do Nosso Tempo e encaminhado à Groq somente se a integração estiver habilitada.\n\n` +
+      `Pergunta exata: ${JSON.stringify(question)}\n\n` +
+      `Nenhum histórico, contexto, memória, nome, foto ou áudio será enviado. A Groq informa que não retém dados de inferência por padrão, mas pode registrar entradas e saídas por até 30 dias para confiabilidade ou investigação de abuso, salvo obrigação legal maior. Não verifiquei se o ZDR está ativo nesta conta.\n\n` +
+      `Enviar esta pergunta agora?`
+    ),
+  });
+  const result = await externalAI.ask(question);
+  if (result.kind === 'declined') return;
+  if (result.kind === 'answer') {
+    const answer = `Resposta externa opcional da Groq (somente a pergunta atual):\n\n${result.answer}`;
+    createMessage('assistant', answer, { externalProvider: 'Groq' });
+    showReplyBubble(answer);
+    if (state.speakResponses) speak(answer);
+    return;
+  }
+  const unavailable = 'Não consegui obter uma resposta externa agora. A resposta local continua acima; nenhuma memória ou histórico foi enviado.';
+  createMessage('assistant', unavailable, { externalProvider: 'Groq' });
+  showReplyBubble(unavailable);
+}
+
 async function submitQuestion(rawText, fromVoice = false, inputId = 'nt-companion-input') {
   const question = String(rawText || '').trim();
   if (!question) return;
+  pendingExternalQuestions.clear();
+  renderChat();
   // Uma nova pergunta não deve deixar uma resposta anterior pendurada.
   cancelActiveReply();
   // Uma fala nova interrompe a resposta de voz em andamento; ecos da própria fala
@@ -2012,7 +2060,7 @@ async function submitQuestion(rawText, fromVoice = false, inputId = 'nt-companio
       }
     }
   }
-  createMessage('assistant', reply, {
+  const localReply = createMessage('assistant', reply, {
     questionSignals: signals,
     questionTopics: classifyTopics(question),
     questionText: question,
@@ -2020,6 +2068,10 @@ async function submitQuestion(rawText, fromVoice = false, inputId = 'nt-companio
     studyBoardId,
     googleSearchQuery,
   });
+  if (canOfferExternalQuestion(question, { fromVoice, studyRequest: studyIntent.isStudyRequest })) {
+    pendingExternalQuestions.set(localReply.id, question);
+    renderChat();
+  }
   showReplyBubble(reply);
   if (state.speakResponses) speak(reply);
 
@@ -2458,7 +2510,7 @@ function createWidget() {
         </div>
         <div class="nt-companion-local-note">
           <strong>🧠 Cérebro local ativo</strong>
-          <small>Converso sem API paga, guardo o contexto neste aparelho e consulto as memórias relacionadas automaticamente.</small>
+          <small>A resposta inicial é local. Para perguntas comuns digitadas, você pode pedir uma resposta externa; nada é enviado sem sua confirmação para aquela pergunta.</small>
         </div>
         <div class="nt-companion-messages" id="nt-companion-messages" aria-live="polite" aria-relevant="additions"></div>
         <form class="nt-companion-composer" id="nt-companion-form">
@@ -2474,7 +2526,7 @@ function createWidget() {
           <button type="button" data-action="quick-question" data-question="O que temos guardado sobre música e piano?">Música e piano</button>
           <button type="button" data-action="quick-question" data-question="O que está registrado sobre taekwondo e campeonatos?">Taekwondo</button>
         </div>
-        <p class="nt-companion-privacy-note">Mensagens, contexto e lembranças ficam neste aparelho. A escuta e a leitura em voz alta são opcionais; as respostas continuam aparecendo no balão escrito.</p>
+        <p class="nt-companion-privacy-note">A Soso responde localmente primeiro. Groq só recebe, após confirmação, a pergunta digitada escolhida; não enviamos histórico, memórias, fotos ou áudio.</p>
       </div>
       <div class="nt-companion-view" data-companion-view="estudos" hidden>
         <div class="nt-study-intro">
@@ -2685,6 +2737,7 @@ function bindEvents() {
       setTab('conversa');
       submitQuestion(button.dataset.question || '');
     }
+    else if (action === 'ask-external-ai') void askExternalQuestion(button.dataset.message);
     else if (action === 'toggle-wake-listening') toggleWakeListening();
     else if (action === 'close') openPanel(false);
     else if (action === 'save-message-memory') saveMessageAsMemory(button.dataset.message);

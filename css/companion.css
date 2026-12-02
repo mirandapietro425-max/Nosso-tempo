@@ -251,6 +251,10 @@
 .nt-chat-feedback { display: flex; align-items: center; flex-wrap: wrap; gap: .25rem; margin-top: .45rem; color: #9e7688; font-size: .61rem; }
 .nt-chat-feedback button { border: 1px solid #f0d4df; border-radius: 30px; padding: .2rem .48rem; color: #98516f; background: #fff8fb; font-size: .6rem; cursor: pointer; }
 .nt-chat-feedback button:disabled { opacity: .55; cursor: default; }
+.nt-chat-groq-optin { display: block; min-height: 44px; margin: .45rem 0 .2rem; padding: .45rem .7rem; border-color: #d7e8df; border-radius: 12px; color: #32634e; background: #f3fbf6; font-size: .68rem; text-align: left; }
+.nt-chat-groq-optin:hover { border-color: #9ac9ad; background: #eaf7ef; }
+.nt-chat-groq-optin:focus-visible { outline: 3px solid rgba(50,99,78,.28); outline-offset: 2px; }
+.nt-chat-groq-note { display: block; max-width: 28rem; color: #708a79; font-size: .59rem; line-height: 1.45; }
 .nt-feedback-note { display: block; flex-basis: 100%; margin-top: .2rem; color: #8e6174; font-size: .6rem; }
 .nt-companion-composer { position: sticky; bottom: 0; z-index: 3; display: flex; align-items: flex-end; gap: .42rem; padding: .55rem .75rem; border-top: 1px solid var(--nt-line); background: #fff; box-shadow: 0 -4px 12px rgba(96,35,61,.06); }
 .nt-companion-composer textarea { flex: 1; min-width: 0; min-height: 64px; max-height: 128px; height: 64px; resize: none; overflow-y: hidden; border: 1px solid #ead0dc; border-radius: 14px; padding: .62rem .8rem; outline: none; color: var(--nt-ink); background: #fffafd; font-size: 1rem; line-height: 1.4; }

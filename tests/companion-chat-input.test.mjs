@@ -52,7 +52,7 @@ test('viewport visual atualiza altura e deslocamento e o cache referencia CSS v6
   assert.match(baseStyles, /\.nt-companion-tabs button \{ min-height: 44px;/);
   assert.match(css, /\.nt-companion-composer button \{ flex: 0 0 44px; width: 44px; height: 44px;/);
   assert.match(index, /css\/companion\.css\?v=6/);
-  assert.match(sw, /CACHE_VERSION = 'v114'/);
+  assert.match(sw, /CACHE_VERSION = 'v115'/);
   assert.match(sw, /'\/css\/companion\.css'/);
 });
 
