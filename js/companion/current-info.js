@@ -17,6 +17,10 @@ export function requiresFreshInformation(question) {
   return Boolean(normalized && FRESH_INFO_PATTERNS.some(pattern => pattern.test(normalized)));
 }
 
+export function shouldUseFreshInformationRoute(question, { isStudyRequest = false } = {}) {
+  return !isStudyRequest && requiresFreshInformation(question);
+}
+
 export function getFreshInformationReply() {
   return 'Esse dado pode ter mudado. Eu não consulto a internet ao responder sozinha, então não vou inventar uma informação atual; preparei um link de pesquisa para você conferir fontes recentes.';
 }

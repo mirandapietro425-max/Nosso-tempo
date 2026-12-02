@@ -126,8 +126,8 @@ export function resolveLocalStudyFollowUp(boards, { intent, studyBoardId = '', t
 
   if (intent === 'repeat') reply = summary || detail || example;
   else if (intent === 'simplify') {
-    if (example) reply = `Exemplo já guardado na ficha “${title}”: ${example}`;
-    else if (summary) reply = `Não há uma versão simplificada guardada. O resumo existente na ficha “${title}” é: ${summary}`;
+    if (example) reply = `Vamos por partes. Exemplo já guardado na ficha “${title}”: ${example}`;
+    else if (summary) reply = `Vamos por partes, usando o resumo existente na ficha “${title}”: ${summary}`;
   } else if (intent === 'example') {
     if (example) reply = `Exemplo já guardado na ficha “${title}”: ${example}`;
   } else if (intent === 'summary') reply = summary;

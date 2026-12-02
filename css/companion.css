@@ -815,3 +815,37 @@
 @media (prefers-reduced-motion: reduce) {
   .nt-companion-panel[data-state="closing"] { animation: none !important; }
 }
+
+/* Soso: a conversa lidera; o avatar continua presente, mas mais discreto. */
+#nt-companion-widget .nt-companion-header {
+  min-height: 76px;
+  padding: .6rem .85rem;
+}
+#nt-companion-widget .nt-companion-avatar {
+  flex-basis: 48px;
+  width: 48px;
+  height: 48px;
+}
+.nt-chat-message p {
+  font-size: .88rem;
+  line-height: 1.55;
+}
+.nt-chat-message time { font-size: .62rem; }
+
+@media (max-width: 420px) {
+  #nt-companion-widget .nt-companion-header {
+    min-height: 72px;
+    padding: .55rem .72rem;
+  }
+}
+@media (max-height: 640px) {
+  #nt-companion-widget .nt-companion-header {
+    min-height: 62px;
+    padding-block: .45rem;
+  }
+  #nt-companion-widget .nt-companion-avatar {
+    flex-basis: 42px;
+    width: 42px;
+    height: 42px;
+  }
+}

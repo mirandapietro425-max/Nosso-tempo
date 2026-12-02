@@ -57,7 +57,9 @@ assert.equal(repeated.reply, 'Resumo já salvo da mitose.');
 assert.equal(repeated.studyBoardId, 'study-mitosis');
 
 const simplified = resolveLocalStudyFollowUp(boards, { intent: 'simplify', studyBoardId: 'study-mitosis' });
-assert.match(simplified.reply, /Exemplo já salvo da mitose/);
+assert.match(simplified.reply, /^Vamos por partes\./);
+assert.match(simplified.reply, /Exemplo já guardado na ficha “Mitose”:/);
+assert.match(simplified.reply, /Exemplo já salvo da mitose\./);
 assert.equal(simplified.studyBoardId, 'study-mitosis');
 
 const reusedQuiz = resolveLocalStudyFollowUp(boards, { intent: 'practice', topic: 'mitose' });

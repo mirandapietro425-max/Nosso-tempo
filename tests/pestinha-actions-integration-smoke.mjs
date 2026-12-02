@@ -25,7 +25,7 @@ assert.doesNotMatch(
 );
 
 const followUpStart = source.indexOf('const studyFollowUp = classifyStudyFollowUp(question);');
-const siteActionStart = source.indexOf('const siteAction = classifySiteAction(question);', followUpStart);
+const siteActionStart = source.indexOf('const siteAction = studyIntent.isStudyRequest ? null : classifySiteAction(question);', followUpStart);
 assert.ok(followUpStart >= 0 && siteActionStart > followUpStart, 'follow-ups de estudo devem ser roteados antes das ações do site');
 const followUpFlow = source.slice(followUpStart, siteActionStart);
 assert.match(followUpFlow, /getRecentStudyFollowUpContext\(chatMessages,\s*question\)/);
@@ -71,9 +71,9 @@ assert.ok(source.includes('function handleStudyBoardAction(button)'));
 assert.ok(source.includes("data-companion-view=\"estudos\""));
 assert.ok(source.includes("data-companion-tab=\"estudos\""));
 assert.ok(source.includes('brain.reward(board.questionSignals, helpful ? 0.7 : -0.45)'));
-assert.ok(source.includes('studyBoards: state.studyBoards.slice(-MAX_STUDY_BOARDS)'));
+assert.ok(source.includes("studyBoards: state.studyBoards.slice(-MAX_STUDY_BOARDS)"));
 assert.ok(source.includes('const behavior = classifyBehavior(question)'));
-assert.ok(source.includes('const siteAction = classifySiteAction(question)'));
+assert.ok(source.includes('const siteAction = studyIntent.isStudyRequest ? null : classifySiteAction(question)'));
 assert.ok(source.includes('function performSiteAction(action)'));
 assert.ok(source.includes('scrollIntoView'));
 assert.ok(source.includes('save_previous_message'));

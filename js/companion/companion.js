@@ -17,7 +17,7 @@ import { classifyBehavior, getBehaviorModelStats } from './behavior-model.js';
 import { classifySiteAction, getSiteActionTargets } from './site-actions.js';
 import { classifyStudyIntent, classifyStudyFollowUp, extractStudyTopic, getStudyIntentStats } from './study-intent.js';
 import { getRecentStudyFollowUpContext, resolveLocalStudyFollowUp } from './study-local.js';
-import { getFreshInformationReply, requiresFreshInformation } from './current-info.js';
+import { getFreshInformationReply, shouldUseFreshInformationRoute } from './current-info.js';
 import { toSpeechText } from './voice-text.js';
 import { searchRadarKnowledge, getRadarKnowledgeStats } from './radar-knowledge.js';
 import { handleMusicCommand } from './music-assistant.js';
@@ -33,6 +33,8 @@ import { applyAvatarInteractionToElement, createAvatarInteractionController } fr
 import { getCinemaNotice } from './cinema-notice.js';
 import { createExternalAI } from './external-ai.js';
 import { canOfferExternalQuestion } from './external-ai-policy.js';
+import { createVoiceInputOriginTracker } from './voice-input-origin.js';
+import { filterPersistableMessages } from './message-persistence.js';
 
 const motion = createMotionController();
 let avatarInteraction = null;
@@ -41,6 +43,7 @@ let STORAGE_REF = LEGACY_STORAGE_REF;
 const messageMotionStates = new WeakMap();
 // As perguntas elegíveis são transitórias: nunca entram no estado persistido.
 const pendingExternalQuestions = new Map();
+const voiceInputOrigin = createVoiceInputOriginTracker();
 let remoteUserId = null;
 let remoteSaveTimer = null;
 let remoteMemoryReady = false;
@@ -266,7 +269,7 @@ async function loadState() {
         interactions: Math.max(0, Math.floor(Number(loaded.interactions) || 0)),
         brainSeed: seed,
         memories: Array.isArray(loaded.memories) ? loaded.memories.slice(-MAX_MEMORIES) : [],
-        messages: loaded.rememberConversation && Array.isArray(loaded.messages) ? loaded.messages.slice(-MAX_SAVED_MESSAGES) : [],
+        messages: loaded.rememberConversation ? filterPersistableMessages(loaded.messages, MAX_SAVED_MESSAGES) : [],
         learnedTopics: loaded.learnedTopics && typeof loaded.learnedTopics === 'object' && !Array.isArray(loaded.learnedTopics) ? loaded.learnedTopics : {},
         corrections: Array.isArray(loaded.corrections) ? loaded.corrections.slice(-100) : [],
         studyBoards: Array.isArray(loaded.studyBoards) ? loaded.studyBoards.slice(-MAX_STUDY_BOARDS).map(sanitizeStudyBoard).filter(Boolean) : [],
@@ -300,7 +303,7 @@ function serializableState(forRemote = false) {
   return {
     ...(forRemote ? stateWithoutLocalStudy : state),
     memories: state.memories.slice(-MAX_MEMORIES),
-    messages: state.messages.slice(-MAX_SAVED_MESSAGES),
+    messages: filterPersistableMessages(state.messages, MAX_SAVED_MESSAGES),
     brainWeights: brain.exportWeights(),
     brainTrainingEvents: brain.getStats().trainingEvents,
     brainSeed: brain.seed,
@@ -642,10 +645,10 @@ function createMessage(role, text, options = {}) {
   chatMessages.push(message);
   chatMessages = chatMessages.slice(-60);
   if (state.rememberConversation) {
-    state.messages = chatMessages.filter(item => !item.welcome && !item.pending).slice(-MAX_SAVED_MESSAGES);
+    state.messages = filterPersistableMessages(chatMessages, MAX_SAVED_MESSAGES);
   }
   renderChat();
-  scheduleSave();
+  if (!message.externalProvider) scheduleSave();
   return message;
 }
 
@@ -1579,6 +1582,7 @@ async function startListening(surface = 'widget') {
     const transcript = event.results?.[0]?.[0]?.transcript || '';
     const input = document.getElementById(inputId);
     if (input) {
+      if (transcript.trim()) voiceInputOrigin.mark(input);
       input.value = transcript;
       input.focus({ preventScroll: true });
     }
@@ -1816,7 +1820,7 @@ function showReplyBubble(text, thinking = false) {
 function updatePendingReply(message, text, pending = false) {
   message.text = String(text || '');
   message.pending = Boolean(pending);
-  if (state.rememberConversation) state.messages = chatMessages.filter(item => !item.welcome && !item.pending).slice(-MAX_SAVED_MESSAGES);
+  if (state.rememberConversation) state.messages = filterPersistableMessages(chatMessages, MAX_SAVED_MESSAGES);
   const list = document.getElementById('nt-companion-messages');
   if (!message.pending) {
     renderChat();
@@ -1871,6 +1875,8 @@ async function askExternalQuestion(messageId) {
 }
 
 async function submitQuestion(rawText, fromVoice = false, inputId = 'nt-companion-input') {
+  const input = document.getElementById(inputId);
+  const originatedFromVoice = Boolean(fromVoice || voiceInputOrigin.isMarked(input));
   const question = String(rawText || '').trim();
   if (!question) return;
   pendingExternalQuestions.clear();
@@ -1887,12 +1893,12 @@ async function submitQuestion(rawText, fromVoice = false, inputId = 'nt-companio
   // Uma nova fala encerra a janela de eco da resposta anterior.
   lastSpokenText = '';
   lastSpokenAt = 0;
-  recordInteraction('conversa', question, fromVoice);
+  recordInteraction('conversa', question, originatedFromVoice);
   // Reutiliza no feedback os mesmos sinais já enriquecidos pelo classificador comportamental.
-  const signals = lastQuestionSignals || buildSensoryInput({ action: 'conversa', text: question, voice: fromVoice }).signals;
+  const signals = lastQuestionSignals || buildSensoryInput({ action: 'conversa', text: question, voice: originatedFromVoice }).signals;
   createMessage('user', question, { author: state.activeSpeaker });
-  const input = document.getElementById(inputId);
   if (input) {
+    voiceInputOrigin.clear(input);
     input.value = '';
     if (input instanceof HTMLTextAreaElement) {
       input.style.height = '';
@@ -1980,7 +1986,7 @@ async function submitQuestion(rawText, fromVoice = false, inputId = 'nt-companio
     renderStatus();
     return;
   }
-  const siteAction = classifySiteAction(question);
+  const siteAction = studyIntent.isStudyRequest ? null : classifySiteAction(question);
   if (siteAction) {
     const result = performSiteAction(siteAction);
     if (!result.alreadyResponded) {
@@ -1993,7 +1999,7 @@ async function submitQuestion(rawText, fromVoice = false, inputId = 'nt-companio
     return;
   }
 
-  if (requiresFreshInformation(question)) {
+  if (shouldUseFreshInformationRoute(question, studyIntent)) {
     const reply = getFreshInformationReply();
     createMessage('assistant', reply, {
       questionSignals: signals,
@@ -2068,7 +2074,7 @@ async function submitQuestion(rawText, fromVoice = false, inputId = 'nt-companio
     studyBoardId,
     googleSearchQuery,
   });
-  if (canOfferExternalQuestion(question, { fromVoice, studyRequest: studyIntent.isStudyRequest })) {
+  if (canOfferExternalQuestion(question, { fromVoice: originatedFromVoice, studyRequest: studyIntent.isStudyRequest })) {
     pendingExternalQuestions.set(localReply.id, question);
     renderChat();
   }
@@ -2852,11 +2858,13 @@ function bindEvents() {
 	  });
   const chatForm = document.getElementById('nt-companion-form');
   const chatInput = document.getElementById('nt-companion-input');
+  const studyQuestionInput = document.getElementById('study-question-input');
   const submitComposer = () => {
     if (typeof chatForm.requestSubmit === 'function') chatForm.requestSubmit();
     else chatForm.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
   };
   chatInput.addEventListener('input', () => {
+    voiceInputOrigin.clearIfEmpty(chatInput);
     chatInput.style.height = 'auto';
     const maxHeight = 128;
     const contentHeight = chatInput.scrollHeight;
@@ -2875,8 +2883,9 @@ function bindEvents() {
   document.getElementById('nt-companion-mic').addEventListener('click', startListening);
   document.getElementById('study-question-form')?.addEventListener('submit', event => {
     event.preventDefault();
-    submitQuestion(document.getElementById('study-question-input')?.value || '', false, 'study-question-input');
+    submitQuestion(studyQuestionInput?.value || '', false, 'study-question-input');
   });
+  studyQuestionInput?.addEventListener('input', () => voiceInputOrigin.clearIfEmpty(studyQuestionInput));
   document.getElementById('nt-companion-memory-search')?.addEventListener('input', event => {
     memorySearchQuery = event.target.value.slice(0, 100);
     renderMemories();
@@ -2909,7 +2918,7 @@ function bindEvents() {
   });
   document.getElementById('nt-companion-remember').addEventListener('change', event => {
     state.rememberConversation = Boolean(event.target.checked);
-    if (state.rememberConversation) state.messages = chatMessages.filter(message => !message.welcome && !message.pending).slice(-MAX_SAVED_MESSAGES);
+    if (state.rememberConversation) state.messages = filterPersistableMessages(chatMessages, MAX_SAVED_MESSAGES);
     else state.messages = [];
     scheduleSave();
   });
