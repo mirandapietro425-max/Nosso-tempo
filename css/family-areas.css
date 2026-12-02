@@ -9,7 +9,7 @@
 .cat-photo-frame { display: grid; place-items: center; aspect-ratio: 4 / 3; overflow: hidden; border: 1px dashed #d9b3c4; border-radius: 17px; background: radial-gradient(circle at 50% 35%,#fffdf9,#f8e7ed); }
 .cat-photo-image { display: block; width: 100%; height: 100%; object-fit: cover; }
 .cat-photo-empty { display: grid; justify-items: center; gap: .35rem; color: #9c6d82; font-size: .72rem; text-align: center; }
-.cat-photo-empty-icon { font-size: 2.2rem; opacity: .62; }
+.cat-photo-empty-illustration { display: block; width: min(100%, 132px); height: auto; filter: drop-shadow(0 4px 6px rgba(105,66,85,.12)); }
 .cat-photo-name { margin: .2rem 0 0; color: #593e52; font-family: 'Playfair Display', Georgia, serif; font-size: 1.05rem; text-align: center; }
 .cat-photo-input { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; pointer-events: none; }
 .cat-photo-choose, .cat-photo-remove { min-height: 38px; border: 1px solid #ead4dd; border-radius: 12px; padding: .48rem .55rem; color: #694255; background: #fff9fa; font: inherit; font-size: .72rem; font-weight: 700; text-align: center; cursor: pointer; }

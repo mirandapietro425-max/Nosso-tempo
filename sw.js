@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════
-   PIETRO & EMILLY — sw.js v116
+   PIETRO & EMILLY — sw.js v117
    Service Worker · Cache · Offline Support
 
    BUGS CORRIGIDOS nesta versão (v57):
@@ -28,7 +28,7 @@
   BUG-R:  todos os domínios de streaming PT-BR em externalHosts.
   ═══════════════════════════════════════════════ */
 
-const CACHE_VERSION = 'v116'; // Vinheta ilustrada no estado inicial da Soso
+const CACHE_VERSION = 'v117'; // Placeholder SVG genérico para a galeria de gatos
 const CACHE_STATIC  = `pe-static-${CACHE_VERSION}`;
 const CACHE_DYNAMIC = `pe-dynamic-${CACHE_VERSION}`;
 const CACHE_IMAGES  = `pe-images-${CACHE_VERSION}`;

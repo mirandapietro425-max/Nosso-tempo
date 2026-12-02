@@ -7,6 +7,7 @@ import { CAT_PHOTO_STORAGE_KEY, CAT_PROFILES, initCatGallery } from '../js/cat-g
 const moduleUrl = new URL('../js/cat-gallery.js', import.meta.url);
 const pageUrl = new URL('../index.html', import.meta.url);
 const expectedNames = ['Xucruto', 'Alemão', 'Juanita', 'Laydi', 'Atena', 'Sofia'];
+const svgNamespace = 'http://www.w3.org/2000/svg';
 
 class FakeElement {
   constructor(namespaceURI, tagName, nodeType = 1) {
@@ -44,6 +45,7 @@ function renderGalleryWithFakeDocument() {
   globalThis.document = {
     getElementById(id) { return id === 'sec-gatinhos' ? root : null; },
     createElement(tagName) { return new FakeElement(null, tagName); },
+    createElementNS(namespaceURI, tagName) { return new FakeElement(namespaceURI, tagName); },
     createDocumentFragment() { return new FakeElement(null, '#document-fragment', 11); },
   };
   try {
@@ -91,10 +93,45 @@ test('renderiza seis cartões com slot de foto e nome abaixo', () => {
   }
 });
 
+function svgSnapshot(node) {
+  return {
+    namespaceURI: node.namespaceURI,
+    tagName: node.tagName,
+    attributes: { ...node.attributes },
+    children: node.children.map(svgSnapshot),
+  };
+}
+
+test('usa a mesma ilustração SVG genérica em todos os espaços sem foto', () => {
+  const { grid } = renderGalleryWithFakeDocument();
+  const signatures = grid.children.map(card => {
+    const [svg, label] = card.children[0].children[0].children;
+    assert.equal(svg.namespaceURI, svgNamespace);
+    assert.equal(svg.tagName, 'svg');
+    assert.equal(svg.getAttribute('viewBox'), '0 0 160 120');
+    assert.equal(svg.getAttribute('aria-hidden'), 'true');
+    assert.equal(svg.getAttribute('focusable'), 'false');
+    assert.ok(svg.children.some(child => child.tagName === 'path'));
+    for (const path of svg.children.filter(child => child.tagName === 'path')) {
+      const coordinates = path.getAttribute('d').match(/-?\d+(?:\.\d+)?/g).map(Number);
+      assert.equal(coordinates.length % 2, 0);
+      for (let index = 0; index < coordinates.length; index += 2) {
+        assert.ok(coordinates[index] >= 0 && coordinates[index] <= 160);
+        assert.ok(coordinates[index + 1] >= 0 && coordinates[index + 1] <= 120);
+      }
+    }
+    assert.equal(label.textContent, 'Adicionar foto');
+    return svgSnapshot(svg);
+  });
+  assert.equal(signatures.length, 6);
+  assert.deepEqual(signatures, Array(6).fill(signatures[0]));
+});
+
 test('mantém as fotos locais sem inserir HTML cru ou referências remotas', async () => {
   const source = await readFile(moduleUrl, 'utf8');
   assert.doesNotMatch(source, /\b(?:innerHTML|outerHTML|insertAdjacentHTML)\b/);
-  assert.doesNotMatch(source, /https?:\/\//i);
+  assert.doesNotMatch(source.replaceAll(svgNamespace, ''), /https?:\/\//i);
+  assert.match(source, /createElementNS/);
   assert.match(source, /localStorage/);
 });
 
@@ -105,7 +142,7 @@ test('mantém nomes e instruções do mural no HTML', async () => {
   assert.match(section[1], /data-cat-gallery/);
   assert.match(section[1], /cat-mural-accent\.png/);
   assert.match(section[1], /fotos reais|foto certa|fotos ficam somente neste aparelho/i);
-  assert.doesNotMatch(section[1], /desenhos são esquemáticos|pelagens.*provisórias/i);
+  assert.match(section[1], /ilustração genérica e esquemática não representa a aparência real dos gatos/i);
 });
 
 test('preserva o aviso de que não há associação inventada a tutores', async () => {

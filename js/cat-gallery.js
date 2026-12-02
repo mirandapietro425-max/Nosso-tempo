@@ -59,16 +59,61 @@ function writeStateMap(value) {
   }
 }
 
-function makeEmptyPhoto(documentRef, profile) {
+function makeEmptyPhoto(documentRef) {
   const empty = documentRef.createElement('div');
   empty.className = 'cat-photo-empty';
-  empty.setAttribute('aria-hidden', 'true');
-  const icon = documentRef.createElement('span');
-  icon.className = 'cat-photo-empty-icon';
-  icon.textContent = '🐾';
+  const svg = documentRef.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('class', 'cat-photo-empty-illustration');
+  svg.setAttribute('viewBox', '0 0 160 120');
+  svg.setAttribute('width', '120');
+  svg.setAttribute('height', '90');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('focusable', 'false');
+  const addSvgElement = (tagName, attributes) => {
+    const element = documentRef.createElementNS('http://www.w3.org/2000/svg', tagName);
+    for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
+    svg.appendChild(element);
+  };
+
+  addSvgElement('path', {
+    d: 'M108 96 C132 89 139 99 130 107 C126 111 119 109 116 105',
+    fill: 'none', stroke: '#8e5d72', 'stroke-width': '4', 'stroke-linecap': 'round',
+  });
+  addSvgElement('ellipse', {
+    cx: '80', cy: '88', rx: '30', ry: '25', fill: '#ead9df', stroke: '#8e5d72', 'stroke-width': '3',
+  });
+  addSvgElement('ellipse', {
+    cx: '65', cy: '108', rx: '11', ry: '5', fill: '#f7edf0', stroke: '#8e5d72', 'stroke-width': '2',
+  });
+  addSvgElement('ellipse', {
+    cx: '95', cy: '108', rx: '11', ry: '5', fill: '#f7edf0', stroke: '#8e5d72', 'stroke-width': '2',
+  });
+  addSvgElement('path', {
+    d: 'M48 75 C45 67 44 54 41 35 C40 29 44 28 49 32 L66 49 C75 45 85 45 94 49 L111 32 C116 28 120 29 119 35 C116 54 115 67 112 75 C109 87 98 93 80 93 C62 93 51 87 48 75 Z',
+    fill: '#ead9df', stroke: '#8e5d72', 'stroke-width': '3', 'stroke-linejoin': 'round',
+  });
+  addSvgElement('path', {
+    d: 'M49 39 C53 43 56 47 60 52 M111 39 C107 43 104 47 100 52',
+    fill: 'none', stroke: '#c789a4', 'stroke-width': '3', 'stroke-linecap': 'round',
+  });
+  addSvgElement('ellipse', { cx: '67', cy: '66', rx: '2.5', ry: '3', fill: '#604454' });
+  addSvgElement('ellipse', { cx: '93', cy: '66', rx: '2.5', ry: '3', fill: '#604454' });
+  addSvgElement('path', {
+    d: 'M76 74 Q80 71 84 74 Q80 80 76 74 Z',
+    fill: '#c47791', stroke: '#8e5d72', 'stroke-width': '1',
+  });
+  addSvgElement('path', {
+    d: 'M80 79 C80 84 75 85 72 86 M80 79 C80 84 85 85 88 86',
+    fill: 'none', stroke: '#8e5d72', 'stroke-width': '2', 'stroke-linecap': 'round',
+  });
+  addSvgElement('path', {
+    d: 'M61 76 C55 74 51 74 47 74 M61 81 C55 82 51 83 47 85 M99 76 C105 74 109 74 113 74 M99 81 C105 82 109 83 113 85',
+    fill: 'none', stroke: '#a7798d', 'stroke-width': '1.5', 'stroke-linecap': 'round',
+  });
+
   const label = documentRef.createElement('span');
   label.textContent = 'Adicionar foto';
-  empty.append(icon, label);
+  empty.append(svg, label);
   return empty;
 }
 
@@ -83,7 +128,7 @@ function updatePhotoFrame(frame, profile, dataUrl) {
     image.decoding = 'async';
     frame.appendChild(image);
   } else {
-    frame.appendChild(makeEmptyPhoto(document, profile));
+    frame.appendChild(makeEmptyPhoto(document));
   }
 }
 

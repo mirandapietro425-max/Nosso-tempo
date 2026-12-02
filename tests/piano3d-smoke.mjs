@@ -33,7 +33,7 @@ if (gameCatalog) {
   assert.match(gameCatalog, /const modeLabel = g\.solo \? '🎹 Solo' : '👥 Dupla'/, 'Os selos solo/dupla devem refletir o tipo do jogo.');
 }
 if (serviceWorker) {
-  assert.match(serviceWorker, /CACHE_VERSION\s*=\s*'v116'/, 'O cache precisa ser invalidado para este conjunto de mudanças.');
+  assert.match(serviceWorker, /CACHE_VERSION\s*=\s*'v117'/, 'O cache precisa ser invalidado para este conjunto de mudanças.');
   assert.doesNotMatch(serviceWorker, /'\/piano-3d\.html'/, 'HTML privado do piano não deve entrar no pré-cache offline.');
   assert.match(serviceWorker, /'\/css\/piano-3d-touch\.css'/, 'O CSS tátil deve entrar no pré-cache offline.');
   assert.doesNotMatch(serviceWorker, /'\/assets\/piano-kittens\.png'/, 'A arte protegida não deve entrar no pré-cache offline.');

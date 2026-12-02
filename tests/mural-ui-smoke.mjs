@@ -57,7 +57,7 @@ assert.match(css, /@media \(max-width: 480px\)/,
   'O Mural deve adaptar suas ações a telas estreitas.');
 assert.match(css, /@media \(prefers-reduced-motion: reduce\)/,
   'A animação do indicador deve respeitar movimento reduzido.');
-assert.match(sw, /CACHE_VERSION = 'v116'/,
+assert.match(sw, /CACHE_VERSION = 'v117'/,
   'O cache precisa ser invalidado para o novo CSS.');
 assert.match(sw, /'\/css\/mural\.css'/,
   'O Service Worker deve pré-cachear o CSS do Mural.');
