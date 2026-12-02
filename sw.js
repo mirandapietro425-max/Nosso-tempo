@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════
-   PIETRO & EMILLY — sw.js v115
+   PIETRO & EMILLY — sw.js v116
    Service Worker · Cache · Offline Support
 
    BUGS CORRIGIDOS nesta versão (v57):
@@ -28,7 +28,7 @@
   BUG-R:  todos os domínios de streaming PT-BR em externalHosts.
   ═══════════════════════════════════════════════ */
 
-const CACHE_VERSION = 'v115'; // Opt-in Groq por pergunta no painel do Soso
+const CACHE_VERSION = 'v116'; // Vinheta ilustrada no estado inicial da Soso
 const CACHE_STATIC  = `pe-static-${CACHE_VERSION}`;
 const CACHE_DYNAMIC = `pe-dynamic-${CACHE_VERSION}`;
 const CACHE_IMAGES  = `pe-images-${CACHE_VERSION}`;
@@ -42,6 +42,7 @@ const STATIC_ASSETS = [
   '/assets/cinema-inbox-placeholder.webp',
   '/assets/soso-avatar-soft.png',
   '/assets/interactive-kitten-resting.png',
+  '/assets/soso-welcome-morning.webp',
   '/css/main.css',
   '/css/components.css',
   '/css/modals.css',
@@ -61,6 +62,7 @@ const STATIC_ASSETS = [
   '/css/family-areas.css',
   '/css/cantinho.css',
   '/js/app.js',
+  '/js/companion/welcome-art-state.js',
   '/js/local-db.js',
   '/js/local-media.js',
   '/js/data-manager.js',

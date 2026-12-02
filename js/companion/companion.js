@@ -35,6 +35,7 @@ import { createExternalAI } from './external-ai.js';
 import { canOfferExternalQuestion } from './external-ai-policy.js';
 import { createVoiceInputOriginTracker } from './voice-input-origin.js';
 import { filterPersistableMessages } from './message-persistence.js';
+import { shouldShowSosoWelcomeArt } from './welcome-art-state.js';
 
 const motion = createMotionController();
 let avatarInteraction = null;
@@ -662,6 +663,18 @@ function renderChat() {
     }
   }
   list.replaceChildren();
+  if (shouldShowSosoWelcomeArt(chatMessages)) {
+    const welcomeArt = document.createElement('img');
+    welcomeArt.className = 'nt-soso-welcome-art';
+    welcomeArt.src = './assets/soso-welcome-morning.webp';
+    welcomeArt.alt = '';
+    welcomeArt.setAttribute('aria-hidden', 'true');
+    welcomeArt.decoding = 'async';
+    welcomeArt.loading = 'lazy';
+    welcomeArt.width = 1200;
+    welcomeArt.height = 800;
+    list.appendChild(welcomeArt);
+  }
   for (const message of chatMessages) {
     const item = document.createElement('article');
     item.className = `nt-chat-message is-${message.role}`;

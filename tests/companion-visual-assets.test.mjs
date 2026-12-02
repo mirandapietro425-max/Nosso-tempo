@@ -11,6 +11,7 @@ const [companion, css, sw] = await Promise.all([
 const assetPaths = [
   new URL('../assets/soso-avatar-soft.png', import.meta.url),
   new URL('../assets/interactive-kitten-resting.png', import.meta.url),
+  new URL('../assets/soso-welcome-morning.webp', import.meta.url),
 ];
 
 for (const path of assetPaths) {
@@ -29,11 +30,20 @@ test('avatar e gatinho são integrados sem substituir a semântica dos controles
 test('assets têm estilo contido e não criam movimento decorativo', () => {
   assert.match(css, /\.nt-companion-avatar-image,[\s\S]*?\.nt-companion-launcher-pet img/);
   assert.match(css, /\.nt-companion-kitten-image[^}]*object-fit: contain/);
+  assert.match(css, /\.nt-soso-welcome-art\s*\{[^}]*object-fit: contain/);
   assert.doesNotMatch(css, /nt-companion-kitten-image[^}]*animation:/);
 });
 
-test('Service Worker pré-carrega os assets na versão v115', () => {
-  assert.match(sw, /CACHE_VERSION = 'v115'/);
+test('a vinheta só é criada para a boas-vindas e permanece decorativa', () => {
+  assert.match(companion, /shouldShowSosoWelcomeArt\(chatMessages\)/);
+  assert.match(companion, /welcomeArt\.src = '\.\/assets\/soso-welcome-morning\.webp'/);
+  assert.match(companion, /welcomeArt\.alt = ''/);
+});
+
+test('Service Worker pré-carrega os assets na versão v116', () => {
+  assert.match(sw, /CACHE_VERSION = 'v116'/);
+  assert.match(sw, /'\/js\/companion\/welcome-art-state\.js'/);
   assert.match(sw, /'\/assets\/soso-avatar-soft\.png'/);
   assert.match(sw, /'\/assets\/interactive-kitten-resting\.png'/);
+  assert.match(sw, /'\/assets\/soso-welcome-morning\.webp'/);
 });
