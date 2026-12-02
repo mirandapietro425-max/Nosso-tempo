@@ -96,7 +96,8 @@
 - [x] Adicionar `api/soso-groq.js` usando o Web `Request` handler para validar os bytes originais do corpo antes do JSON; POST autenticado, mesma origem (host e protocolo), `consent: true`, allowlist estrita, 8 KB/2.000 caracteres, pergunta atual apenas, timeout de 15 s, resposta lida sob limite, `no-store` e erros genéricos. A rota fica desligada salvo `GROQ_ENABLED=true`; chave exclusivamente no servidor.
 - [x] Adicionar `tests/soso-groq-route.mjs` com `fetch` simulado; inclui validação de bytes crus, sessão/origem/protocolo/consentimento/campos extras, limites, resposta válida e falhas sem rede real.
 - [x] Validar: teste focal aprovado, suíte completa 109/109, `node --check api/soso-groq.js tests/soso-groq-route.mjs` e `git diff --check` aprovados.
-- [ ] A interface agora oferece envio opcional apenas da pergunta digitada atual, depois de clique e confirmação com o texto exato; não inclui histórico, contexto, memórias, fotos ou áudio e não oferece perguntas de voz, estudo ou memória pessoal. A implementação local ainda não foi publicada nem testada por chamada real. Não ativar `GROQ_ENABLED` nem enviar tráfego real sem autorização explícita.
+- [x] Implementar e enviar a `origin/main` (commits `a0970ef` e `977efc9`) o controle opcional: somente perguntas digitadas comuns, após clique e confirmação com o texto exato; não inclui histórico, contexto, memórias, fotos ou áudio e bloqueia sinais comuns de conteúdo pessoal/do casal, voz e estudo. Não foi feita chamada real e `GROQ_ENABLED` não foi ativado.
+- [ ] Confirmar o estado do deployment de produção; ainda não verificado nesta etapa.
 
 
 ## Soso — adaptador externo isolado (bloco 2; 2026-11-30)
