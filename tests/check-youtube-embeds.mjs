@@ -1,7 +1,11 @@
 // Verifica, com a internet ligada, se cada faixa do piano responde no oEmbed oficial do YouTube.
-// Uso: node tests/check-youtube-embeds.mjs   (sem chave de API; vídeo privado ou com incorporação bloqueada falha aqui)
+// Uso deliberado: RUN_EXTERNAL_NETWORK_TESTS=1 node tests/check-youtube-embeds.mjs
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
+if (process.env.RUN_EXTERNAL_NETWORK_TESTS !== '1') {
+  console.log('SKIP — teste com rede externa exige RUN_EXTERNAL_NETWORK_TESTS=1.');
+  process.exit(0);
+}
 const page = readFileSync(new URL('../piano-3d.html', import.meta.url), 'utf8');
 const expectedById = new Map([
   ['tbWB_aapUNo', { title: /you stole the show/i, channel: /sienna\s*spiro/i }],
