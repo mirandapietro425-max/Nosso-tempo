@@ -186,6 +186,34 @@ html body.period-madrugada .hero {
 #sec-dueto .section-label,
 #sec-dueto .section-title { color: var(--dueto-cream); }
 #sec-dueto .section-title em { color: var(--dueto-amber); }
+/* Capítulos, planos e encontros ganham vinhetas próprias sem tocar no conteúdo. */
+section[aria-labelledby="sec-timeline-title"] .timeline {
+  border-radius: 28px;
+  background-image:
+    linear-gradient(180deg, rgba(251, 247, 241, .30), rgba(251, 247, 241, .78)),
+    url('../assets/timeline-storybook.webp');
+  background-position: center;
+  background-size: cover;
+}
+section[aria-labelledby="sec-sonhos-title"] { position: relative; isolation: isolate; }
+section[aria-labelledby="sec-sonhos-title"]::after {
+  position: absolute;
+  z-index: -1;
+  top: 1.5rem;
+  right: clamp(.5rem, 3vw, 2rem);
+  width: clamp(6rem, 16vw, 13rem);
+  aspect-ratio: 3 / 2;
+  background: url('../assets/dreams-fireflies.webp') center / contain no-repeat;
+  content: "";
+  opacity: .5;
+  pointer-events: none;
+}
+#sec-encontros .passport-cover {
+  background:
+    linear-gradient(145deg, rgba(73, 48, 66, .78), rgba(48, 38, 56, .72)),
+    url('../assets/passport-cover-art.webp') center 48% / cover no-repeat,
+    linear-gradient(145deg, #523b4b, #382c3b 68%, #302638);
+}
 
 footer {
   background:
@@ -209,6 +237,12 @@ footer {
 @media (max-width: 480px) {
   .memory-album-intro-row { align-items: start; }
   .memory-album-art { box-shadow: 0 8px 20px rgba(67, 43, 56, .11); }
+  section[aria-labelledby="sec-sonhos-title"]::after {
+    top: .8rem;
+    right: .2rem;
+    width: 5.5rem;
+    opacity: .28;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .memory-album-card,
