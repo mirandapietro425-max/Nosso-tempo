@@ -1,3 +1,4 @@
+import { Readable } from 'node:stream';
 import { getSessionFromRequest } from './_lib/session.js';
 import { checkSosoRateLimit } from './_lib/soso-rate-limit.js';
 
@@ -206,4 +207,50 @@ export function createSosoGroqHandler({
   };
 }
 
-export default createSosoGroqHandler();
+// Vercel Node Functions use the Node req/res contract. Disable automatic body
+// parsing so the Web handler below can enforce its raw streaming byte limit.
+export const config = { api: { bodyParser: false } };
+
+export function createVercelNodeHandler(options = {}) {
+  const handleWebRequest = createSosoGroqHandler(options);
+
+  return async function vercelNodeHandler(req, res) {
+    try {
+      const forwardedProto = String(req.headers?.['x-forwarded-proto'] || '')
+        .split(',')[0].trim().toLowerCase();
+      const protocol = forwardedProto === 'http' ? 'http' : 'https';
+      const host = String(req.headers?.host || 'localhost');
+      const url = new URL(req.url || '/', `${protocol}://${host}`);
+      const method = String(req.method || 'GET').toUpperCase();
+      const headers = new Headers();
+      for (const [name, value] of Object.entries(req.headers || {})) {
+        if (value === undefined) continue;
+        if (Array.isArray(value)) {
+          for (const item of value) headers.append(name, String(item));
+        } else {
+          headers.set(name, String(value));
+        }
+      }
+
+      const init = { method, headers };
+      if (method !== 'GET' && method !== 'HEAD') {
+        init.body = Readable.toWeb(req);
+        init.duplex = 'half';
+      }
+
+      const response = await handleWebRequest(new Request(url, init));
+      res.statusCode = response.status;
+      response.headers.forEach((value, name) => res.setHeader(name, value));
+      res.end(Buffer.from(await response.arrayBuffer()));
+    } catch {
+      if (res.headersSent) return res.end();
+      res.statusCode = 500;
+      res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      res.setHeader('Cache-Control', 'private, no-store, max-age=0');
+      res.setHeader('Pragma', 'no-cache');
+      res.end(JSON.stringify({ error: 'Serviço temporariamente indisponível.' }));
+    }
+  };
+}
+
+export default createVercelNodeHandler();
