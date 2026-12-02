@@ -38,7 +38,7 @@ assert.match(indexSource, /id="hero-open-soso"[^>]*>.*Conversar com a Soso/, 'a 
 assert.match(appSource, /getElementById\('hero-open-soso'\)\?\.addEventListener\('click'/, 'o atalho principal deve abrir a Soso');
 assert.match(appSource, /await loadFeature\('companion'\)/, 'o atalho deve garantir o carregamento do módulo da Soso');
 assert.match(source, /nt-companion-launcher-caption/, 'o lançador flutuante deve identificar visualmente a Soso');
-assert.match(indexSource, /memory-garden-watercolor\.webp/, 'o álbum deve apontar para a nova arte editorial');
+assert.match(indexSource, /album-memories-art\.webp/, 'o álbum deve apontar para a nova arte editorial original');
 
 assert.match(source, /lastSpokenAt = Date\.now\(\)/, 'o filtro de eco deve manter uma janela após a síntese');
 assert.match(source, /lastSpokenText = '';[\s\S]*lastSpokenAt = 0/, 'a janela de eco deve ser limpa ao parar ou iniciar outro turno');

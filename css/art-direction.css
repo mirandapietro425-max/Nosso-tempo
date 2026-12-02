@@ -1,0 +1,225 @@
+/*
+ * NOSSO TEMPO — Direção de arte 02
+ * Acabamento editorial para o diário do casal: pétala, papel e luz de fim de tarde.
+ * Só apresentação: não altera hooks, dados nem estados funcionais.
+ */
+:root {
+  --nt-paper: #fbf7f1;
+  --nt-paper-bright: #fffdfa;
+  --nt-rosewood: #573445;
+  --nt-rose: #b85d73;
+  --nt-blush: #f0c9c8;
+  --nt-honey: #a98456;
+  --nt-line: rgba(87, 52, 69, .13);
+  --nt-shadow-card: 0 10px 28px rgba(67, 43, 56, .07), 0 2px 7px rgba(67, 43, 56, .035);
+  --nt-shadow-hover: 0 18px 36px rgba(67, 43, 56, .12);
+}
+
+#page-wrap {
+  background:
+    radial-gradient(ellipse at 4% 10%, rgba(240, 201, 200, .17), transparent 31rem),
+    radial-gradient(ellipse at 95% 44%, rgba(207, 183, 147, .12), transparent 35rem),
+    linear-gradient(180deg, #fcf8f3 0%, #f9f5f0 100%);
+}
+
+/* A aquarela original vira a capa; as variantes mantêm a atmosfera de cada período. */
+.hero {
+  background:
+    linear-gradient(180deg, rgba(39, 27, 38, .20) 0%, rgba(45, 28, 40, .40) 43%, rgba(35, 23, 34, .86) 100%),
+    url('../assets/hero-nossa-historia.webp') center 56% / cover no-repeat,
+    #493b43;
+  background-color: #493b43;
+}
+html body.period-manha .hero,
+html body.period-tarde .hero,
+html body.event-mode .hero {
+  background:
+    linear-gradient(180deg, rgba(39, 27, 38, .20) 0%, rgba(45, 28, 40, .40) 43%, rgba(35, 23, 34, .86) 100%),
+    url('../assets/hero-nossa-historia.webp') center 56% / cover no-repeat,
+    #493b43 !important;
+}
+html body.period-noite .hero,
+html body.period-madrugada .hero {
+  background:
+    linear-gradient(180deg, rgba(23, 19, 38, .31), rgba(28, 21, 39, .52) 48%, rgba(23, 16, 31, .90)),
+    url('../assets/hero-romantico.webp') center 58% / cover no-repeat,
+    #211a35 !important;
+}
+.hero::before {
+  background:
+    linear-gradient(90deg, rgba(32, 21, 31, .12), transparent 28%, transparent 72%, rgba(32, 21, 31, .12)),
+    radial-gradient(ellipse at 50% 18%, rgba(255, 242, 225, .14), transparent 48%);
+}
+.hero-title { text-wrap: balance; }
+.greeting-pill { border-color: rgba(255, 247, 239, .38); }
+.counter-unit { border-color: rgba(255, 247, 239, .34); }
+.hero-nav-btn { border-color: rgba(255, 247, 239, .28); }
+
+/* O ritmo da página parece um caderno aberto, com margens generosas e superfícies de papel. */
+#main-content > section { border-bottom-color: rgba(87, 52, 69, .09); }
+.section-label {
+  color: var(--nt-honey);
+  font-size: .68rem;
+  letter-spacing: .18em;
+}
+.section-title {
+  color: var(--nt-rosewood);
+  font-family: var(--font-serif, 'Playfair Display', Georgia, serif);
+  letter-spacing: -.035em;
+}
+.section-title em { color: var(--nt-rose); }
+.divider::before,
+.divider::after { background: linear-gradient(90deg, transparent, rgba(184, 93, 115, .48)); }
+.divider::after { background: linear-gradient(270deg, transparent, rgba(184, 93, 115, .48)); }
+
+/* Cartões e ferramentas ficam na mesma família tátil sem apagar mundos temáticos. */
+.anniv-card,
+.letter-card,
+.story-essay,
+.timeline-item,
+.daily-card,
+.stat-card,
+.special-card,
+.location-card,
+.data-tools,
+.library-card,
+.museum-card,
+.passport-list-panel,
+.memory-album-card,
+.study-hub-compose,
+.study-answer-panel,
+.study-timer-card,
+.study-board-panel {
+  border-color: var(--nt-line);
+  box-shadow: var(--nt-shadow-card);
+}
+.story-essay,
+.timeline-item,
+.daily-card,
+.stat-card,
+.special-card,
+.location-card,
+.library-card,
+.museum-card,
+.passport-list-panel,
+.memory-album-card,
+.study-hub-compose,
+.study-answer-panel,
+.study-timer-card,
+.study-board-panel { background-color: var(--nt-paper-bright); }
+.story-essay,
+.timeline-item,
+.stat-card,
+.special-card,
+.location-card,
+.library-card,
+.museum-card,
+.passport-list-panel,
+.memory-album-card { border-radius: 20px; }
+
+/* Botões, chips e campos: hierarquia clara, foco nítido e alvos confortáveis. */
+.memory-album-submit,
+.passport-save,
+.passport-action,
+.study-question-controls button[type="submit"],
+.study-timer-actions button:first-child {
+  min-height: 46px;
+  border-radius: 999px;
+  background: linear-gradient(125deg, #bd667a, #96506b);
+  box-shadow: 0 8px 18px rgba(122, 55, 82, .16);
+}
+:is(input, select, textarea) { accent-color: var(--nt-rose); }
+.memory-album-field input:focus-visible,
+.memory-album-field select:focus-visible,
+.memory-album-filters :is(input, select):focus-visible,
+#nt-time-capsule :is(input, select, textarea):focus-visible {
+  outline: 3px solid rgba(184, 93, 115, .28);
+  outline-offset: 1px;
+}
+.memory-album-art,
+#nt-time-capsule .nt-capsule-art {
+  border-color: rgba(87, 52, 69, .12);
+  border-radius: 21px;
+  box-shadow: 0 14px 32px rgba(67, 43, 56, .13);
+}
+.memory-album-art img,
+#nt-time-capsule .nt-capsule-art img { object-position: center; }
+#sec-album-memorias {
+  border: 1px solid rgba(87, 52, 69, .10);
+  background:
+    radial-gradient(ellipse at 96% 3%, rgba(240, 201, 200, .20), transparent 18rem),
+    linear-gradient(145deg, rgba(255, 253, 250, .95), rgba(248, 239, 234, .9));
+  box-shadow: var(--nt-shadow-card);
+}
+.memory-album-form {
+  border-color: rgba(87, 52, 69, .13);
+  background: rgba(255, 253, 250, .88);
+  box-shadow: 0 12px 30px rgba(67, 43, 56, .065);
+}
+.memory-album-card { transition: transform .22s ease, box-shadow .22s ease; }
+.memory-album-card:hover { transform: translateY(-3px); box-shadow: var(--nt-shadow-hover); }
+.memory-album-photo img { transition: transform .35s ease; }
+.memory-album-photo:hover img { transform: scale(1.025); }
+
+/* Modais e overlays mantêm seus próprios z-index e mecanismos de abertura/fechamento. */
+#nt-time-capsule .nt-capsule-launch {
+  border-color: rgba(255, 250, 245, .8);
+  background: linear-gradient(135deg, #fffaf6, #f5e3df);
+  color: #573445;
+  box-shadow: 0 10px 30px rgba(56, 35, 48, .20);
+}
+#nt-time-capsule .nt-capsule-backdrop { background: rgba(35, 24, 34, .76); }
+#nt-time-capsule .nt-capsule-panel {
+  border-color: rgba(255, 255, 255, .8);
+  border-radius: 28px;
+  background: linear-gradient(150deg, #fffdfa, #f9efeb);
+}
+#nt-time-capsule .nt-capsule-kicker { color: var(--nt-rose); }
+#nt-time-capsule h2,
+#nt-time-capsule h3 { color: var(--nt-rosewood); }
+#nt-time-capsule .nt-capsule-stats { background: rgba(255, 253, 250, .88); }
+.memory-album-viewer { border-color: rgba(255, 250, 245, .7); }
+
+/* O Cinema em Dupla e as áreas noturnas mantêm paleta e atmosfera próprias. */
+#sec-dueto { border-color: rgba(255, 244, 230, .16); }
+#sec-cantinho { isolation: isolate; }
+#sec-dueto .section-label,
+#sec-dueto .section-title { color: var(--dueto-cream); }
+#sec-dueto .section-title em { color: var(--dueto-amber); }
+
+footer {
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(203, 139, 152, .22), transparent 40%),
+    linear-gradient(135deg, #382735, #523548);
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .hero-cta, .hero-nav-btn, .memory-album-submit, #nt-time-capsule .nt-capsule-launch { transition: transform .2s ease, box-shadow .2s ease, filter .2s ease; }
+  .hero-cta:hover, .memory-album-submit:hover, #nt-time-capsule .nt-capsule-launch:hover { transform: translateY(-2px); }
+}
+@media (max-width: 760px) {
+  .hero { background-position: 54% center; }
+  html body.period-manha .hero,
+  html body.period-tarde .hero,
+  html body.event-mode .hero { background-position: 54% center, 54% center, center !important; }
+  #main-content > section { scroll-margin-top: 1rem; }
+  .memory-album-card:hover { transform: none; }
+  #nt-time-capsule .nt-capsule-panel { border-radius: 24px 24px 0 0; }
+}
+@media (max-width: 480px) {
+  .memory-album-intro-row { align-items: start; }
+  .memory-album-art { box-shadow: 0 8px 20px rgba(67, 43, 56, .11); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .memory-album-card,
+  .memory-album-photo img,
+  .hero-cta,
+  .hero-nav-btn,
+  .memory-album-submit,
+  #nt-time-capsule .nt-capsule-launch { transition: none !important; }
+  .memory-album-card:hover,
+  .memory-album-photo:hover img,
+  .hero-cta:hover,
+  .memory-album-submit:hover,
+  #nt-time-capsule .nt-capsule-launch:hover { transform: none !important; }
+}

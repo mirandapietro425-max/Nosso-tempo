@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════
-   PIETRO & EMILLY — sw.js v118
+   PIETRO & EMILLY — sw.js v119
    Service Worker · Cache · Offline Support
 
    BUGS CORRIGIDOS nesta versão (v57):
@@ -28,7 +28,7 @@
   BUG-R:  todos os domínios de streaming PT-BR em externalHosts.
   ═══════════════════════════════════════════════ */
 
-const CACHE_VERSION = 'v118'; // CTA visível para Soso e redesenho editorial do álbum
+const CACHE_VERSION = 'v119'; // Nova direção de arte e ilustrações originais do site
 const CACHE_STATIC  = `pe-static-${CACHE_VERSION}`;
 const CACHE_DYNAMIC = `pe-dynamic-${CACHE_VERSION}`;
 const CACHE_IMAGES  = `pe-images-${CACHE_VERSION}`;
@@ -40,6 +40,9 @@ const STATIC_ASSETS = [
   '/css/piano-3d-touch.css',
   '/manifest.json',
   '/assets/cinema-inbox-placeholder.webp',
+  '/assets/hero-nossa-historia.webp',
+  '/assets/album-memories-art.webp',
+  '/assets/time-capsule-art.webp',
   '/assets/soso-avatar-soft.png',
   '/assets/interactive-kitten-resting.png',
   '/assets/soso-welcome-morning.webp',
@@ -61,6 +64,7 @@ const STATIC_ASSETS = [
   '/css/study-hub.css',
   '/css/family-areas.css',
   '/css/cantinho.css',
+  '/css/art-direction.css',
   '/js/app.js',
   '/js/companion/welcome-art-state.js',
   '/js/local-db.js',
