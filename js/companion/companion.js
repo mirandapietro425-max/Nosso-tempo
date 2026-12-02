@@ -2495,8 +2495,9 @@ function createWidget() {
     </div>
 	    <div class="nt-companion-bubble" id="nt-companion-bubble" data-component="soso" data-state="idle" aria-busy="false" role="status" aria-live="polite"></div>
 	    <span class="nt-companion-avatar-status nt-sr-only" id="nt-companion-avatar-status" role="status" aria-live="polite"></span>
-	    <button class="nt-companion-launcher" id="nt-companion-launcher" data-component="avatar" data-state="present" type="button" aria-label="Abrir o Soso" aria-expanded="false" aria-controls="nt-companion-panel">
+	    <button class="nt-companion-launcher" id="nt-companion-launcher" data-component="avatar" data-state="present" type="button" aria-label="Abrir a assistente Soso" aria-expanded="false" aria-controls="nt-companion-panel">
       <span class="nt-companion-launcher-pet" aria-hidden="true">${sosoAvatarImage()}</span>
+      <span class="nt-companion-launcher-caption" aria-hidden="true">Soso · IA</span>
       <span class="nt-companion-launcher-dot" aria-hidden="true"></span>
     </button>
     <section class="nt-companion-panel" id="nt-companion-panel" role="dialog" aria-modal="false" aria-labelledby="nt-companion-title" aria-hidden="true" tabindex="-1" data-state="closed" hidden>

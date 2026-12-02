@@ -259,6 +259,21 @@ try { initLoveCity(); } catch(e) { console.error('initLoveCity:', e); }
 
 // A Soso é parte da entrada, mas seu chunk pesado não bloqueia a primeira pintura.
 scheduleIdleFeature('companion', 250);
+document.getElementById('hero-open-soso')?.addEventListener('click', async () => {
+  const trigger = document.getElementById('hero-open-soso');
+  trigger?.setAttribute('aria-busy', 'true');
+  try {
+    const companion = await loadFeature('companion');
+    const launcher = document.getElementById('nt-companion-launcher');
+    if (!companion || !launcher) throw new Error('Soso não foi montada');
+    launcher.click();
+  } catch (error) {
+    console.error('[Soso] Não foi possível abrir pelo atalho principal:', error);
+    window.showToast?.('Não consegui abrir a Soso agora. Recarregue a página e tente de novo.');
+  } finally {
+    trigger?.removeAttribute('aria-busy');
+  }
+});
 // A cápsula cria o botão quando o navegador está livre; seus dados só são lidos ao abrir.
 scheduleIdleFeature('capsule', 1400);
 

@@ -37,8 +37,8 @@
   position: fixed;
   right: max(1rem, env(safe-area-inset-right));
   bottom: max(5.3rem, calc(env(safe-area-inset-bottom) + 5rem));
-  width: 76px;
-  height: 76px;
+  width: 84px;
+  height: 94px;
   border: 0;
   border-radius: 28px 28px 28px 12px;
   background: linear-gradient(145deg, #fff7fa, #f8c6d8);
@@ -54,7 +54,17 @@
 
 .nt-companion-launcher:hover { transform: translateY(-5px) rotate(-3deg); box-shadow: 0 14px 34px rgba(89,13,34,.28); }
 .nt-companion-launcher.is-open { animation: none; transform: scale(.94); }
-.nt-companion-launcher-pet { display: block; width: 69px; height: 69px; }
+.nt-companion-launcher-pet { display: block; width: 64px; height: 64px; margin-top: -8px; }
+.nt-companion-launcher-caption {
+  position: absolute;
+  bottom: 5px;
+  color: #713b54;
+  font-size: .68rem;
+  font-weight: 800;
+  letter-spacing: .025em;
+  line-height: 1;
+  text-shadow: 0 1px 0 rgba(255,255,255,.8);
+}
 .nt-companion-launcher-dot {
   position: absolute;
   width: 13px;
@@ -338,8 +348,8 @@
 @keyframes nt-orbit { from { transform: rotate(0deg) translateX(37px) rotate(0deg); } to { transform: rotate(360deg) translateX(37px) rotate(-360deg); } }
 
 @media (max-width: 560px) {
-  .nt-companion-launcher { width: 67px; height: 67px; right: max(.7rem, env(safe-area-inset-right)); bottom: max(5rem, calc(env(safe-area-inset-bottom) + 4.8rem)); }
-  .nt-companion-launcher-pet { width: 61px; height: 61px; }
+  .nt-companion-launcher { width: 76px; height: 88px; right: max(.7rem, env(safe-area-inset-right)); bottom: max(5rem, calc(env(safe-area-inset-bottom) + 4.8rem)); }
+  .nt-companion-launcher-pet { width: 58px; height: 58px; margin-top: -8px; }
   .nt-companion-panel { right: max(.55rem, env(safe-area-inset-right)); bottom: max(6rem, calc(env(safe-area-inset-bottom) + 5.8rem)); width: min(390px, calc(100vw - 1.1rem)); height: min(650px, 72dvh); min-height: 340px; border-radius: 22px; }
   .nt-companion-bubble { right: max(5.4rem, calc(env(safe-area-inset-right) + 5.3rem)); bottom: max(6.3rem, calc(env(safe-area-inset-bottom) + 6rem)); }
 }

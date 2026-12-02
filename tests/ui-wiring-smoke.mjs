@@ -34,6 +34,11 @@ assert.match(source, /isLikelySpeechEcho/, 'a fala do Soso não deve virar uma n
 assert.match(source, /if \(isSpeaking\)[\s\S]*speechSynthesis\?\.cancel/, 'uma nova fala da pessoa deve interromper a resposta atual');
 assert.match(source, /data-action="toggle-wake-listening"/, 'o controle de chamada por voz deve estar na interface');
 assert.match(appSource, /initCompanion/, 'o módulo do Soso deve continuar inicializado pelo app');
+assert.match(indexSource, /id="hero-open-soso"[^>]*>.*Conversar com a Soso/, 'a página inicial deve mostrar um acesso textual à Soso');
+assert.match(appSource, /getElementById\('hero-open-soso'\)\?\.addEventListener\('click'/, 'o atalho principal deve abrir a Soso');
+assert.match(appSource, /await loadFeature\('companion'\)/, 'o atalho deve garantir o carregamento do módulo da Soso');
+assert.match(source, /nt-companion-launcher-caption/, 'o lançador flutuante deve identificar visualmente a Soso');
+assert.match(indexSource, /memory-garden-watercolor\.webp/, 'o álbum deve apontar para a nova arte editorial');
 
 assert.match(source, /lastSpokenAt = Date\.now\(\)/, 'o filtro de eco deve manter uma janela após a síntese');
 assert.match(source, /lastSpokenText = '';[\s\S]*lastSpokenAt = 0/, 'a janela de eco deve ser limpa ao parar ou iniciar outro turno');

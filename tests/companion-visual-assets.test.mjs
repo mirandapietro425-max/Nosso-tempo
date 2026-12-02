@@ -40,8 +40,8 @@ test('a vinheta só é criada para a boas-vindas e permanece decorativa', () => 
   assert.match(companion, /welcomeArt\.alt = ''/);
 });
 
-test('Service Worker pré-carrega os assets na versão v117', () => {
-  assert.match(sw, /CACHE_VERSION = 'v117'/);
+test('Service Worker mantém os assets visuais na versão atual de cache', () => {
+  assert.match(sw, /CACHE_VERSION = 'v118'/);
   assert.match(sw, /'\/js\/companion\/welcome-art-state\.js'/);
   assert.match(sw, /'\/assets\/soso-avatar-soft\.png'/);
   assert.match(sw, /'\/assets\/interactive-kitten-resting\.png'/);
