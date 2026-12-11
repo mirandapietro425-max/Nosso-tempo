@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════
-   PIETRO & EMILLY — sw.js v119
+   PIETRO & EMILLY — sw.js v120
    Service Worker · Cache · Offline Support
 
    BUGS CORRIGIDOS nesta versão (v57):
@@ -28,7 +28,7 @@
   BUG-R:  todos os domínios de streaming PT-BR em externalHosts.
   ═══════════════════════════════════════════════ */
 
-const CACHE_VERSION = 'v119'; // Nova direção de arte e ilustrações originais do site
+const CACHE_VERSION = 'v120'; // Estúdio de Estudos com IA em interface neutra
 const CACHE_STATIC  = `pe-static-${CACHE_VERSION}`;
 const CACHE_DYNAMIC = `pe-dynamic-${CACHE_VERSION}`;
 const CACHE_IMAGES  = `pe-images-${CACHE_VERSION}`;
