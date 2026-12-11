@@ -31,7 +31,7 @@
   <link rel="stylesheet" href="css/home.css?v=63">
   <link rel="stylesheet" href="css/games.css?v=48">
   <link rel="stylesheet" href="css/companion.css?v=7">
-  <link rel="stylesheet" href="css/study-hub.css?v=1">
+  <link rel="stylesheet" href="css/study-hub.css?v=2">
   <link rel="stylesheet" href="css/memory-album.css?v=1">
   <link rel="stylesheet" href="css/mobile.css?v=2">
   <link rel="stylesheet" href="css/retrospectiva.css?v=1">
@@ -785,33 +785,29 @@
 
 <!-- ── ESTÚDIO DE ESTUDOS ── -->
 <section id="sec-estudos" aria-labelledby="sec-estudos-title">
-  <div class="divider"><span class="divider-icon">📚</span></div>
-  <div class="section-label">Pergunte, entenda, pratique</div>
+  <div class="divider"><span class="divider-icon" aria-hidden="true">IA</span></div>
+  <div class="section-label">Assistente inteligente para aprender</div>
   <h2 class="section-title" id="sec-estudos-title">Estúdio de <em>Estudos</em></h2>
-  <p class="study-hub-intro">Um espaço próprio para estudar com a Soso: peça explicações, exemplos, comparações, esquemas ou questões. As respostas usam primeiro o conhecimento local do site e deixam claro quando não há uma explicação confiável disponível.</p>
-  <figure class="study-hub-hero">
-    <img src="assets/study-hub-hero.webp" alt="Ilustração aquarelada de um cantinho de estudos acolhedor, com livros, caderno, lápis e luz suave." width="1920" height="1080" loading="lazy" decoding="async">
-    <figcaption>Aprender também pode ser um momento tranquilo.</figcaption>
-  </figure>
-  <div class="study-learning-map" aria-label="Caminho rápido para estudar">
-    <div class="study-learning-map-heading"><span>✦</span><div><strong>Escolha um jeito de aprender</strong><small>A Soso adapta a explicação ao que você pedir.</small></div></div>
+  <p class="study-hub-intro">Use a inteligência de estudos para tirar dúvidas, pedir explicações, resumos, exemplos, comparações e esquemas. O sistema prioriza o conhecimento local e informa quando não encontra material confiável.</p>
+  <div class="study-learning-map" aria-label="Formas de estudar com a inteligência artificial">
+    <div class="study-learning-map-heading"><span class="study-learning-map-kicker">IA</span><div><strong>Escolha como quer aprender</strong><small>A explicação se adapta ao tipo de ajuda que você pedir.</small></div></div>
     <div class="study-learning-steps">
-      <button type="button" data-study-prompt="Me explica de um jeito simples: ">🌱 Entender<small>comece pelo básico</small></button>
-      <button type="button" data-study-prompt="Me mostra um exemplo prático de ">🔎 Ver exemplo<small>ligue a ideia à vida real</small></button>
-      <button type="button" data-study-prompt="Crie 3 questões sobre ">🧠 Praticar<small>teste o que aprendeu</small></button>
+      <button type="button" data-study-prompt="Me explica de um jeito simples: ">Entender<small>começar pelo conceito</small></button>
+      <button type="button" data-study-prompt="Me mostra um exemplo prático de ">Ver exemplo<small>aplicar a ideia</small></button>
+      <button type="button" data-study-prompt="Crie 3 questões sobre ">Praticar<small>testar o que aprendeu</small></button>
     </div>
   </div>
   <div class="study-hub-compose">
     <form id="study-question-form" class="study-question-form">
-      <label for="study-question-input">O que você quer entender?</label>
+      <label for="study-question-input">Qual assunto você quer estudar?</label>
       <div class="study-question-controls">
         <input id="study-question-input" maxlength="500" placeholder="Ex.: Por que a Lua tem fases?" autocomplete="off">
-        <button id="study-question-mic" type="button" aria-label="Falar uma pergunta para a Soso" aria-pressed="false">🎙️</button>
-        <button type="submit">Perguntar</button>
+        <button id="study-question-mic" type="button" aria-label="Falar uma pergunta para a IA" aria-pressed="false">🎙️</button>
+        <button type="submit">Perguntar à IA</button>
       </div>
     </form>
-    <p class="study-voice-status" id="study-voice-status" role="status" aria-live="polite">Toque no microfone para falar; se o navegador não oferecer voz, digite normalmente.</p>
-    <p class="study-privacy-note">A pergunta usa a mesma Soso e a mesma conversa do widget; não criamos um segundo histórico nem mudamos a sincronização atual.</p>
+    <p class="study-voice-status" id="study-voice-status" role="status" aria-live="polite">Use o microfone quando quiser falar; também é possível digitar normalmente.</p>
+    <p class="study-privacy-note">O Estúdio reutiliza a mesma conversa e as mesmas fichas de estudo do site. Uma consulta externa, quando disponível, só é enviada após sua confirmação e compartilha apenas a pergunta atual.</p>
   </div>
   <div class="study-hub-columns">
     <section class="study-timer-card" data-study-timer aria-labelledby="study-timer-heading">
@@ -819,7 +815,7 @@
       <div class="study-timer-display" data-study-timer-display role="timer" aria-live="polite">25:00</div>
       <div class="study-timer-settings"><label>Foco <input data-study-timer-focus type="number" min="1" max="180" inputmode="numeric" value="25"> min</label><label>Pausa <input data-study-timer-break type="number" min="1" max="180" inputmode="numeric" value="5"> min</label></div>
       <div class="study-timer-actions"><button type="button" data-action="study-timer-toggle" aria-pressed="false">Começar</button><button type="button" data-action="study-timer-reset">Reiniciar</button></div>
-      <small>Este é o mesmo timer local que já existia no widget da Soso; o relógio não ganha um segundo estado.</small>
+      <small>O bloco de foco usa o mesmo timer local do site e mantém um único estado salvo neste aparelho.</small>
     </section>
     <section class="study-board-panel" aria-labelledby="study-board-heading">
       <div class="study-board-heading"><h3 id="study-board-heading">Fichas de estudo</h3><span><b data-study-count>0</b> salvas</span></div>
@@ -827,7 +823,7 @@
     </section>
   </div>
   <section class="study-answer-panel" aria-label="Conversa de estudos">
-    <h3>Conversa com a Soso</h3>
+    <h3>Conversa com a IA</h3>
     <div id="study-answer-log" class="study-answer-log" aria-live="polite" aria-relevant="additions text"></div>
   </section>
 </section>
