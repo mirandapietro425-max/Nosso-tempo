@@ -27,6 +27,8 @@
 - [x] Oferecer pesquisa manual de vídeo no YouTube a partir do tema do cartão, avisando que o resultado precisa ser conferido; não reproduzir nem convidar automaticamente.
 - [x] Manter o timer de foco/pausa personalizável localmente e excluir `studyTimer` do payload remoto de memória.
 - [ ] Curar vídeos educacionais específicos com URL, autor, licença e legenda antes de apresentá-los como recomendação do Soso.
+- [x] Apresentar a inteligência de estudos numa interface neutra: retirar a arte do Estúdio e as referências ao apelido/personagem somente nessa área, reaproveitando o mesmo classificador de intenções, conhecimento local, conversa, fichas e timer; consulta externa continua opt-in e envia apenas a pergunta atual.
+- [x] Adicionar smoke test da interface e ampliar o workflow para validar PRs destinados à `main`; atualizar o cache offline para `v120`.
 
 ## Fotos, ligação e presença visual do Soso
 - [x] Permitir captura de foto após ação explícita e aplicar efeitos locais Natural, Dourado, Vintage, Preto e branco ou Suave antes de salvar no Mural.
