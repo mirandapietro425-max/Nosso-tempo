@@ -3,10 +3,14 @@ name: Soso module tests
 on:
   pull_request:
     branches:
+      - main
       - melhoria/pestinha-inteligencia
     paths:
       - 'js/companion/**'
       - 'tests/pestinha-*.mjs'
+      - 'index.html'
+      - 'css/study-hub.css'
+      - 'sw.js'
       - '.github/workflows/pestinha-tests.yml'
   push:
     branches:
