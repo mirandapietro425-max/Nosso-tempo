@@ -757,6 +757,16 @@
   max-width: 100%;
   min-width: 0;
 }
+.nct3d-embed__save-note {
+  margin: 0 0 .75rem;
+  padding: .7rem 1rem;
+  border: 1px solid #f2ced5;
+  border-radius: 12px;
+  background: #fff8f9;
+  color: #643c45;
+  font-size: .9rem;
+  line-height: 1.45;
+}
 .nct3d-embed__frame {
   display: block;
   width: 100%;

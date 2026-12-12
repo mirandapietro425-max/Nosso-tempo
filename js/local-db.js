@@ -347,7 +347,7 @@ export async function migrateLegacyLocalStorage() {
     const values = {};
     for (let index = 0; index < localStorage.length; index++) {
       const key = localStorage.key(index);
-      if (!key || key.startsWith(FALLBACK_PREFIX)) continue;
+      if (!key || key === 'nossotempo3d:v1' || key.startsWith(FALLBACK_PREFIX)) continue;
       values[key] = localStorage.getItem(key);
     }
     const count = Object.keys(values).length;

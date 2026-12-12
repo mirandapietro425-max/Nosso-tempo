@@ -8,12 +8,17 @@ import {
 const BACKUP_FORMAT = 'nosso-tempo-backup';
 const MAX_BACKUP_BYTES = 64 * 1024 * 1024;
 const ALLOWED_LOCAL_KEYS = /^(pe_|lc_|cinema_|home_|lib_|mood_|emotional_|event_)/i;
+const ALLOWED_EXACT_LOCAL_KEYS = new Set(['nossotempo3d:v1']);
+
+function isAllowedLocalKey(key) {
+  return ALLOWED_LOCAL_KEYS.test(key) || ALLOWED_EXACT_LOCAL_KEYS.has(key);
+}
 
 function readLocalState() {
   const state = {};
   for (let index = 0; index < localStorage.length; index++) {
     const key = localStorage.key(index);
-    if (key && ALLOWED_LOCAL_KEYS.test(key)) state[key] = localStorage.getItem(key);
+    if (key && isAllowedLocalKey(key)) state[key] = localStorage.getItem(key);
   }
   return state;
 }
@@ -64,16 +69,16 @@ async function importBackup(file) {
       throw new Error('Este não parece ser um backup válido do Nosso Tempo.');
     }
     const count = backup.documents.length;
-    if (!window.confirm(`Mesclar ${count} documento(s) do backup com os dados deste navegador? Documentos com o mesmo nome serão substituídos; os demais serão mantidos.`)) return;
+    if (!window.confirm(`Mesclar ${count} documento(s) e dados locais do backup neste navegador? Documentos com o mesmo nome serão substituídos; os demais serão mantidos. As chaves locais restauradas podem substituir as correspondentes, inclusive o progresso da Casa 3D.`)) return;
 
     await importDocuments(backup.documents);
     const values = backup.localStorage && typeof backup.localStorage === 'object' ? backup.localStorage : {};
     let restoredKeys = 0;
     for (const [key, value] of Object.entries(values)) {
-      if (!ALLOWED_LOCAL_KEYS.test(key) || typeof value !== 'string') continue;
+      if (!isAllowedLocalKey(key) || typeof value !== 'string') continue;
       try { localStorage.setItem(key, value); restoredKeys++; } catch (_) {}
     }
-    showStatus(`Backup restaurado: ${count} documento(s) e ${restoredKeys} preferência(s). Recarregando…`);
+    showStatus(`Backup restaurado: ${count} documento(s) e ${restoredKeys} dado(s) local(is). Recarregando…`);
     setTimeout(() => location.reload(), 700);
   } catch (error) {
     showStatus(error?.message || 'Não foi possível restaurar o backup.', true);
