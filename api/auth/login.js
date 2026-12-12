@@ -54,7 +54,10 @@ export default async function handler(req, res) {
   const secret = process.env.SESSION_SECRET;
   if (!secret || secret.length < 32) return res.status(503).json({ error: 'Autenticação ainda não configurada.' });
   const name = String(user.displayName || username).slice(0, 80);
-  const token = signSession({ sub: username, name, exp: Date.now() + 604800000, nonce: randomBytes(12).toString('hex') }, secret);
-  res.setHeader('Set-Cookie', `${SESSION_COOKIE}=${token}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=604800`);
+  // Isto mantém a sessão neste navegador; não lê nem prova um ID físico do celular.
+  const rememberDevice = body?.rememberDevice === true;
+  const maxAge = rememberDevice ? 180 * 24 * 60 * 60 : 7 * 24 * 60 * 60;
+  const token = signSession({ sub: username, name, exp: Date.now() + maxAge * 1000, nonce: randomBytes(12).toString('hex') }, secret);
+  res.setHeader('Set-Cookie', `${SESSION_COOKIE}=${token}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${maxAge}`);
   return res.status(200).json({ ok: true, user: { id: username, name } });
 }

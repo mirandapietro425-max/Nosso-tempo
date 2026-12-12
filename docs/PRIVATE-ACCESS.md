@@ -5,6 +5,7 @@
 - `proxy.js` usa Vercel Routing Middleware para exigir uma sessão válida antes de entregar páginas HTML e arquivos privados, somente quando `PRIVATE_ACCESS_ENABLED=true`. A proteção fica desativada por padrão para não bloquear Production por acidente.
 - `api/auth/login.js` valida dois usuários configurados no servidor e cria sessão assinada.
 - O cookie é `HttpOnly`, `Secure` e `SameSite=Strict`; o segredo de assinatura nunca vai ao navegador.
+- A tela de login oferece “Manter conectado neste navegador por 180 dias” (marcado por padrão). Isso conserva uma sessão autorizada no navegador até expirar ou a pessoa sair; não lê um ID físico do celular. Quem usar o mesmo navegador enquanto a sessão estiver válida também terá acesso. Desmarcando a opção, o token e o cookie expiram em até 7 dias (ou antes se o navegador limpar cookies ao fechar).
 - `api/pestinha-memory.js` salva um arquivo JSON separado por usuário em um repositório GitHub privado.
 - A memória é criptografada no servidor com AES-256-GCM antes de ser enviada ao GitHub.
 - O cérebro e os arquivos estáticos do Pestinha continuam independentes do armazenamento remoto.
@@ -72,7 +73,7 @@ Conflitos de gravação retornam HTTP 409 em vez de sobrescrever silenciosamente
 - O GitHub pode ficar indisponível ou limitar requisições; nesse caso, o Pestinha deve continuar usando seu conhecimento local e não pode perder a conversa atual.
 - O repositório de dados deve ficar separado para evitar que cada gravação dispare build do site.
 - Faça exportações periódicas do repositório e guarde a chave de criptografia fora do GitHub. Se a chave for perdida, as memórias criptografadas não poderão ser recuperadas.
-- Teste em Preview: visitante anônimo, login válido, senha incorreta, logout, sessão expirada, acesso direto a `/index.html`, leitura/gravação isolada por usuário e GitHub indisponível.
+- Teste em Preview: visitante anônimo, login válido, senha incorreta, logout, sessão curta e opção de lembrar por 180 dias, sessão expirada, acesso direto a `/index.html`, leitura/gravação isolada por usuário e GitHub indisponível.
 - Só depois dos testes, configure as variáveis em Production. Não ativar proteção na produção antes de confirmar que as duas pessoas conseguem entrar.
 
 ## Segurança

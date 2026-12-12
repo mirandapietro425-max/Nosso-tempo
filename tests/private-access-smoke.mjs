@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { scryptSync } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { signSession, getSessionFromRequest } from '../api/_lib/session.js';
 import authLogin from '../api/auth/login.js';
@@ -47,6 +48,36 @@ await authLogin({ method: 'POST', headers: { host: 'example.test' }, body: { use
 assert.equal(loginConfigRes.statusCode, 503);
 assert.match(loginConfigRes.body.error, /Autenticação ainda não configurada/);
 
+const loginPage = readFileSync(new URL('../login.html', import.meta.url), 'utf8');
+assert.match(loginPage, /id="remember"[^>]*checked/);
+assert.match(loginPage, /180 dias/);
+const testSalt = 'private-access-smoke-salt';
+const testHash = `scrypt$${testSalt}$${scryptSync('test-password', testSalt, 64).toString('hex')}`;
+process.env.SITE_USERS_JSON = JSON.stringify([
+  { username: 'pietro', displayName: 'Pietro', passwordHash: testHash, enabled: true },
+  { username: 'emilly', displayName: 'Emily', passwordHash: testHash, enabled: true },
+]);
+process.env.SESSION_SECRET = secret;
+const persistentLoginRes = responseMock();
+await authLogin({ method: 'POST', headers: { host: 'example.test' }, body: { username: 'pietro', password: 'test-password', rememberDevice: true } }, persistentLoginRes);
+assert.equal(persistentLoginRes.statusCode, 200);
+assert.match(persistentLoginRes.headers['Set-Cookie'], /Max-Age=15552000/);
+const persistentToken = persistentLoginRes.headers['Set-Cookie'].match(/nosso_tempo_session=([^;]+)/)?.[1];
+assert.ok(persistentToken);
+const persistentClaims = getSessionFromRequest(req(`nosso_tempo_session=${persistentToken}`), secret);
+assert.equal(persistentClaims?.sub, 'pietro');
+assert.ok(persistentClaims.exp >= Date.now() + 179 * 24 * 60 * 60 * 1000);
+
+const shortLoginRes = responseMock();
+await authLogin({ method: 'POST', headers: { host: 'example.test' }, body: { username: 'emilly', password: 'test-password', rememberDevice: false } }, shortLoginRes);
+assert.equal(shortLoginRes.statusCode, 200);
+assert.match(shortLoginRes.headers['Set-Cookie'], /Max-Age=604800/);
+const shortToken = shortLoginRes.headers['Set-Cookie'].match(/nosso_tempo_session=([^;]+)/)?.[1];
+assert.ok(shortToken);
+const shortClaims = getSessionFromRequest(req(`nosso_tempo_session=${shortToken}`), secret);
+assert.equal(shortClaims?.sub, 'emilly');
+assert.ok(shortClaims.exp <= Date.now() + 8 * 24 * 60 * 60 * 1000);
+
 process.env.GITHUB_DATA_REPO = 'owner/private-data';
 process.env.GITHUB_DATA_TOKEN = 'test-token-only';
 process.env.GITHUB_DATA_BRANCH = 'main';
@@ -67,10 +98,11 @@ try {
 } finally {
   globalThis.fetch = originalFetch;
   delete process.env.SESSION_SECRET;
+  delete process.env.SITE_USERS_JSON;
   delete process.env.GITHUB_DATA_REPO;
   delete process.env.GITHUB_DATA_TOKEN;
   delete process.env.GITHUB_DATA_BRANCH;
   delete process.env.MEMORY_ENCRYPTION_KEY;
 }
 
-console.log('OK — sessão, JSON 401, opt-in, no-store e bloqueio de sobrescrita remota verificados.');
+console.log('OK — sessão curta e lembrada, JSON 401, opt-in, no-store e bloqueio de sobrescrita remota verificados.');
