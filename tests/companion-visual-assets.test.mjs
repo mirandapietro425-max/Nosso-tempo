@@ -41,7 +41,7 @@ test('a vinheta só é criada para a boas-vindas e permanece decorativa', () => 
 });
 
 test('Service Worker mantém os assets visuais na versão atual de cache', () => {
-  assert.match(sw, /CACHE_VERSION = 'v120'/);
+  assert.match(sw, /CACHE_VERSION = 'v121'/);
   assert.match(sw, /'\/js\/companion\/welcome-art-state\.js'/);
   assert.match(sw, /'\/assets\/soso-avatar-soft\.png'/);
   assert.match(sw, /'\/assets\/interactive-kitten-resting\.png'/);

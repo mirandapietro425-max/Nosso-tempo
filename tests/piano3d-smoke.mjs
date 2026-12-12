@@ -33,10 +33,18 @@ if (gameCatalog) {
   assert.match(gameCatalog, /const modeLabel = g\.solo \? '🎹 Solo' : '👥 Dupla'/, 'Os selos solo/dupla devem refletir o tipo do jogo.');
 }
 if (serviceWorker) {
-  assert.match(serviceWorker, /CACHE_VERSION\s*=\s*'v120'/, 'O cache precisa ser invalidado para este conjunto de mudanças.');
-  assert.doesNotMatch(serviceWorker, /'\/piano-3d\.html'/, 'HTML privado do piano não deve entrar no pré-cache offline.');
+  assert.match(serviceWorker, /CACHE_VERSION\s*=\s*'v121'/, 'O cache precisa ser invalidado para este conjunto de mudanças.');
+  assert.match(serviceWorker, /'\/piano-3d\.html'/, 'A página do piano deve entrar no pré-cache offline.');
   assert.match(serviceWorker, /'\/css\/piano-3d-touch\.css'/, 'O CSS tátil deve entrar no pré-cache offline.');
-  assert.doesNotMatch(serviceWorker, /'\/assets\/piano-kittens\.png'/, 'A arte protegida não deve entrar no pré-cache offline.');
+  assert.match(serviceWorker, /'\/assets\/piano-kittens\.png'/, 'A arte original deve entrar no pré-cache offline.');
+  const pianoPageHandler = serviceWorker.indexOf("if (path === '/piano-3d.html')");
+  const privateHtmlHandler = serviceWorker.indexOf("if (request.mode === 'navigate' || ext === 'html' || path === '/')");
+  assert(pianoPageHandler >= 0 && pianoPageHandler < privateHtmlHandler, 'A rota do piano precisa ser tratada antes da regra geral de HTML privado.');
+  assert.match(serviceWorker, /if \(path === '\/piano-3d\.html'\) \{\s*event\.respondWith\(networkFirst\(request\)\)/, 'A página do piano deve usar fallback ao cache quando offline.');
+  const pianoArtHandler = serviceWorker.indexOf("if (path === '/assets/piano-kittens.png')");
+  const privateImageHandler = serviceWorker.indexOf("if (['png','jpg','jpeg'");
+  assert(pianoArtHandler >= 0 && pianoArtHandler < privateImageHandler, 'A arte do piano precisa ser tratada antes da regra geral de mídia privada.');
+  assert.match(serviceWorker, /if \(path === '\/assets\/piano-kittens\.png'\) \{\s*event\.respondWith\(cacheFirst\(request\)\)/, 'A arte do piano deve usar cache local quando offline.');
 }
 assert.match(touchCss, /\.piano-key\.black::before\{[^}]*pointer-events:none/, 'O brilho das teclas pretas deve usar ::before para preservar o indicador de dedilhado.');
 assert.match(touchCss, /\.piano-key\[data-finger\]::after\{content:attr\(data-finger\)/, 'Os números de dedilhado devem permanecer no ::after.');

@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════
-   PIETRO & EMILLY — sw.js v120
+   PIETRO & EMILLY — sw.js v121
    Service Worker · Cache · Offline Support
 
    BUGS CORRIGIDOS nesta versão (v57):
@@ -28,7 +28,7 @@
   BUG-R:  todos os domínios de streaming PT-BR em externalHosts.
   ═══════════════════════════════════════════════ */
 
-const CACHE_VERSION = 'v120'; // Recadinhos personalizados da história adicionados
+const CACHE_VERSION = 'v121'; // Pré-cache offline do Piano das Estrelas 3D
 const CACHE_STATIC  = `pe-static-${CACHE_VERSION}`;
 const CACHE_DYNAMIC = `pe-dynamic-${CACHE_VERSION}`;
 const CACHE_IMAGES  = `pe-images-${CACHE_VERSION}`;
@@ -38,6 +38,8 @@ const MAX_IMAGE_CACHE = 120;
 const STATIC_ASSETS = [
   '/css/retrospectiva.css',
   '/css/piano-3d-touch.css',
+  '/piano-3d.html',
+  '/assets/piano-kittens.png',
   '/manifest.json',
   '/assets/cinema-inbox-placeholder.webp',
   '/assets/hero-nossa-historia.webp',
@@ -179,7 +181,13 @@ self.addEventListener('fetch', (event) => {
   const path = url.pathname;
   const ext  = path.split('.').pop().toLowerCase();
 
-  // Imagens e mídias do site são privadas: nunca usar cache offline.
+  // A arte do Piano foi autorizada para armazenamento offline neste navegador.
+  if (path === '/assets/piano-kittens.png') {
+    event.respondWith(cacheFirst(request));
+    return;
+  }
+
+  // As demais imagens e mídias do site são privadas: nunca usar cache offline.
   // A requisição de rede passa pelo middleware de autenticação da Vercel.
   if (['png','jpg','jpeg','gif','webp','svg','ico','mp4','webm','mp3','m4a','wav','pdf'].includes(ext)) {
     event.respondWith(fetchWithTimeout(request, 8000).catch(() => new Response('', { status: 503, statusText: 'Conexão necessária' })));
@@ -200,7 +208,13 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Páginas HTML privadas nunca entram no cache offline do service worker.
+  // A página do Piano foi autorizada para abrir offline após o pré-cache.
+  if (path === '/piano-3d.html') {
+    event.respondWith(networkFirst(request));
+    return;
+  }
+
+  // As demais páginas HTML privadas nunca entram no cache offline do service worker.
   // A autenticação precisa ser validada pela Vercel em cada navegação.
   if (request.mode === 'navigate' || ext === 'html' || path === '/') {
     event.respondWith(fetchWithTimeout(request, 8000).catch(() => new Response(

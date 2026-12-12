@@ -17,7 +17,7 @@ Minijogo solo do **Nosso Arcade**, aberto pelo cartão “Piano das Estrelas 3D�
 - Afinador opcional: só pede microfone após toque explícito, estima a nota localmente e encerra as faixas ao desligar; nenhum áudio é gravado, enviado ou armazenado.
 - Importação local de arquivos `.mid`/`.midi`, gravação e exportação MIDI; arquivos importados não são enviados.
 - Arte PNG transparente dos dois gatinhos em `assets/piano-kittens.png`.
-- O Service Worker usa cache `v102` para atualizar instalações anteriores, mantém a página privada e a arte fora do pré-cache offline, e inclui o CSS tátil no pré-cache.
+- O Service Worker usa cache `v121` e inclui no pré-cache a página `/piano-3d.html`, a arte `/assets/piano-kittens.png` e o CSS tátil. Depois da instalação do Service Worker, o minijogo e a arte podem abrir sem conexão; outros recursos privados continuam fora do pré-cache.
 
 ## Uso e compatibilidade
 
@@ -29,6 +29,6 @@ As gravações de estudo são sintetizadas no próprio navegador. O player usa s
 
 ## Testes
 
-- `node tests/piano3d-smoke.mjs`: execução obrigatória no repositório completo. As verificações do catálogo, Service Worker `v102`, HTML privado não armazenado offline e imagem original são obrigatórias.
+- `node tests/piano3d-smoke.mjs`: execução obrigatória no repositório completo. Verifica o catálogo, o Service Worker `v121`, o pré-cache offline dos recursos do piano, as rotas de fallback, o HTML, a arte original e sua dimensão.
 - `node tests/piano3d-smoke.mjs --partial`: somente para um pacote deliberadamente incompleto. O modo informa explicitamente os arquivos ausentes; não substitui o teste completo do repositório.
 - `node tests/check-youtube-embeds.mjs`: consulta o oEmbed oficial do YouTube e compara o título e canal esperados de cada faixa. Requer internet e não marca automaticamente os vídeos como aprovados.
