@@ -81,4 +81,11 @@
 .tuner-reading b{font:700 1.35rem Georgia,serif;color:#ffe09b}
 .tuner-reading span{font-size:.65rem;color:#cbb8c9}
 .tuner-privacy{margin:0;color:#bfaabd;font-size:.62rem;line-height:1.35}
+.metronome{display:grid;gap:7px;padding-top:8px;border-top:1px solid #ffffff20}
+.metronome-head,.metronome-control{display:flex;align-items:center;gap:8px}
+.metronome-head{justify-content:space-between}
+.metronome-head strong{font-size:.76rem;color:#ffe5f0}
+.metronome-control label{min-width:65px;color:var(--muted);font-size:.65rem}
+.metronome-control input{flex:1;min-width:80px;accent-color:var(--pink)}
+.metronome-control output{min-width:38px;text-align:right;color:#ffe2a0;font-size:.68rem;font-weight:750}
 @media(max-width:520px){.youtube-listener-head{font-size:.68rem}.tuner-head{align-items:flex-start;flex-direction:column}.tuner-head .small-action{width:100%}.tuner-reading{min-height:28px}}
