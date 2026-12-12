@@ -18,7 +18,7 @@ assert.match(gameCatalog, /const modeLabel = g\.solo \? '🎹 Solo' : '👥 Dupl
 assert.match(page, /id="scene"/, 'A página deve manter o canvas WebGL.');
 assert.match(page, /getContext\('webgl'/, 'A cena deve renderizar com WebGL.');
 assert.match(page, /AudioContext|webkitAudioContext/, 'O áudio deve usar Web Audio local.');
-assert.match(page, /data-mode="free"[\s\S]*data-mode="learn"[\s\S]*data-mode="listen"[\s\S]*data-mode="challenge"/, 'Os modos Livre, Aprender, Ouvir e Desafios devem permanecer acessíveis.');
+assert.match(page, /data-mode="free"[\s\S]*data-mode="learn"[\s\S]*data-mode="listen"[\s\S]*data-mode="challenge"[\s\S]*data-mode="rhythm"/, 'Os modos Livre, Aprender, Ouvir, Desafios e Ritmo devem permanecer acessíveis.');
 assert.match(page, /id="touch-keys"[\s\S]*pointerdown/, 'O piano deve oferecer teclas táteis acionadas por ponteiro.');
 assert.match(page, /id="touch-oct-label"[\s\S]*function renderTouchKeyboard/, 'O teclado tátil deve mostrar sua oitava.');
 assert.match(page, /id="challenge-select"[\s\S]*id="start-challenge"[\s\S]*id="challenge-sequence"/, 'A interface deve permitir escolher e iniciar um desafio visual.');
@@ -30,6 +30,8 @@ assert.match(page, /id="youtube-frame"[\s\S]*youtube-nocookie\.com\/embed/, 'O j
 assert.match(page, /id="tuner-toggle"/, 'O afinador deve ter ativação explícita.');
 assert.match(page, /id="metronome-toggle"[\s\S]*id="metronome-bpm"/, 'O jogo deve oferecer metrônomo com BPM ajustável.');
 assert.match(page, /id="playback-speed"[\s\S]*playbackSpeed/, 'A reprodução deve ter velocidade ajustável.');
+assert.match(page, /id="rhythm-panel"[\s\S]*id="start-rhythm"[\s\S]*RHYTHM_WINDOW/, 'O modo Ritmo deve ter rodada, janela de tempo e placar.');
+assert.match(page, /piano3d:rhythm-best/, 'O recorde do modo Ritmo deve ser salvo localmente.');
 assert.match(page, /getUserMedia/, 'O afinador deve solicitar o microfone somente após ativação.');
 assert.match(page, /createMediaStreamSource/, 'O afinador deve conectar a entrada local ao analisador.');
 assert.match(page, /getFloatTimeDomainData/, 'O afinador deve analisar o sinal localmente.');
@@ -43,7 +45,7 @@ const inlineScripts = [...page.matchAll(/<script>([\s\S]*?)<\/script>/gi)];
 assert.equal(inlineScripts.length, 1, 'A página deve ter um script inline único.');
 new vm.Script(inlineScripts[0][1], { filename: 'piano-3d.inline.js' });
 
-assert.match(serviceWorker, /CACHE_VERSION\s*=\s*'v94'/, 'O cache precisa ser invalidado na versão nova.');
+assert.match(serviceWorker, /CACHE_VERSION\s*=\s*'v95'/, 'O cache precisa ser invalidado na versão nova.');
 assert.match(serviceWorker, /'\/piano-3d\.html'/, 'A página do piano deve entrar no pré-cache offline.');
 assert.match(serviceWorker, /'\/css\/piano-3d-touch\.css'/, 'O CSS tátil deve entrar no pré-cache offline.');
 assert.match(serviceWorker, /'\/assets\/piano-kittens\.png'/, 'A arte deve entrar no pré-cache.');

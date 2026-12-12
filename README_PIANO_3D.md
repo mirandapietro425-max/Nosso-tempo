@@ -8,7 +8,8 @@ Minijogo solo do **Nosso Arcade**, aberto pelo cartão “Piano das Estrelas 3D�
 - Cena 3D ampliada e teclado tátil separado com teclas grandes, suporte a multitoque e troca de oitava.
 - Controles por toque, mouse e teclado físico (`A W S E D F T G Y H U J K`; `Z`/`X` muda a oitava).
 - Áudio sintetizado localmente com Web Audio API, ativado depois da primeira interação.
-- Modos Livre, Aprender, Ouvir e Desafios. Quatro desafios progressivos foram cocriados com apoio do GPT-6 Luna e o progresso fica salvo localmente no navegador.
+- Modos Livre, Aprender, Ouvir, Desafios e Ritmo. Quatro desafios progressivos foram cocriados com apoio do GPT-6 Luna e o progresso fica salvo localmente no navegador.
+- Modo Ritmo com rodada de 16 notas, janela de precisão, pontuação, combo, feedback visual e recorde salvo localmente.
 - Três melodias originais e trechos iniciais de “Für Elise” e “Ode à Alegria”, obras de Beethoven em domínio público, para escutar e praticar.
 - Player oficial do YouTube carregado sob demanda, com “You Stole The Show” da Sienna Spiro e acesso aos links oficiais de “MAYBE.” e “Die On This Hill”. O jogo não reproduz nem transcreve as melodias protegidas da artista.
 - Metrônomo local com iniciar/parar, BPM ajustável de 40 a 200 e batida acentuada no primeiro tempo de cada compasso de quatro tempos.
