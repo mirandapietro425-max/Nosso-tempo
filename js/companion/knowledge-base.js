@@ -281,7 +281,19 @@ const CURATED_KNOWLEDGE = [
 // A camada gerada amplia variações naturais sem tirar do site a capacidade de
 // responder offline. O quarto campo é um exemplo opcional, preservado para a
 // continuação da conversa e ignorado pelo ranking.
+const INTENT_KNOWLEDGE = [
+  ['falar em publico', 'falar em publico apresentação apresentar seminario palestra vergonha falar para pessoas', 'Para falar em público, prepara uma ideia principal e três pontos de apoio. Treina em voz alta, começa olhando para pessoas acolhedoras e fala um pouco mais devagar do que parece necessário. Se der branco, respira e retoma pelo ponto principal.', 'Antes de uma apresentação, escreve uma frase que resume o que queres que as pessoas lembrem e usa essa frase como guia.'],
+  ['sono e insônia', 'sono insônia nao consigo dormir dormir melhor noite madrugada acordar cansado', 'Se não conseguires dormir, reduz luz e telas, deixa o quarto confortável e tenta uma atividade calma. Não transformes a cama numa luta: se continuares desperto por bastante tempo, levanta por alguns minutos e volta quando o sono aparecer. Se isso for frequente ou estiver atrapalhando teu dia, conversa com um profissional de saúde.', 'Anota preocupações e tarefas do dia seguinte antes de deitar para não precisar resolver tudo mentalmente na cama.'],
+  ['ceu azul', 'ceu azul cor do ceu atmosfera luz espalhamento por que ceu muda cor', 'O céu parece azul porque a atmosfera espalha mais as componentes azuis da luz solar do que as vermelhas. No nascer e no pôr do sol, a luz atravessa uma distância maior de atmosfera, e vermelhos e laranjas ficam mais destacados.', 'É por isso que o céu perto do horizonte pode ficar alaranjado enquanto a parte acima continua azul.'],
+  ['mas e mais', 'mas mais portugues diferença mas ou mais gramatica', '“Mas” indica contraste, como em “queria ir, mas choveu”. “Mais” indica quantidade ou comparação, como em “quero mais tempo” e “ela corre mais rápido”. Um teste simples é trocar “mas” por “porém”; se funcionar, provavelmente é “mas”.', '“Estudei, mas ainda tenho dúvidas” usa contraste; “estudei mais hoje” usa quantidade.'],
+  ['limpar o celular', 'limpar celular telefone memoria armazenamento arquivos aplicativos espaço', 'Para liberar espaço no celular, começa por vídeos grandes, downloads e aplicativos que não usas. Confere os arquivos antes de apagar e faz backup do que for importante; limpar o cache pode ajudar, mas não substitui remover arquivos desnecessários.', 'Ordena a galeria por tamanho e revisa primeiro vídeos repetidos e mídias recebidas em grupos.'],
+  ['media aritmetica', 'media aritmetica calcular media notas somar dividir média escolar', 'Para calcular a média aritmética, soma todos os valores e divide pela quantidade deles. A média de 6, 8 e 10 é 24 ÷ 3 = 8. Se algumas notas tiverem pesos diferentes, não basta usar a média simples.', 'Para quatro notas 7, 8, 9 e 10, soma 34 e divide por 4: a média é 8,5.'],
+  ['estudar matematica', 'estudar matemática aprender matematica exercicios conta dificuldade prova', 'Começa identificando exatamente onde está a dúvida e resolve um exemplo simples passo a passo. Depois tenta uma questão parecida sem olhar a solução, confere o erro e explica com tuas palavras por que cada etapa funciona.', 'Se estiveres estudando equações, pratica primeiro isolar a incógnita e só depois mistura problemas com texto.'],
+  ['organizar o quarto', 'organizar quarto arrumar quarto bagunça guardar roupas objetos limpeza', 'Divide o quarto por áreas e faz três grupos: guardar, doar ou descartar. Começa pelo chão e pelas superfícies mais visíveis, porque o resultado aparece rápido; depois dá um lugar fixo para cada tipo de objeto.', 'Usa uma caixa temporária para coisas sem lugar e decide o destino dela no fim, para não apenas deslocar a bagunça.'],
+];
+
 const KNOWLEDGE = [
+  ...INTENT_KNOWLEDGE,
   ...CURATED_KNOWLEDGE,
   ...GENERATED_KNOWLEDGE,
 ];
@@ -307,9 +319,14 @@ function differsByAtMostOneCharacter(a, b) {
   return edits <= 1;
 }
 
-const closeWord = (a, b) => a === b
-  || (a.length > 4 && b.length > 4 && (a.startsWith(b) || b.startsWith(a)))
-  || differsByAtMostOneCharacter(a, b);
+const closeWord = (a, b) => {
+  if (a === b) return true;
+  if (a.length < 5 || b.length < 5) return differsByAtMostOneCharacter(a, b);
+  const singular = value => value.replace(/(ões|ães|ãos|es|s)$/i, '');
+  // Prefixos arbitrários confundem intenções: “célula” não é “celular” e
+  // “média” não é “mediana”. Aceitamos somente flexões curtas ou um typo.
+  return singular(a) === singular(b) || differsByAtMostOneCharacter(a, b);
+};
 
 // Perguntas de alta frequência ficam determinísticas. Isso evita que uma
 // pergunta curta, com poucas palavras úteis, seja entregue ao conceito errado
@@ -397,7 +414,9 @@ export function answerFromKnowledge(question) {
   const continuationMarker = q.lastIndexOf(' continuacao ');
   const followupQuestion = continuationMarker >= 0 ? q.slice(continuationMarker + ' continuacao '.length) : q;
   const contextualFollowUp = continuationMarker >= 0;
-  const followup = contextualFollowUp || /^(e um exemplo|me da um exemplo|da um exemplo|me mostra outro exemplo|mostra outro exemplo|exemplo|por exemplo|explica melhor|explica de novo|explica de um jeito simples|me explica (mais detalhes|melhor|de novo|de um jeito simples|isso)|nao entendi|mais simples|de um jeito simples|de outro jeito|outro jeito|explica como se eu fosse crianca|mais detalhes|aprofund[a-z]*|continua|resume|resuma|faz um resumo|resumo|por que|porque|como assim|qual a relacao|o que isso significa|me fala mais)\b/.test(followupQuestion);
+  const genericFollowup = /^(e um exemplo|me da um exemplo|da um exemplo|me mostra outro exemplo|mostra outro exemplo|exemplo|por exemplo|explica melhor|explica de novo|explica de um jeito simples|me explica (mais detalhes|melhor|de novo|de um jeito simples|isso)|nao entendi|mais simples|de um jeito simples|de outro jeito|outro jeito|explica como se eu fosse crianca|mais detalhes|aprofund[a-z]*|continua|resume|resuma|faz um resumo|resumo|me fala mais)\b/.test(followupQuestion);
+  const referencesPrevious = /\b(isso|isso acontece|essa|esse|ele|ela|aquilo|o que eu perguntei|essa parte)\b/.test(followupQuestion);
+  const followup = contextualFollowUp || genericFollowup || (referencesPrevious && /^(por que|porque|como assim|qual a relacao|o que isso significa)\b/.test(followupQuestion));
   if (followup && lastKnowledgeEntry) {
     const key = norm(lastKnowledgeEntry.title).replace(/ /g, ' ');
     if (/\b(exemplo|por exemplo)\b/.test(followupQuestion)) return lastKnowledgeEntry.example || EXAMPLES[key] || 'Um exemplo relacionado a ' + lastKnowledgeEntry.title + ': pense em uma situação cotidiana em que esse conceito aparece. ' + lastKnowledgeEntry.answer;

@@ -18,6 +18,14 @@ const cases = [
   ['qual é o maior planeta?', /Júpiter/],
   ['qual é a fórmula da água?', /H₂O/],
   ['quanto é 2 + 2?', /2 \+ 2 = 4/],
+  ['como falar em público?', /falar em público|apresentação/i],
+  ['o que faço quando não consigo dormir?', /dormir|sono/i],
+  ['por que o céu muda de cor?', /atmosfera|azul/i],
+  ['qual a diferença entre mas e mais?', /contraste|quantidade/i],
+  ['como limpar o celular?', /armazenamento|arquivos/i],
+  ['como calcular uma média?', /média aritmética|soma|divide/i],
+  ['me ajuda a estudar matemática', /matemática|dúvida|exemplo/i],
+  ['como organizar meu quarto?', /quarto|bagunça|objetos/i],
 ];
 
 assert.ok(getKnowledgeStats().topics >= 324, 'a base expandida deve permanecer carregada');
