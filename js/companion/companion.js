@@ -13,6 +13,7 @@ import { answerFromKnowledge, getKnowledgeStats } from './knowledge-base.js';
 import { answerFromProjectKnowledge } from './project-knowledge.js';
 import { handleMusicCommand } from './music-assistant.js';
 import { classifyWakeUtterance, isLikelySpeechEcho as isSpeechEcho, VOICE_CONVERSATION_IDLE_MS } from './voice-session.js';
+import { addLearnedReply, findLearnedReply, learnedReplyStats, removeLearnedReplyForQuestion, removeLearnedRepliesForProfile, sanitizeLearnedReplies } from './reply-learner.js';
 
 const LEGACY_STORAGE_REF = doc(getFirestore(), 'companion', 'pestinha-v1');
 let STORAGE_REF = LEGACY_STORAGE_REF;
@@ -34,6 +35,7 @@ const DEFAULT_STATE = Object.freeze({
   curiosity: 62,
   interactions: 0,
   learnedTopics: {},
+  learnedReplies: [],
   memories: [],
   messages: [],
   rememberConversation: false,
@@ -124,6 +126,12 @@ function classifyTopics(value) {
   return Object.entries(TOPIC_RULES).filter(([, rule]) => rule.test(text)).map(([topic]) => topic);
 }
 
+function learningProfileKey() {
+  // Sessões autenticadas usam o identificador de conta; sem sessão, o perfil
+  // selecionado mantém Pietro e Emilly isolados no armazenamento local.
+  return remoteUserId || `local:${normalizeText(state.activeSpeaker) || 'pietro'}`;
+}
+
 function defaultWelcome() {
   return {
     role: 'assistant',
@@ -200,6 +208,7 @@ async function loadState() {
         interactions: Math.max(0, Math.floor(Number(loaded.interactions) || 0)),
         brainSeed: seed,
         memories: Array.isArray(loaded.memories) ? loaded.memories.slice(-MAX_MEMORIES) : [],
+        learnedReplies: sanitizeLearnedReplies(loaded.learnedReplies, remoteUserId || undefined),
         messages: loaded.rememberConversation && Array.isArray(loaded.messages) ? loaded.messages.slice(-MAX_SAVED_MESSAGES) : [],
         learnedTopics: loaded.learnedTopics && typeof loaded.learnedTopics === 'object' && !Array.isArray(loaded.learnedTopics) ? loaded.learnedTopics : {},
         importedSources: Array.isArray(loaded.importedSources) ? loaded.importedSources : [],
@@ -230,6 +239,7 @@ function serializableState() {
     ...state,
     memories: state.memories.slice(-MAX_MEMORIES),
     messages: state.messages.slice(-MAX_SAVED_MESSAGES),
+    learnedReplies: sanitizeLearnedReplies(state.learnedReplies, remoteUserId || undefined),
     brainWeights: brain.exportWeights(),
     brainTrainingEvents: brain.getStats().trainingEvents,
     brainSeed: brain.seed,
@@ -504,6 +514,9 @@ function responseFor(question) {
     return answerFromMemories(contextualQuestion);
   }
 
+  const learned = findLearnedReply(question, state.learnedReplies, { profile: learningProfileKey() });
+  if (learned) return learned.answer;
+
   // A base de conhecimento precisa receber primeiro as continuações curtas
   // ("exemplo", "resume", "por quê?") para manter o conceito anterior.
   const projectAnswer = answerFromProjectKnowledge(question);
@@ -567,10 +580,11 @@ function renderChat() {
       if (message.feedbackGiven) {
         const note = document.createElement('small');
         note.className = 'nt-feedback-note';
-        note.textContent = 'Obrigado pelo feedback. Já ajustei meu aprendizado. 💛';
+        note.textContent = 'Obrigado pelo feedback. Meu aprendizado foi atualizado. 💛';
         feedback.appendChild(note);
       } else {
-        feedback.innerHTML = `<span>Minha resposta ajudou?</span><button type="button" data-action="feedback" data-value="good" data-message="${escapeHTML(message.id)}">Sim 💛</button><button type="button" data-action="feedback" data-value="bad" data-message="${escapeHTML(message.id)}">Ainda não</button>`;
+        const consentHint = message.learnable === false ? '' : ' “Sim” guarda pergunta e resposta no perfil ativo.';
+        feedback.innerHTML = `<span>Minha resposta ajudou?${consentHint}</span><button type="button" data-action="feedback" data-value="good" data-message="${escapeHTML(message.id)}">Sim 💛</button><button type="button" data-action="feedback" data-value="bad" data-message="${escapeHTML(message.id)}">Ainda não</button>`;
       }
       item.appendChild(feedback);
     }
@@ -713,10 +727,12 @@ function renderBrainStats() {
   const neurons = document.getElementById('nt-companion-neurons');
   const synapses = document.getElementById('nt-companion-synapses');
   const learned = document.getElementById('nt-companion-learned');
+  const learnedReplies = document.getElementById('nt-companion-learned-replies');
   const topics = document.getElementById('nt-companion-topics');
   if (neurons) neurons.textContent = String(stats.neurons);
   if (synapses) synapses.textContent = stats.synapses.toLocaleString('pt-BR');
   if (learned) learned.textContent = String(stats.trainingEvents);
+  if (learnedReplies) learnedReplies.textContent = String(learnedReplyStats(state.learnedReplies, learningProfileKey()).examples);
   if (topics) {
     const sorted = Object.entries(state.learnedTopics || {}).filter(([, value]) => value > 0.5).sort((a, b) => b[1] - a[1]).slice(0, 5);
     topics.textContent = sorted.length ? sorted.map(([key]) => key[0].toUpperCase() + key.slice(1)).join(' · ') : 'Ainda estou conhecendo os assuntos de vocês.';
@@ -1081,7 +1097,7 @@ async function submitQuestion(rawText, fromVoice = false) {
       const reply = sent
         ? 'Convite enviado! Quando ela entrar no Nosso-tempo, vai receber o aviso e poderá abrir o vídeo no Cinema em Dupla. 🎬'
         : 'Não consegui enviar o convite agora. Confere se você está conectado à sua conta e tenta novamente.';
-      createMessage('assistant', reply, { questionSignals: signals, questionText: question });
+      createMessage('assistant', reply, { questionSignals: signals, questionText: question, learnable: false });
       showReplyBubble(reply);
       if (state.speakResponses) speak(reply);
       return;
@@ -1091,7 +1107,7 @@ async function submitQuestion(rawText, fromVoice = false) {
   try {
     const musicResult = await handleMusicCommand(question);
     if (musicResult?.handled) {
-      createMessage('assistant', musicResult.reply, { questionSignals: signals, questionText: question });
+      createMessage('assistant', musicResult.reply, { questionSignals: signals, questionText: question, learnable: false });
       showReplyBubble(musicResult.reply);
       if (state.speakResponses) speak(musicResult.reply);
       renderBrainStats();
@@ -1288,14 +1304,41 @@ function handleFeedback(button) {
   const id = button.dataset.message;
   const message = chatMessages.find(item => item.id === id);
   if (!message?.questionSignals || message.feedbackGiven) return;
-  message.feedbackGiven = true;
   const good = button.dataset.value === 'good';
+  let learnedReplySaved = false;
+  let learnedReplyRemoved = false;
+  if (message.learnable !== false && message.questionText && message.text) {
+    if (good) {
+      state.learnedReplies = addLearnedReply(state.learnedReplies, {
+        profile: learningProfileKey(), question: message.questionText, answer: message.text,
+      });
+      learnedReplySaved = true;
+    } else {
+      const correction = window.prompt('Se quiser, escreva uma resposta que teria ajudado. Se enviar, a pergunta e a correção serão guardadas no perfil ativo para perguntas parecidas. Deixe vazio ou cancele para não guardar texto.');
+      if (correction?.trim()) {
+        state.learnedReplies = addLearnedReply(state.learnedReplies, {
+          profile: learningProfileKey(), question: message.questionText, answer: correction,
+        });
+        learnedReplySaved = true;
+      } else {
+        const previousCount = state.learnedReplies.length;
+        state.learnedReplies = removeLearnedReplyForQuestion(state.learnedReplies, {
+          profile: learningProfileKey(), question: message.questionText,
+        });
+        learnedReplyRemoved = state.learnedReplies.length < previousCount;
+      }
+    }
+  }
+  message.feedbackGiven = true;
   brain.reward(message.questionSignals, good ? 0.85 : -0.55);
   updateLearnedTopics(message.questionTopics || [], good ? 1.5 : -0.35);
   state.bond = clampNumber(state.bond + (good ? 1 : 0), 0, 100);
   state.interactions++;
   button.parentElement.querySelectorAll('button').forEach(item => { item.disabled = true; });
-  const feedbackText = good ? 'Obrigado por me ensinar! Vou reforçar esse caminho. 💛' : 'Obrigado por avisar. Vou ajustar essa associação e continuar aprendendo.';
+  const feedbackText = learnedReplySaved
+    ? `Obrigado por me ensinar! Guardei este exemplo no perfil ${state.activeSpeaker} para perguntas parecidas. 💛`
+    : good ? 'Obrigado pelo feedback! Reforcei a associação neural; nenhuma resposta foi guardada como exemplo textual.'
+      : learnedReplyRemoved ? 'Obrigado por avisar. Removi o exemplo anterior desta pergunta e ajustei a associação neural.' : 'Obrigado por avisar. Ajustei a associação neural; nenhuma correção foi guardada.';
   const note = document.createElement('small');
   note.className = 'nt-feedback-note';
   note.textContent = feedbackText;
@@ -1306,8 +1349,9 @@ function handleFeedback(button) {
 
 function exportCompanionBackup() {
   const payload = {
-    format: 'nosso-tempo-companion-backup-v2',
+    format: 'nosso-tempo-companion-backup-v3',
     exportedAt: new Date().toISOString(),
+    profileKey: learningProfileKey(),
     name: state.name,
     activeSpeaker: state.activeSpeaker,
     memories: state.memories.slice(-MAX_MEMORIES),
@@ -1317,6 +1361,7 @@ function exportCompanionBackup() {
     brainWeights: brain.exportWeights(),
     brainTrainingEvents: brain.getStats().trainingEvents,
     brainSeed: brain.seed,
+    learnedReplies: sanitizeLearnedReplies(state.learnedReplies, learningProfileKey()),
   };
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
@@ -1334,8 +1379,11 @@ async function importCompanionBackup(file) {
   if (!file) return;
   if (file.size > 1_500_000) throw new Error('Esse arquivo é grande demais para um backup do Pestinha.');
   const backup = JSON.parse(await file.text());
-  if (!['nosso-tempo-companion-backup-v1', 'nosso-tempo-companion-backup-v2'].includes(backup?.format) || !Array.isArray(backup.memories)) {
+  if (!['nosso-tempo-companion-backup-v1', 'nosso-tempo-companion-backup-v2', 'nosso-tempo-companion-backup-v3'].includes(backup?.format) || !Array.isArray(backup.memories)) {
     throw new Error('O arquivo não parece ser um backup válido do Pestinha.');
+  }
+  if (backup.profileKey && backup.profileKey !== learningProfileKey()) {
+    throw new Error('Este backup pertence a outro perfil. Troque para a conta/perfil correspondente antes de importar; nenhum dado foi alterado.');
   }
   const imported = backup.memories.slice(-MAX_MEMORIES).map(memory => ({
     id: String(memory?.id || `import-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`).slice(0, 140),
@@ -1359,10 +1407,19 @@ async function importCompanionBackup(file) {
     existingContent.add(fingerprint);
   }
   state.memories = [...state.memories, ...fresh].slice(-MAX_MEMORIES);
+  let importedLearningCount = 0;
+  if (Array.isArray(backup.learnedReplies)) {
+    for (const example of sanitizeLearnedReplies(backup.learnedReplies, learningProfileKey())) {
+      state.learnedReplies = addLearnedReply(state.learnedReplies, {
+        profile: learningProfileKey(), question: example.question, answer: example.answer, now: example.createdAt,
+      });
+      importedLearningCount++;
+    }
+  }
   if (backup.learnedTopics && typeof backup.learnedTopics === 'object' && !Array.isArray(backup.learnedTopics)) {
     state.learnedTopics = { ...state.learnedTopics, ...Object.fromEntries(Object.entries(backup.learnedTopics).slice(0, 40).map(([key, value]) => [String(key).slice(0, 40), Math.max(0, Math.min(10000, Number(value) || 0))])) };
   }
-  if (backup.format === 'nosso-tempo-companion-backup-v2' && Array.isArray(backup.brainWeights) && backup.brainWeights.length === SYNAPSE_COUNT && backup.brainWeights.every(value => Number.isFinite(Number(value)))) {
+  if (backup.format !== 'nosso-tempo-companion-backup-v1' && Array.isArray(backup.brainWeights) && backup.brainWeights.length === SYNAPSE_COUNT && backup.brainWeights.every(value => Number.isFinite(Number(value)))) {
     const seed = Number(backup.brainSeed) >>> 0 || createBrainSeed();
     const trainingEvents = Math.max(0, Math.min(1_000_000, Math.floor(Number(backup.brainTrainingEvents) || 0)));
     brain = new SpikingBrain(backup.brainWeights, trainingEvents, seed);
@@ -1390,7 +1447,7 @@ async function importCompanionBackup(file) {
   renderMemories();
   renderBrainStats();
   scheduleSave();
-  createMessage('assistant', `Backup importado. Acrescentei ${fresh.length} lembranças novas; os registros repetidos foram ignorados. 📚`);
+  createMessage('assistant', `Backup importado. Acrescentei ${fresh.length} lembranças e ${importedLearningCount} exemplo(s) textual(is); registros repetidos foram atualizados. 📚`);
 }
 
 function createWidget() {
@@ -1486,15 +1543,17 @@ function createWidget() {
         <div class="nt-brain-card">
           <div class="nt-brain-orbit" aria-hidden="true"><span>🧠</span><i></i><i></i><i></i></div>
           <strong>Rede neural pulsada local</strong>
-          <p>Neurônios LIF com conexões recorrentes e pesos que se ajustam com as interações e avaliações de vocês.</p>
+          <p>Neurônios LIF com conexões recorrentes: o feedback e as ações de cuidado ajustam pesos; conversas sem avaliação não são treino reforçado.</p>
         </div>
         <div class="nt-brain-stats">
           <div><strong id="nt-companion-neurons">470</strong><small>neurônios</small></div>
           <div><strong id="nt-companion-synapses">5.640</strong><small>sinapses</small></div>
           <div><strong id="nt-companion-learned">0</strong><small>reforços neurais</small></div>
+          <div><strong id="nt-companion-learned-replies">0</strong><small>exemplos k‑NN</small></div>
         </div>
         <div class="nt-brain-topics"><span>Assuntos reconhecidos</span><p id="nt-companion-topics">Ainda estou conhecendo os assuntos de vocês.</p></div>
-        <p class="nt-brain-explanation">A rede neural controla tendências de reação. A conversa não é premiada automaticamente: os pesos mudam com avaliações de vocês e interações de cuidado. As respostas em português, por enquanto, são construídas consultando as histórias guardadas; este módulo não é um modelo de linguagem generativo como o ChatGPT.</p>
+        <p class="nt-brain-explanation">As respostas de texto ainda vêm das regras e bases locais; o LIF ajusta tendências de reação, não escreve frases. O classificador supervisionado TF‑IDF + k‑NN aprende por exemplos: “Sim” guarda pergunta e resposta no perfil atual; “Ainda não” permite enviar uma correção ou, sem texto, remove um exemplo anterior para a mesma pergunta, se houver. Exemplos de um perfil não são usados no outro. Este aprendizado não treina um LLM nem envia prompts a um modelo generativo; o estado segue o mecanismo de armazenamento/sincronização já usado pelo perfil autenticado.</p>
+        <button class="nt-companion-secondary" type="button" data-action="clear-learned-replies">Apagar exemplos textuais deste perfil</button>
         <button class="nt-companion-secondary" type="button" data-action="reset-brain">Reiniciar aprendizado neural</button>
       </div>
       <footer class="nt-companion-footer">
@@ -1597,6 +1656,14 @@ function bindEvents() {
         scheduleSave();
         createMessage('assistant', 'Reiniciei os pesos do meu cérebro. As lembranças continuam guardadas; vou aprender novas associações a partir de agora.');
       }
+    } else if (action === 'clear-learned-replies') {
+      const count = learnedReplyStats(state.learnedReplies, learningProfileKey()).examples;
+      if (count && window.confirm(`Apagar ${count} exemplo(s) textual(is) aprendido(s) do perfil ${state.activeSpeaker}? Isso não apaga as memórias nem os dados da outra conta.`)) {
+        state.learnedReplies = removeLearnedRepliesForProfile(state.learnedReplies, learningProfileKey());
+        renderBrainStats();
+        scheduleSave();
+        createMessage('assistant', 'Apaguei os exemplos textuais aprendidos deste perfil. As outras memórias e perfis continuam intactos.');
+      }
     }
   });
 
@@ -1667,6 +1734,7 @@ function bindEvents() {
     state.activeSpeaker = ['Pietro', 'Emilly', 'Pietro e Emilly'].includes(event.target.value) ? event.target.value : 'Pietro';
     const authorSelect = document.getElementById('nt-companion-story-author');
     if (authorSelect && state.activeSpeaker !== 'Pietro e Emilly') authorSelect.value = state.activeSpeaker;
+    renderBrainStats();
     scheduleSave();
   });
   document.getElementById('nt-companion-backup-file').addEventListener('change', async event => {

@@ -62,3 +62,11 @@ Os testes automatizados não substituem testes reais em Chrome/Edge/Firefox, HTT
 A conversa local acompanha até os últimos turnos salvos quando a pessoa ativa a opção de lembrar conversa. Perguntas como “por quê?”, “explica melhor”, confirmações, correções e mudanças de assunto recebem tratamento conversacional; assuntos pessoais consultam o caderno local. A voz continua opt-in e a música continua podendo usar a busca oficial do YouTube.
 
 O aprendizado continua verificável: feedback ajusta pesos e pontuações locais persistentes, e a base de conhecimento pode ser revisada com fatos novos. Isso melhora o comportamento local, mas não é treinamento permanente de um modelo GPT.
+
+## Aprendizado supervisionado de respostas
+
+Além da rede LIF (que ajusta tendências de reação, não escreve frases), o Pestinha agora mantém um classificador local de exemplos supervisionados: vetorização TF‑IDF das perguntas e busca/votação por k vizinhos mais próximos, com cosseno. Ao avaliar **Sim**, a pessoa escolhe guardar aquele par pergunta/resposta no perfil ativo; ao avaliar **Ainda não**, pode fornecer uma correção opcional. Se cancelar ou deixar vazio, nenhum texto novo é guardado e um exemplo previamente aprovado para a mesma pergunta é removido, se existir. Os exemplos servem para responder a perguntas suficientemente parecidas; com correspondência fraca, o classificador se abstém e o Pestinha segue para as regras/bases locais.
+
+São mantidos no máximo 80 exemplos por estado, com limite de tamanho por pergunta/resposta. Com autenticação, exemplos sincronizados são filtrados pelo identificador da conta, usando o armazenamento privado existente; sem autenticação, o conjunto local é separado pela seleção de perfil no navegador. O painel permite apagar os exemplos do perfil atual. O backup v3 inclui somente os exemplos do perfil exportado e um backup v3 de outro perfil é recusado. A interface explica que isso não treina nem chama um LLM/ChatGPT; são exemplos aprovados que influenciam a recuperação de resposta.
+
+Teste unitário específico: `node tests/companion-reply-learner-smoke.mjs` verifica similaridade, abstenção, atualização de exemplo, persistência e isolamento entre Pietro e Emilly.
