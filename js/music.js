@@ -214,6 +214,7 @@ export function playExternalTrack(track) {
   if (!track || !/^[a-zA-Z0-9_-]{11}$/.test(String(track.ytId || ''))) return false;
   const normalized = { name: String(track.name || 'Música').slice(0, 120), artist: String(track.artist || 'YouTube').slice(0, 80), ytId: String(track.ytId) };
   if (!ytReady || !ytPlayer) {
+    pendingIdx = null;
     pendingExternalTrack = normalized;
     loadYTApi();
     showToast('⏳ Carregando o player para reproduzir a faixa escolhida...');
@@ -239,9 +240,11 @@ export function resumeMusic() {
 
 export function playTrack(idx) {
   if (!ytReady || !ytPlayer) {
+    pendingExternalTrack = null;
     pendingIdx = idx;
     const track = activePlaylist[idx];
     if (track) _updateBarUI(track);
+    loadYTApi();
     showToast('⏳ Carregando player...');
     return;
   }
@@ -259,7 +262,14 @@ export function playPrev() {
 }
 
 export function togglePlayPause() {
-  if (!ytPlayer || !ytReady) return;
+  if (!ytPlayer || !ytReady) {
+    if (!pendingExternalTrack && pendingIdx === null) pendingIdx = currentIdx >= 0 ? currentIdx : 0;
+    const pendingTrack = pendingIdx === null ? null : activePlaylist[pendingIdx];
+    if (pendingTrack) _updateBarUI(pendingTrack);
+    loadYTApi();
+    showToast('⏳ Carregando player...');
+    return;
+  }
   try {
     const state = ytPlayer.getPlayerState();
     if (state === YT.PlayerState.PLAYING) {
@@ -281,7 +291,13 @@ export function playCustomYT() {
   if (!link) return;
   const id = _getYtId(link);
   if (!id)          { showToast('⚠️ Link inválido! Cole um link do YouTube.', 3500); return; }
-  if (!ytReady || !ytPlayer) { showToast('⏳ Aguarda um segundo...'); return; }
+  if (!ytReady || !ytPlayer) {
+    pendingIdx = null;
+    pendingExternalTrack = { name: 'Música personalizada', artist: '', ytId: id };
+    loadYTApi();
+    showToast('⏳ Carregando o player para reproduzir sua música...');
+    return;
+  }
 
   const area = document.getElementById('yt-embed-area');
   if (area) {

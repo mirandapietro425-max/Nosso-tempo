@@ -44,7 +44,7 @@ window.showToast = showToast;
 
 // ── Music ──
 import {
-  loadYTApi, renderPlaylist, renderMiniPlayerList,
+  renderPlaylist, renderMiniPlayerList,
   playTrack, playNext, playPrev, togglePlayPause, playCustomYT,
   toggleMiniPlayer, initMiniPlayerClickOutside, exposeGlobals as exposeMusicGlobals,
   setEventPlaylist,
@@ -57,21 +57,6 @@ import { initVisualPreferences } from './visual-preferences.js';
 // ── Stickers (figurinhas) ──
 import { STICKERS as _STICKERS_DATA } from './stickers.js';
 window._STICKERS = _STICKERS_DATA;
-// ── Pré-carrega imagens das figurinhas em background após o load ──
-// Garante que o mood picker abre instantaneamente, sem esperar rede
-window.addEventListener('load', () => {
-  // Pequeno delay para não competir com recursos críticos da página
-  setTimeout(() => {
-    const allStickers = Object.values(window._STICKERS || {}).flat();
-    allStickers.forEach(s => {
-      if (s.file) {
-        const img = new Image();
-        img.src = s.file; // navegador cacheia silenciosamente
-      }
-    });
-  }, 2000);
-});
-
 
 // ── Núcleo pequeno (fica no caminho inicial) ──
 import { initHome, awardCoins as _awardCoins } from './home.js';
@@ -84,6 +69,11 @@ window.awardCoins = _awardCoins;
    Cada Promise é cacheada para impedir downloads e inicializações duplicadas.
    ════════════════════════════════════════════ */
 const deferredFeatures = new Map();
+const initializedFeatures = new Set();
+const featureTargets = new Map();
+const featureIntentNotices = new Set();
+const featureLoadQueue = [];
+let featureLoadActive = false;
 let activeEventId = null;
 const featureDefinitions = {
   experience: { load: () => import('./experience.js'), init: m => { m.setExperienceMotionMode(document.body?.dataset.motion || 'normal'); m.initExperience(activeEventId); } },
@@ -106,24 +96,103 @@ const featureDefinitions = {
   passport: { load: () => import('./date-passport.js'), init: m => m.initDatePassport(db) },
 };
 
-function loadFeature(name) {
-  if (deferredFeatures.has(name)) return deferredFeatures.get(name);
+function prioritizeQueuedFeature(name) {
+  const index = featureLoadQueue.findIndex(job => job.name === name);
+  if (index > 0) featureLoadQueue.unshift(featureLoadQueue.splice(index, 1)[0]);
+}
+
+function pumpFeatureLoadQueue() {
+  if (featureLoadActive) return;
+  const job = featureLoadQueue.shift();
+  if (!job) return;
+  featureLoadActive = true;
+  Promise.resolve().then(job.run).then(job.resolve, job.reject).finally(() => {
+    featureLoadActive = false;
+    pumpFeatureLoadQueue();
+  });
+}
+
+function setFeatureBusy(name, busy) {
+  const target = featureTargets.get(name);
+  if (!target) return;
+  if (busy) target.setAttribute('aria-busy', 'true');
+  else target.removeAttribute('aria-busy');
+}
+
+function loadFeature(name, { priority = false } = {}) {
+  if (deferredFeatures.has(name)) {
+    if (priority) prioritizeQueuedFeature(name);
+    return deferredFeatures.get(name);
+  }
   const definition = featureDefinitions[name];
   if (!definition) return Promise.reject(new Error(`Módulo desconhecido: ${name}`));
-  const promise = definition.load().then(module => Promise.resolve(definition.init(module)).then(() => module)).catch(error => {
-    deferredFeatures.delete(name);
-    console.error(`[lazy:${name}]`, error);
-    return null;
+
+  let resolvePromise;
+  let rejectPromise;
+  const promise = new Promise((resolve, reject) => {
+    resolvePromise = resolve;
+    rejectPromise = reject;
   });
   deferredFeatures.set(name, promise);
+  setFeatureBusy(name, true);
+  featureLoadQueue.push({
+    name,
+    resolve: resolvePromise,
+    reject: rejectPromise,
+    run: async () => {
+      try {
+        const module = await definition.load();
+        await definition.init(module);
+        initializedFeatures.add(name);
+        setFeatureBusy(name, false);
+        return module;
+      } catch (error) {
+        deferredFeatures.delete(name);
+        setFeatureBusy(name, false);
+        console.error(`[lazy:${name}]`, error);
+        showToast(`Não consegui carregar esta área agora. Tente novamente.`, 3500);
+        return null;
+      }
+    },
+  });
+  if (priority) prioritizeQueuedFeature(name);
+  pumpFeatureLoadQueue();
   return promise;
 }
 
 window._ensureSiteFeature = name => name === 'watchparty' ? loadFeature(name) : Promise.resolve(null);
 
-function observeFeature(selector, name, { rootMargin = '240px' } = {}) {
+function requestFeatureFromIntent(name) {
+  if (!initializedFeatures.has(name) && !featureIntentNotices.has(name)) {
+    featureIntentNotices.add(name);
+    showToast('Preparando esta área…', 1800);
+  }
+  const pending = loadFeature(name, { priority: true });
+  pending.finally(() => featureIntentNotices.delete(name));
+  return pending;
+}
+
+function observeFeature(selector, name, { rootMargin = '560px 0px' } = {}) {
   const target = document.querySelector(selector);
   if (!target) return;
+  featureTargets.set(name, target);
+  target.addEventListener('focusin', () => { void loadFeature(name, { priority: true }); });
+  target.addEventListener('click', event => {
+    if (initializedFeatures.has(name)) return;
+    const link = event.target.closest?.('a[href^="#"]');
+    const destination = link?.hash ? document.getElementById(link.hash.slice(1)) : null;
+    if (destination && !target.contains(destination)) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    void requestFeatureFromIntent(name);
+  }, true);
+  target.addEventListener('keydown', event => {
+    if (initializedFeatures.has(name) || !['Enter', ' ', 'Spacebar'].includes(event.key)) return;
+    if (event.target.closest?.('input, textarea, select')) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    void requestFeatureFromIntent(name);
+  }, true);
   if (!('IntersectionObserver' in window)) { void loadFeature(name); return; }
   const observer = new IntersectionObserver(entries => {
     if (!entries.some(entry => entry.isIntersecting)) return;
@@ -132,6 +201,16 @@ function observeFeature(selector, name, { rootMargin = '240px' } = {}) {
   }, { rootMargin });
   observer.observe(target);
 }
+
+document.addEventListener('click', event => {
+  const link = event.target.closest?.('a[href^="#"]');
+  if (!link?.hash) return;
+  const destination = document.getElementById(link.hash.slice(1));
+  if (!destination) return;
+  featureTargets.forEach((target, name) => {
+    if (target === destination || target.contains(destination)) void loadFeature(name, { priority: true });
+  });
+}, true);
 
 function scheduleIdleFeature(name, delay = 900) {
   window.setTimeout(() => {
@@ -296,7 +375,6 @@ scheduleIdleFeature('anniversaries', 3000);
 /* ════════════════════════════════════════════
    MUSIC
    ════════════════════════════════════════════ */
-loadYTApi();
 exposeMusicGlobals();
 renderPlaylist();
 renderMiniPlayerList();
