@@ -1,5 +1,5 @@
 /*
- * Busca local de memórias do Pestinha.
+ * Busca local de memórias do Soso.
  * Recuperação lexical ponderada (BM25 simplificado) + expansões semânticas
  * explícitas em português. Não usa rede, embeddings remotos ou serviço externo.
  */

@@ -58,11 +58,11 @@ const nextTurn = () => Promise.resolve();
 await nextTurn();
 const playlistStart = music.getMusicPlaylist().length;
 
-// Perguntas, mesmo dirigidas ao Pestinha, nunca devem executar comandos.
+// Perguntas, mesmo dirigidas ao Soso, nunca devem executar comandos.
 for (const question of [
   'Como adiciono Photograph?',
-  'Pestinha, como adiciona Photograph?',
-  'Pestinha, adiciona Photograph?',
+  'Soso, como adiciona Photograph?',
+  'Soso, adiciona Photograph?',
   'Qual a diferença entre adicionar e tocar música?',
 ]) {
   const result = await assistant.handleMusicCommand(question);
@@ -72,7 +72,7 @@ assert.equal(playerCalls.loaded.length, 0, 'perguntas não podem tocar faixas');
 assert.equal(music.getMusicPlaylist().length, playlistStart, 'perguntas não podem alterar a playlist');
 
 // Adicionar: altera playlist e persistência, sem chamar o player.
-const added = await assistant.handleMusicCommand('Pestinha, adiciona Photograph');
+const added = await assistant.handleMusicCommand('Soso, adiciona Photograph');
 assert.equal(added.handled, true);
 assert.match(added.reply, /sem começar a tocar/);
 assert.equal(music.getMusicPlaylist().length, playlistStart + 1);
@@ -138,4 +138,4 @@ assert.match(removed.reply, /Removi/);
 assert.equal(music.getMusicPlaylist().length, beforeRemoval - 1);
 assert.ok(!music.getMusicPlaylist().some(track => track.ytId === photo.ytId));
 
-console.log('OK — integração real Pestinha ↔ music.js: perguntas sem ação, adicionar sem tocar, tocar sem adicionar, adicionar+tocar com escolha, pesquisa sem tocar, controles e remoção confirmada.');
+console.log('OK — integração real Soso ↔ music.js: perguntas sem ação, adicionar sem tocar, tocar sem adicionar, adicionar+tocar com escolha, pesquisa sem tocar, controles e remoção confirmada.');

@@ -29,7 +29,7 @@
    BUG-R:  todos os domínios de streaming PT-BR em externalHosts.
    ═══════════════════════════════════════════════ */
 
-const CACHE_VERSION = 'v104'; // Cinema em Dupla remoto e notificações push
+const CACHE_VERSION = 'v105'; // Atualiza módulos do Soso e estilos do Mural de Estudos
 const CACHE_STATIC  = `pe-static-${CACHE_VERSION}`;
 const CACHE_DYNAMIC = `pe-dynamic-${CACHE_VERSION}`;
 const CACHE_IMAGES  = `pe-images-${CACHE_VERSION}`;
@@ -96,6 +96,11 @@ const STATIC_ASSETS = [
   '/js/watchparty.js',
   '/js/watchparty-remote.js',
   '/js/companion/knowledge-base.js',
+  '/js/companion/behavior-model.js',
+  '/js/companion/correction-learning.js',
+  '/js/companion/site-actions.js',
+  '/js/companion/study-intent.js',
+  '/js/companion/radar-knowledge.js',
 ];
 
 // ── INSTALL ──

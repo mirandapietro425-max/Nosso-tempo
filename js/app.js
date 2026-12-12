@@ -6,6 +6,7 @@
 // ── Persistência local ──
 import { getFirestore, doc, getDoc, setDoc, onSnapshot } from './local-db.js';
 import { optimizeImageFile, fileToDataURL } from './local-media.js';
+import { applyPhotoEffect, getPhotoEffects } from './photo-effects.js';
 import { initDataManager } from './data-manager.js';
 
 // ── Config ──
@@ -672,6 +673,8 @@ window.bloquearMural    = bloquearMural;
    ════════════════════════════════════════════ */
 let muralAuthor = 'Pietro';
 let _muralPhotoUrl = null;
+let _muralPhotoFile = null;
+let _muralPhotoEffect = 'natural';
 let _uploadingMuralPhoto = false;
 
 async function getMural() {
@@ -771,12 +774,22 @@ async function uploadMuralPhoto(file) {
   const previewEl = document.getElementById('mural-photo-preview');
   if (statusEl) statusEl.textContent = '⏳ Preparando para salvar neste aparelho...';
   try {
-    const compressed = await optimizeImageFile(file);
+    _muralPhotoFile = file;
+    const effected = await applyPhotoEffect(file, _muralPhotoEffect);
+    const compressed = await optimizeImageFile(effected);
     _muralPhotoUrl = await fileToDataURL(compressed, { maxBytes: 10 * 1024 * 1024 });
-    if (statusEl) statusEl.textContent = '✅ Foto pronta para salvar!';
+    if (statusEl) statusEl.textContent = '✅ Foto pronta para salvar neste aparelho!';
     if (previewEl) {
-      previewEl.innerHTML = `<img src="${_muralPhotoUrl}" style="width:100%;max-height:160px;object-fit:cover;border-radius:12px;margin-top:0.5rem;">
+      const options = getPhotoEffects().map(effect => `<option value="${effect.id}" ${effect.id === _muralPhotoEffect ? 'selected' : ''}>${effect.label}</option>`).join('');
+      previewEl.innerHTML = `<img src="${_muralPhotoUrl}" alt="Prévia da foto com efeito ${_muralPhotoEffect}" style="width:100%;max-height:160px;object-fit:cover;border-radius:12px;margin-top:0.5rem;">
+        <label style="display:block;margin-top:0.5rem;font-size:0.82rem;color:#c9a9b0;">Efeito da foto
+          <select id="mural-photo-effect" style="margin-left:0.35rem;">${options}</select>
+        </label>
         <button onclick="removeMuralPhoto()" style="background:none;border:none;color:#e8536f;cursor:pointer;font-size:0.8rem;margin-top:0.3rem;">✕ Remover foto</button>`;
+      document.getElementById('mural-photo-effect')?.addEventListener('change', event => {
+        _muralPhotoEffect = getPhotoEffects().some(effect => effect.id === event.target.value) ? event.target.value : 'natural';
+        if (_muralPhotoFile) void uploadMuralPhoto(_muralPhotoFile);
+      });
     }
   } catch(e) {
     _muralPhotoUrl = null;
@@ -788,6 +801,8 @@ async function uploadMuralPhoto(file) {
 
 window.removeMuralPhoto = function() {
   _muralPhotoUrl = null;
+  _muralPhotoFile = null;
+  _muralPhotoEffect = 'natural';
   const statusEl = document.getElementById('mural-photo-status');
   const previewEl = document.getElementById('mural-photo-preview');
   if (statusEl) statusEl.textContent = '';

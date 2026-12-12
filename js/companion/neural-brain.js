@@ -1,7 +1,7 @@
 /*
- * Pestinha do Nosso-tempo — pequeno cérebro neural local.
+ * Soso do Nosso-tempo — pequeno cérebro neural local.
  * Implementação original em JavaScript inspirada no conceito de redes LIF
- * (leaky integrate-and-fire). Não é código portado do projeto Pestinha.
+ * (leaky integrate-and-fire). Não é código portado do projeto Soso.
  *
  * Arquitetura: 470 neurônios, conexões recorrentes esparsas e plasticidade
  * sináptica modulada por recompensa. Só os pesos aprendidos são persistidos.
