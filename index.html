@@ -199,6 +199,7 @@
   <link rel="stylesheet" href="css/mural.css?v=1">
   <link rel="stylesheet" href="css/performance.css?v=1">
   <link rel="stylesheet" href="css/art-direction.css?v=20261202-b">
+  <link rel="stylesheet" href="css/awards.css?v=2">
 </head>
 <body>
 <!-- ── BANNER EVENTO ── -->
@@ -328,6 +329,7 @@
   </h1>
   <p class="hero-subtitle">Uma história de amor que cresce a cada segundo ✨</p>
   <nav class="hero-actions" aria-label="Acessos rápidos">
+    <a class="hero-cta hero-cta-awards" href="#sec-awards"><span aria-hidden="true">🏆</span> Ver Casa Awards</a>
     <a class="hero-cta hero-cta-primary" href="#sec-carta"><span aria-hidden="true">💌</span> Ler nossa cartinha</a>
     <a class="hero-cta hero-cta-secondary" href="#sec-encontros"><span aria-hidden="true">✦</span> Planejar um encontro</a>
     <button class="hero-cta hero-cta-secondary" id="hero-open-soso" type="button"><span aria-hidden="true">🐾</span> Conversar com a Soso</button>
@@ -369,6 +371,7 @@
     <summary><span aria-hidden="true">＋</span> Explorar todas as áreas</summary>
     <nav class="hero-nav-secondary" aria-label="Todas as áreas">
       <a href="#sec-galeria">📸 Galeria</a><a href="#sec-estudos">📚 Estudos</a><a href="#sec-dueto">🎬 Cinema em Dupla</a>
+      <a href="#sec-awards">🏆 Casa Awards</a>
       <a href="#sec-fantasia">🌙 Fantasia</a><a href="#sec-calendario">📅 Calendário</a><a href="#sec-humor">😊 Humor</a>
       <a href="#sec-sonhos">🌟 Sonhos</a><a href="#sec-encontros">💌 Encontros</a><a href="#sec-mural">💬 Recados</a><a href="#sec-localizacao">📍 Localização</a>
       <a href="#sec-biblioteca">📚 Biblioteca</a><a href="#sec-jogos">🎮 Arcade</a><a href="#sec-album-memorias">📷 Álbum</a>
@@ -575,6 +578,81 @@
       <div class="timeline-event">Próximas memórias 🌟</div>
       <div class="timeline-desc">Muitos momentos incríveis ainda estão por vir.</div>
     </div>
+  </div>
+</section>
+
+<!-- ── CASA AWARDS ── -->
+<section id="sec-awards" aria-labelledby="sec-awards-title">
+  <div class="casa-awards__wrap">
+    <div class="casa-awards__masthead">
+      <span class="casa-awards__brand">Casa Awards</span>
+      <span class="casa-awards__edition">Edição 01 · Nosso Tempo</span>
+    </div>
+    <div class="casa-awards__intro">
+      <div class="casa-awards__copy">
+        <div class="section-label">Uma cerimônia feita de lembranças reais</div>
+        <h2 class="section-title" id="sec-awards-title">Os grandes prêmios da nossa <em>história</em></h2>
+        <p class="casa-awards__lead">Tapete de gala, brilho dourado e categorias que só fazem sentido para nós. Cada prêmio celebra um capítulo que já vivemos — e deixa espaço para todos os próximos.</p>
+      </div>
+      <aside class="casa-awards__spotlight" aria-label="Prêmio principal da edição">
+        <svg class="casa-awards__trophy" viewBox="0 0 112 120" aria-hidden="true" focusable="false">
+          <defs>
+            <linearGradient id="casa-awards-gold" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#fff0bf"/>
+              <stop offset=".48" stop-color="#e6c78b"/>
+              <stop offset="1" stop-color="#b88948"/>
+            </linearGradient>
+          </defs>
+          <path d="M34 13h44v25c0 17-10 31-22 36-12-5-22-19-22-36V13Z" fill="url(#casa-awards-gold)" stroke="#fff0bf" stroke-width="2"/>
+          <path d="M34 22H15v8c0 18 9 29 25 31M78 22h19v8c0 18-9 29-25 31" fill="none" stroke="url(#casa-awards-gold)" stroke-linecap="round" stroke-width="7"/>
+          <path d="M49 74v14l-12 12h38L63 88V74" fill="url(#casa-awards-gold)" stroke="#fff0bf" stroke-width="2" stroke-linejoin="round"/>
+          <rect x="27" y="101" width="58" height="8" rx="3" fill="url(#casa-awards-gold)" stroke="#fff0bf" stroke-width="2"/>
+          <path d="m56 27 3.1 6.3 7 .9-5.1 4.9 1.2 7-6.2-3.3-6.2 3.3 1.2-7-5.1-4.9 7-.9L56 27Z" fill="#fff9e8" opacity=".9"/>
+        </svg>
+        <span class="casa-awards__spotlight-label">Grande prêmio da casa</span>
+        <strong>A história que continua sendo escolhida</strong>
+        <small>Para Pietro &amp; Emilly · hoje e nos próximos capítulos</small>
+      </aside>
+    </div>
+    <div class="casa-awards__toolbar">
+      <div class="casa-awards__rule"><span>Os vencedores desta edição</span></div>
+      <div class="casa-awards__controls" role="group" aria-label="Controles da cerimônia">
+        <button class="awards-control" id="awards-ceremony-toggle" type="button" aria-pressed="false"><span aria-hidden="true">✧</span> Acender o salão</button>
+        <button class="awards-control awards-control--primary" id="awards-toggle-all" type="button" aria-expanded="false" aria-controls="awards-grid"><span aria-hidden="true">＋</span> Abrir todos</button>
+      </div>
+    </div>
+    <p class="casa-awards__status" id="awards-live-status" aria-live="polite" aria-atomic="true"></p>
+    <div class="casa-awards__progress-wrap">
+      <span class="casa-awards__progress-label" id="awards-progress-label">0 de 6 prêmios revelados</span>
+      <div class="casa-awards__progress" id="awards-progress" role="progressbar" aria-label="Prêmios revelados" aria-valuemin="0" aria-valuemax="6" aria-valuenow="0"><span id="awards-progress-bar"></span></div>
+    </div>
+    <div class="casa-awards__grid" id="awards-grid">
+      <details class="casa-award">
+        <summary><span class="casa-award__medal" aria-hidden="true">01</span><span class="casa-award__text"><span class="casa-award__category">Melhor cena de começo</span><strong class="casa-award__winner">A Fantástica Fábrica de Chocolate</strong><span class="casa-award__names">Pietro &amp; Emilly</span></span><span class="casa-award__toggle" aria-hidden="true">＋</span></summary>
+        <div class="casa-award__reason"><p>Uma das primeiras sessões especiais — e as risadas com os Oompa-Loompas transformaram uma noite simples em cena de abertura da história.</p></div>
+      </details>
+      <details class="casa-award">
+        <summary><span class="casa-award__medal" aria-hidden="true">02</span><span class="casa-award__text"><span class="casa-award__category">Melhor gesto de carinho</span><strong class="casa-award__winner">Bolo de chocolate para dividir</strong><span class="casa-award__names">Feito por Pietro · lembrado por Emilly</span></span><span class="casa-award__toggle" aria-hidden="true">＋</span></summary>
+        <div class="casa-award__reason"><p>Porque saber que ela gostava de chocolate virou motivo para preparar algo com as próprias mãos — um carinho servido em fatias.</p></div>
+      </details>
+      <details class="casa-award">
+        <summary><span class="casa-award__medal" aria-hidden="true">03</span><span class="casa-award__text"><span class="casa-award__category">Dupla que brilha em equipe</span><strong class="casa-award__winner">Taekwondo, treino e torcida</strong><span class="casa-award__names">Companheiros dentro e fora do tatame</span></span><span class="casa-award__toggle" aria-hidden="true">＋</span></summary>
+        <div class="casa-award__reason"><p>Treinos aos sábados, dedicação compartilhada e competições juntos: uma parceria que também sabia vestir o dobok.</p></div>
+      </details>
+      <details class="casa-award">
+        <summary><span class="casa-award__medal" aria-hidden="true">04</span><span class="casa-award__text"><span class="casa-award__category">Melhor tradição do cotidiano</span><strong class="casa-award__winner">O caminho até a parada</strong><span class="casa-award__names">Um pedacinho a mais do dia, lado a lado</span></span><span class="casa-award__toggle" aria-hidden="true">＋</span></summary>
+        <div class="casa-award__reason"><p>Depois da aula, acompanhar Emilly até a parada virou um costume bonito — prova de que os melhores momentos nem sempre precisam de palco.</p></div>
+      </details>
+      <details class="casa-award">
+        <summary><span class="casa-award__medal" aria-hidden="true">05</span><span class="casa-award__text"><span class="casa-award__category">Presente pensado nos detalhes</span><strong class="casa-award__winner">Uma bonequinha da Coraline</strong><span class="casa-award__names">Escolhida para os 17 anos da Emilly</span></span><span class="casa-award__toggle" aria-hidden="true">＋</span></summary>
+        <div class="casa-award__reason"><p>Um presente inspirado em uma história de que ela gosta muito — daqueles que dizem “eu presto atenção em você” antes mesmo de abrir o embrulho.</p></div>
+      </details>
+      <details class="casa-award">
+        <summary><span class="casa-award__medal" aria-hidden="true">06</span><span class="casa-award__text"><span class="casa-award__category">Prêmio de melhor recomeço</span><strong class="casa-award__winner">Conversar, aprender, seguir</strong><span class="casa-award__names">Pela coragem de cuidar do que importa</span></span><span class="casa-award__toggle" aria-hidden="true">＋</span></summary>
+        <div class="casa-award__reason"><p>Uma fase difícil também virou aprendizado: reconhecer, conversar com honestidade e escolher continuar com mais carinho um pelo outro.</p></div>
+      </details>
+    </div>
+    <p class="casa-awards__closing">E a categoria mais importante continua aberta: <strong>o próximo capítulo de vocês.</strong></p>
   </div>
 </section>
 
@@ -1445,6 +1523,7 @@
 
 <!-- ── APP (módulo ES) ── -->
 <script type="module" src="js/app.js"></script>
+<script type="module" src="js/awards.js"></script>
 
   <script type="module" src="js/private-access.js"></script>
 </body>

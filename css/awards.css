@@ -1,0 +1,330 @@
+/* Awards — edição Nosso Tempo: noite de gala com animação respeitosa e acessível. */
+#main-content > #sec-awards {
+  --casa-night: #130f1b;
+  --casa-plum: #241a31;
+  --casa-plum-light: #35243d;
+  --casa-cream: #fff8ed;
+  --casa-gold: #e6c78b;
+  --casa-gold-bright: #ffe9b6;
+  --casa-gold-line: rgba(230, 199, 139, .30);
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: clamp(4.4rem, 8vw, 7rem) max(1.15rem, calc((100vw - 1120px) / 2));
+  overflow: hidden;
+  border: 0;
+  color: var(--casa-cream);
+  background:
+    radial-gradient(ellipse at 50% -15%, rgba(247, 213, 151, .23), transparent 30rem),
+    radial-gradient(ellipse at 2% 90%, rgba(133, 74, 129, .24), transparent 30rem),
+    radial-gradient(ellipse at 100% 75%, rgba(89, 58, 113, .18), transparent 28rem),
+    linear-gradient(145deg, var(--casa-night) 0%, #251b30 50%, #171321 100%);
+  transition: background .8s ease;
+}
+#main-content > #sec-awards::before {
+  position: absolute;
+  z-index: -1;
+  inset: 1rem;
+  border: 1px solid var(--casa-gold-line);
+  border-radius: 28px;
+  content: "";
+  pointer-events: none;
+}
+#main-content > #sec-awards::after {
+  position: absolute;
+  z-index: -1;
+  top: -12rem;
+  left: 50%;
+  width: min(80vw, 880px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 228, 175, .13), rgba(194, 151, 205, .035) 34%, transparent 68%);
+  content: "";
+  transform: translateX(-50%);
+  pointer-events: none;
+  animation: awards-atmosphere 12s ease-in-out infinite alternate;
+}
+#sec-awards.is-live {
+  background:
+    radial-gradient(ellipse at 50% 4%, rgba(255, 222, 151, .31), transparent 32rem),
+    radial-gradient(ellipse at 0% 85%, rgba(174, 105, 181, .28), transparent 31rem),
+    radial-gradient(ellipse at 100% 75%, rgba(117, 81, 156, .22), transparent 27rem),
+    linear-gradient(145deg, #191220 0%, #302039 48%, #1b1625 100%);
+}
+.casa-awards__wrap { position: relative; z-index: 1; width: min(100%, 1120px); margin-inline: auto; }
+.casa-awards__masthead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: .9rem;
+  border-bottom: 1px solid var(--casa-gold-line);
+  color: rgba(255, 248, 237, .72);
+  font-size: .66rem;
+  font-weight: 700;
+  letter-spacing: .19em;
+  text-transform: uppercase;
+}
+.casa-awards__brand { display: inline-flex; align-items: center; gap: .55rem; color: var(--casa-gold-bright); }
+.casa-awards__brand::before { width: 7px; height: 7px; border-radius: 50%; background: var(--casa-gold); box-shadow: 0 0 14px rgba(245, 223, 169, .8); content: ""; }
+.casa-awards__edition { text-align: right; }
+.casa-awards__intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(245px, .62fr);
+  align-items: center;
+  gap: clamp(1.5rem, 5vw, 4rem);
+  padding-block: clamp(2rem, 5vw, 3.5rem) 2rem;
+}
+.casa-awards__copy .section-label { color: var(--casa-gold); }
+.casa-awards__copy .section-title {
+  max-width: 15ch;
+  margin-bottom: .9rem;
+  color: var(--casa-cream);
+  font-size: clamp(2.2rem, 5vw, 4.2rem);
+  line-height: 1.02;
+  text-wrap: balance;
+}
+.casa-awards__copy .section-title em { color: var(--casa-gold-bright); text-shadow: 0 0 30px rgba(255, 224, 167, .18); }
+.casa-awards__lead { max-width: 52ch; margin: 0; color: rgba(255, 248, 237, .76); font-size: 1rem; line-height: 1.75; }
+.casa-awards__spotlight {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: .5rem;
+  padding: 1.5rem 1.2rem 1.6rem;
+  overflow: hidden;
+  border: 1px solid rgba(245, 223, 169, .42);
+  border-radius: 28px;
+  background:
+    radial-gradient(ellipse at 50% -10%, rgba(255, 230, 182, .21), transparent 68%),
+    linear-gradient(150deg, rgba(255, 255, 255, .09), rgba(255, 255, 255, .025));
+  box-shadow: 0 28px 75px rgba(8, 6, 14, .30), inset 0 1px rgba(255, 255, 255, .13);
+  text-align: center;
+  transition: border-color .45s ease, box-shadow .45s ease, transform .45s ease;
+}
+.casa-awards__spotlight::before {
+  position: absolute;
+  inset: -50% auto -50% -40%;
+  width: 32%;
+  background: linear-gradient(90deg, transparent, rgba(255, 243, 213, .12), transparent);
+  content: "";
+  transform: rotate(22deg) translateX(-250%);
+  transition: transform 1s ease;
+  pointer-events: none;
+}
+.casa-awards__spotlight::after { position: absolute; top: 1rem; right: 1rem; color: var(--casa-gold); font-size: .85rem; content: "✦"; text-shadow: 0 0 14px rgba(255, 226, 169, .8); }
+.casa-awards__spotlight-label::before { position: absolute; top: 1rem; left: 1rem; color: var(--casa-gold); font-size: .85rem; content: "✦"; text-shadow: 0 0 14px rgba(255, 226, 169, .8); }
+.casa-awards__trophy { display: block; width: 108px; height: 116px; margin-bottom: .15rem; filter: drop-shadow(0 10px 18px rgba(230, 199, 139, .24)); transform-origin: 50% 88%; }
+.casa-awards__spotlight-label { position: relative; color: var(--casa-gold); font-size: .62rem; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; }
+.casa-awards__spotlight strong { max-width: 19ch; color: var(--casa-cream); font-family: var(--font-serif, 'Playfair Display', Georgia, serif); font-size: 1.12rem; line-height: 1.3; }
+.casa-awards__spotlight small { color: rgba(255, 248, 237, .62); font-size: .7rem; }
+#sec-awards.is-live .casa-awards__spotlight { border-color: rgba(255, 231, 183, .78); box-shadow: 0 24px 90px rgba(9, 5, 16, .34), 0 0 55px rgba(241, 204, 131, .14), inset 0 1px rgba(255, 255, 255, .18); transform: translateY(-3px); }
+#sec-awards.is-live .casa-awards__spotlight::before { transform: rotate(22deg) translateX(640%); }
+#sec-awards.is-live .casa-awards__trophy { animation: awards-trophy 3.2s ease-in-out infinite; }
+.casa-awards__toolbar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin: .45rem 0 1.15rem; }
+.casa-awards__rule { display: flex; align-items: center; gap: .85rem; min-width: 0; color: var(--casa-gold); font-size: .67rem; font-weight: 700; letter-spacing: .17em; text-transform: uppercase; }
+.casa-awards__rule::before,
+.casa-awards__rule::after { height: 1px; flex: 1; background: linear-gradient(90deg, transparent, var(--casa-gold-line)); content: ""; }
+.casa-awards__rule::after { background: linear-gradient(270deg, transparent, var(--casa-gold-line)); }
+.casa-awards__controls { display: flex; flex: 0 0 auto; gap: .55rem; }
+.awards-control {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .45rem;
+  min-height: 40px;
+  padding: .55rem .82rem;
+  border: 1px solid rgba(245, 223, 169, .36);
+  border-radius: 999px;
+  color: var(--casa-cream);
+  background: rgba(255, 255, 255, .055);
+  font: inherit;
+  font-size: .7rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform .2s ease, border-color .2s ease, color .2s ease, background .2s ease, box-shadow .2s ease;
+}
+.awards-control:hover { transform: translateY(-2px); border-color: var(--casa-gold-bright); color: var(--casa-gold-bright); background: rgba(255, 255, 255, .1); box-shadow: 0 8px 25px rgba(8, 6, 14, .18); }
+.awards-control:active { transform: translateY(0) scale(.98); }
+.awards-control:focus-visible { outline: 3px solid var(--casa-gold-bright); outline-offset: 3px; }
+.awards-control--primary { border-color: transparent; color: #211827; background: linear-gradient(125deg, #ffeab9, #d7ae6c); box-shadow: 0 7px 22px rgba(13, 9, 18, .24); }
+.awards-control--primary:hover { color: #211827; background: linear-gradient(125deg, #fff2cf, #e8c888); }
+.casa-awards__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .9rem; perspective: 1000px; }
+.casa-award {
+  --award-delay: 0ms;
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid rgba(245, 223, 169, .22);
+  border-radius: 19px;
+  background: linear-gradient(145deg, rgba(255, 252, 246, .095), rgba(255, 252, 246, .032));
+  box-shadow: 0 12px 28px rgba(8, 6, 14, .17), inset 0 1px rgba(255, 255, 255, .055);
+  transition: border-color .3s ease, background .3s ease, transform .3s ease, box-shadow .3s ease;
+}
+.casa-award::before { position: absolute; inset: 0 auto 0 0; width: 2px; background: linear-gradient(transparent, var(--casa-gold), transparent); content: ""; opacity: .45; transition: opacity .25s ease, width .25s ease; }
+.casa-award[open] { border-color: rgba(245, 223, 169, .55); background: linear-gradient(145deg, rgba(255, 252, 246, .145), rgba(255, 252, 246, .055)); box-shadow: 0 17px 36px rgba(8, 6, 14, .24), inset 0 1px rgba(255, 255, 255, .09); }
+.casa-award[open]::before { width: 3px; opacity: 1; }
+.casa-award summary {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) 25px;
+  align-items: center;
+  gap: .75rem;
+  min-height: 110px;
+  padding: .95rem;
+  list-style: none;
+  cursor: pointer;
+}
+.casa-award summary::-webkit-details-marker { display: none; }
+.casa-award summary:focus-visible { outline: 3px solid var(--casa-gold-bright); outline-offset: -4px; border-radius: 18px; }
+.casa-award__medal {
+  position: relative;
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border: 1px solid rgba(245, 223, 169, .66);
+  border-radius: 50%;
+  color: var(--casa-gold-bright);
+  background: radial-gradient(circle at 34% 25%, rgba(245, 223, 169, .28), rgba(230, 199, 139, .055) 72%);
+  box-shadow: inset 0 0 0 3px rgba(245, 223, 169, .045), 0 0 18px rgba(230, 199, 139, .055);
+  font-family: var(--font-serif, Georgia, serif);
+  font-size: .8rem;
+  font-weight: 700;
+  transition: transform .35s ease, box-shadow .35s ease;
+}
+.casa-award__text { display: grid; gap: .28rem; min-width: 0; }
+.casa-award__category { color: var(--casa-gold); font-size: .57rem; font-weight: 800; letter-spacing: .12em; line-height: 1.35; text-transform: uppercase; }
+.casa-award__winner { color: var(--casa-cream); font-family: var(--font-serif, 'Playfair Display', Georgia, serif); font-size: 1rem; line-height: 1.2; text-wrap: pretty; }
+.casa-award__names { color: rgba(255, 248, 237, .58); font-size: .68rem; }
+.casa-award__toggle { display: grid; width: 25px; height: 25px; place-items: center; border: 1px solid rgba(245, 223, 169, .27); border-radius: 50%; color: var(--casa-gold-bright); font-size: 1rem; transition: transform .25s ease, background .25s ease; }
+.casa-award[open] .casa-award__toggle { background: rgba(245, 223, 169, .14); transform: rotate(45deg); }
+.casa-award__reason { padding: 0 1rem 1rem 3.7rem; color: rgba(255, 248, 237, .78); font-size: .79rem; line-height: 1.65; animation: awards-unfold .32s ease both; }
+.casa-award__reason p { margin: 0; }
+.casa-awards__closing { margin: 1.5rem 0 0; color: rgba(255, 248, 237, .72); font-family: var(--font-italic, 'Cormorant Garamond', Georgia, serif); font-size: 1.12rem; font-style: italic; text-align: center; }
+.casa-awards__closing strong { color: var(--casa-gold-bright); font-weight: 600; }
+.casa-awards__status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; clip-path: inset(50%); }
+.hero-cta-awards { border-color: rgba(245, 223, 169, .72); background: linear-gradient(125deg, rgba(245, 223, 169, .98), rgba(221, 184, 119, .96)); color: #241b2a; box-shadow: 0 8px 25px rgba(13, 9, 18, .22); }
+.hero-cta-awards:hover { background: linear-gradient(125deg, #fff0c5, #e4bf7e); }
+.casa-award.is-in-view { animation: awards-card-arrive .65s cubic-bezier(.2, .7, .2, 1) both; animation-delay: var(--award-delay); }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .casa-award:hover { transform: translateY(-5px) rotateX(1.4deg); border-color: rgba(245, 223, 169, .58); box-shadow: 0 22px 44px rgba(8, 6, 14, .27), inset 0 1px rgba(255, 255, 255, .1); }
+  .casa-award:hover .casa-award__medal { transform: rotate(-9deg) scale(1.08); box-shadow: 0 0 24px rgba(230, 199, 139, .18); }
+}
+@keyframes awards-atmosphere { from { opacity: .55; transform: translateX(-50%) scale(.93); } to { opacity: 1; transform: translateX(-50%) scale(1.08); } }
+@keyframes awards-trophy { 0%, 100% { transform: translateY(0) rotate(0); } 42% { transform: translateY(-5px) rotate(-1.5deg); } 72% { transform: translateY(-2px) rotate(1.3deg); } }
+@keyframes awards-card-arrive { from { opacity: .55; transform: translateY(18px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes awards-unfold { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: translateY(0); } }
+@media (max-width: 900px) {
+  #main-content > #sec-awards { padding-inline: max(1rem, calc((100vw - 760px) / 2)); }
+  .casa-awards__intro { grid-template-columns: minmax(0, 1fr) minmax(215px, .72fr); gap: 1.2rem; }
+  .casa-awards__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 680px) {
+  #main-content > #sec-awards { padding-block: 3.8rem; }
+  #main-content > #sec-awards::before { inset: .55rem; border-radius: 20px; }
+  .casa-awards__masthead { align-items: flex-start; font-size: .54rem; letter-spacing: .12em; }
+  .casa-awards__intro { grid-template-columns: 1fr; gap: 1.4rem; padding-block: 1.7rem 1.5rem; }
+  .casa-awards__copy .section-title { max-width: 12ch; font-size: clamp(2.2rem, 10vw, 3rem); }
+  .casa-awards__lead { font-size: .92rem; }
+  .casa-awards__spotlight { grid-template-columns: 78px 1fr; justify-items: start; column-gap: .8rem; padding: .85rem 1rem; text-align: left; }
+  .casa-awards__spotlight-label::before { top: -.1rem; left: auto; right: 0; }
+  .casa-awards__spotlight::after { display: none; }
+  .casa-awards__trophy { grid-row: span 3; width: 76px; height: 80px; margin: 0; }
+  .casa-awards__spotlight strong { max-width: none; }
+  .casa-awards__toolbar { align-items: stretch; flex-direction: column; gap: .75rem; }
+  .casa-awards__rule { min-height: 24px; font-size: .59rem; letter-spacing: .13em; }
+  .casa-awards__controls { display: grid; grid-template-columns: 1fr 1fr; }
+  .awards-control { min-height: 42px; padding-inline: .55rem; font-size: .65rem; }
+  .casa-awards__grid { grid-template-columns: 1fr; gap: .65rem; }
+  .casa-award summary { min-height: 92px; }
+  .casa-award__reason { padding-left: 3.55rem; }
+  .casa-awards__closing { font-size: 1rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #main-content > #sec-awards::after,
+  #sec-awards.is-live .casa-awards__trophy,
+  .casa-award.is-in-view,
+  .casa-award__reason { animation: none !important; }
+  #sec-awards, .casa-awards__spotlight, .casa-awards__spotlight::before,
+  .casa-award, .casa-award__medal, .casa-award__toggle, .awards-control { transition: none !important; }
+  .casa-award:hover, .awards-control:hover { transform: none !important; }
+}
+
+/* Acabamento editorial adicional e feedback visual das ações da cerimônia. */
+.casa-awards__wrap::before {
+  position: absolute;
+  z-index: -1;
+  inset: -3rem -1rem;
+  background-image:
+    radial-gradient(circle at 8% 13%, rgba(255, 231, 186, .54) 0 1px, transparent 1.8px),
+    radial-gradient(circle at 84% 9%, rgba(255, 231, 186, .42) 0 1px, transparent 1.8px),
+    radial-gradient(circle at 94% 41%, rgba(222, 189, 255, .28) 0 1px, transparent 1.8px),
+    radial-gradient(circle at 4% 72%, rgba(255, 231, 186, .34) 0 1px, transparent 1.8px),
+    radial-gradient(circle at 69% 88%, rgba(255, 231, 186, .28) 0 1px, transparent 1.8px);
+  content: "";
+  opacity: .7;
+  pointer-events: none;
+}
+.casa-awards__brand {
+  font-family: var(--font-serif, 'Playfair Display', Georgia, serif);
+  font-size: .96rem;
+  letter-spacing: .08em;
+  text-transform: none;
+}
+.casa-awards__edition {
+  padding: .28rem 0 .28rem .85rem;
+  border-left: 1px solid rgba(230, 199, 139, .38);
+  letter-spacing: .15em;
+}
+.casa-awards__copy .section-title::after {
+  display: block;
+  width: clamp(4rem, 12vw, 7rem);
+  height: 2px;
+  margin-top: 1.05rem;
+  background: linear-gradient(90deg, var(--casa-gold-bright), transparent);
+  content: "";
+}
+.casa-awards__progress-wrap {
+  display: grid;
+  grid-template-columns: max-content minmax(80px, 1fr);
+  align-items: center;
+  gap: .85rem;
+  margin: 0 0 1rem;
+}
+.casa-awards__progress-label {
+  color: rgba(255, 248, 237, .62);
+  font-size: .65rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .035em;
+}
+.casa-awards__progress {
+  height: 4px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: rgba(255, 248, 237, .11);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, .14);
+}
+.casa-awards__progress > span {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #be9354, #ffe9b6 65%, #fff6db);
+  box-shadow: 0 0 12px rgba(255, 220, 154, .54);
+  transition: width .48s cubic-bezier(.2, .75, .25, 1);
+}
+#sec-awards.is-live .awards-control--primary { box-shadow: 0 7px 22px rgba(13, 9, 18, .24), 0 0 22px rgba(245, 213, 150, .2); }
+@media (max-width: 680px) {
+  .casa-awards__brand { font-size: .86rem; }
+  .casa-awards__edition { padding-left: .55rem; letter-spacing: .1em; }
+  .casa-awards__progress-wrap { grid-template-columns: max-content minmax(60px, 1fr); gap: .6rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .casa-awards__progress > span { transition: none !important; }
+}
+
+@media (max-width: 680px) {
+  .casa-awards__spotlight-label::before { display: none; }
+}

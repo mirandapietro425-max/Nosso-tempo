@@ -28,7 +28,7 @@
   BUG-R:  todos os domínios de streaming PT-BR em externalHosts.
   ═══════════════════════════════════════════════ */
 
-const CACHE_VERSION = 'v123'; // Modo Ritmo e controles musicais do Piano das Estrelas
+const CACHE_VERSION = 'v124'; // Acabamento visual e progresso interativo dos Awards
 const CACHE_STATIC  = `pe-static-${CACHE_VERSION}`;
 const CACHE_DYNAMIC = `pe-dynamic-${CACHE_VERSION}`;
 const CACHE_IMAGES  = `pe-images-${CACHE_VERSION}`;
@@ -67,7 +67,9 @@ const STATIC_ASSETS = [
   '/css/family-areas.css',
   '/css/cantinho.css',
   '/css/art-direction.css',
+  '/css/awards.css',
   '/js/app.js',
+  '/js/awards.js',
   '/js/companion/welcome-art-state.js',
   '/js/local-db.js',
   '/js/local-media.js',
