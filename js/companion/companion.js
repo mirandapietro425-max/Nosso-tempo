@@ -170,6 +170,7 @@ let memorySearchQuery = '';
 let memoryAuthorFilter = 'todos';
 let memorySortMode = 'recentes';
 let studyTimerInterval = null;
+let activeMessageSurface = 'widget';
 
 function escapeHTML(value) {
   return String(value ?? '').replace(/[&<>"']/g, char => ({
@@ -641,7 +642,7 @@ function responseFor(question) {
 }
 
 function createMessage(role, text, options = {}) {
-  const message = { role, text: String(text), time: Date.now(), id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, ...options };
+  const message = { role, text: String(text), time: Date.now(), id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, surface: options.surface || activeMessageSurface || 'widget', ...options };
   messageMotionStates.set(message, 'entering');
   chatMessages.push(message);
   chatMessages = chatMessages.slice(-60);
@@ -772,11 +773,17 @@ function renderChat() {
   renderStudyConversation();
 }
 
+export function selectStudyConversationMessages(messages, limit = 18) {
+  return (Array.isArray(messages) ? messages : [])
+    .filter(message => message && message.surface === 'study')
+    .slice(-Math.max(1, Number(limit) || 18));
+}
+
 function renderStudyConversation() {
   const list = document.getElementById('study-answer-log');
   if (!list) return;
   list.replaceChildren();
-  const messages = chatMessages.filter(message => !message.welcome).slice(-18);
+  const messages = selectStudyConversationMessages(chatMessages, 18);
   if (!messages.length) {
     const empty = document.createElement('p');
     empty.className = 'study-answer-empty';
@@ -1541,11 +1548,17 @@ function stopListening() {
   }
 }
 
+function focusConversationInput(surface = listeningSurface) {
+  const inputId = surface === 'study' ? 'study-question-input' : 'nt-companion-input';
+  document.getElementById(inputId)?.focus({ preventScroll: true });
+}
+
 async function startListening(surface = 'widget') {
   const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!Recognition) {
     const status = document.getElementById(surface === 'study' ? 'study-voice-status' : 'nt-companion-voice-status');
     if (status) status.textContent = 'Este navegador não oferece transcrição por voz. Digite a pergunta abaixo; a conversa continua funcionando normalmente.';
+    focusConversationInput(surface);
     createMessage('assistant', 'Este navegador não oferece transcrição por voz. Você pode digitar normalmente; o balão continua mostrando minhas respostas e a leitura em voz alta é opcional.');
     return;
   }
@@ -1557,10 +1570,12 @@ async function startListening(surface = 'widget') {
   const status = document.getElementById(listeningSurface === 'study' ? 'study-voice-status' : 'nt-companion-voice-status');
   if (!window.isSecureContext) {
     if (status) status.textContent = 'A voz precisa de uma página HTTPS. Você ainda pode digitar e conversar comigo.';
+    focusConversationInput(surface);
     return;
   }
   if (!navigator.mediaDevices?.getUserMedia) {
     if (status) status.textContent = 'Este navegador não oferece acesso ao microfone. Digite sua pergunta; a conversa continua funcionando.';
+    focusConversationInput(surface);
     return;
   }
   try {
@@ -1569,6 +1584,7 @@ async function startListening(surface = 'widget') {
     stream.getTracks().forEach(track => track.stop());
   } catch (_) {
     if (status) status.textContent = 'Microfone bloqueado. Permita o acesso nas configurações do site ou digite sua pergunta.';
+    focusConversationInput(surface);
     createMessage('assistant', 'Não consegui acessar o microfone. Permita o acesso para falar comigo ou use o campo de texto.');
     return;
   }
@@ -1577,6 +1593,7 @@ async function startListening(surface = 'widget') {
     recognition = new Recognition();
   } catch (_) {
     if (status) status.textContent = 'Este navegador não conseguiu iniciar a voz. Digite sua pergunta normalmente.';
+    focusConversationInput(surface);
     recognition = null;
     return;
   }
@@ -1608,6 +1625,9 @@ async function startListening(surface = 'widget') {
     if (event.error !== 'no-speech' && event.error !== 'aborted') {
       createMessage('assistant', 'Não consegui captar o áudio desta vez. Podemos tentar de novo ou você pode escrever.');
     }
+    const errorStatus = document.getElementById(listeningSurface === 'study' ? 'study-voice-status' : 'nt-companion-voice-status');
+    if (errorStatus) errorStatus.textContent = 'A voz falhou desta vez. Digite sua pergunta abaixo ou tente o microfone novamente.';
+    focusConversationInput(listeningSurface);
   };
   recognition.onend = stopListening;
   try { recognition.start(); }
@@ -1892,6 +1912,7 @@ async function submitQuestion(rawText, fromVoice = false, inputId = 'nt-companio
   const originatedFromVoice = Boolean(fromVoice || voiceInputOrigin.isMarked(input));
   const question = String(rawText || '').trim();
   if (!question) return;
+  activeMessageSurface = inputId === 'study-question-input' ? 'study' : 'widget';
   pendingExternalQuestions.clear();
   renderChat();
   // Uma nova pergunta não deve deixar uma resposta anterior pendurada.

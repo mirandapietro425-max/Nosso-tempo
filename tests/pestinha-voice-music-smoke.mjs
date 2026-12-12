@@ -62,6 +62,10 @@ assert.match(companion, /id="nt-companion-mic"[\s\S]*aria-pressed="false"/, 'O b
 assert.match(companion, /button\?\.setAttribute\('aria-pressed', 'true'\)/, 'O botão de voz deve marcar quando está ouvindo.');
 assert.match(companion, /handleMusicCommand\(question\)/);
 assert.match(companion, /aiMemoryConsent/);
+assert.match(companion, /selectStudyConversationMessages/);
+assert.match(companion, /message\.surface === 'study'/);
+assert.match(companion, /activeMessageSurface = inputId === 'study-question-input' \? 'study' : 'widget'/);
+assert.match(companion, /focusConversationInput\(surface\)/);
 assert.match(music, /export function addTrackToPlaylist/);
 assert.match(music, /export function playExternalTrack/);
 assert.match(music, /export function pauseMusic/);
