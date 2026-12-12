@@ -63,6 +63,16 @@ export const RECADINHOS = [
   "Perguntar como foi o dia é um jeito pequeno e bonito de dizer: estou aqui.",
   "Uma risada compartilhada transforma qualquer conversa simples em lembrança boa.",
   "Entre recadinhos carinhosos e assuntos do cotidiano, até os dias comuns ficam especiais.",
+  "A nossa história começou com amizade, jogos e conversas que eu queria prolongar. Gosto de lembrar que o carinho chegou sem pressa.",
+  "Ainda sorrio quando lembro da primeira vez que vimos A Fantástica Fábrica de Chocolate juntos. Aquelas risadas seguem guardadas comigo.",
+  "Bridgerton foi um dos nossos assuntos, mas o que eu mais gostava era ter mais um motivo para continuar conversando contigo.",
+  "Preparar aquele bolo de chocolate para ti me lembra que o amor também está em perceber os detalhes que te fazem feliz.",
+  "Nos treinos, aprendi que estar do teu lado também é torcer por cada esforço e celebrar cada conquista.",
+  "A gente não viveu só capítulos fáceis. Sou grato por aprender contigo a conversar, escutar e cuidar melhor do que estamos construindo.",
+  "Nossos domingos, os filmes e até os momentos sem plano têm um lugar especial no meu coração.",
+  "Às vezes, uma caminhada, um passeio simples ou uma risada já fazem o dia virar lembrança.",
+  "Da amizade até hoje, gosto de ver como a gente cresceu e foi encontrando um jeito nosso de seguir junto.",
+  "Cada recomeço me ensinou a cuidar da gente com mais paciência, sinceridade e carinho.",
 ];
 
 // ── Mood options ──
