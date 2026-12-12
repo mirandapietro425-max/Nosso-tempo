@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════
-   PIETRO & EMILLY — sw.js v121
+   PIETRO & EMILLY — sw.js v122
    Service Worker · Cache · Offline Support
 
    BUGS CORRIGIDOS nesta versão (v57):
@@ -28,7 +28,7 @@
   BUG-R:  todos os domínios de streaming PT-BR em externalHosts.
   ═══════════════════════════════════════════════ */
 
-const CACHE_VERSION = 'v121'; // Pré-cache offline do Piano das Estrelas 3D
+const CACHE_VERSION = 'v122'; // Microinterações visuais do Passaporte dos Encontros
 const CACHE_STATIC  = `pe-static-${CACHE_VERSION}`;
 const CACHE_DYNAMIC = `pe-dynamic-${CACHE_VERSION}`;
 const CACHE_IMAGES  = `pe-images-${CACHE_VERSION}`;

@@ -6,10 +6,15 @@ const read = path => readFileSync(new URL(path, root), 'utf8');
 const html = read('index.html');
 const app = read('js/app.js');
 const moduleSource = read('js/date-passport.js');
+const css = read('css/date-passport.css');
 const serviceWorker = read('sw.js');
 const manifest = JSON.parse(read('manifest.json'));
 
 assert.match(html, /id="sec-encontros"/, 'a seção do passaporte precisa existir');
+assert.match(css, /@media \(prefers-reduced-motion: no-preference\)[\s\S]*?passport-card-arrive/, 'os cartões devem revelar-se suavemente quando movimento é permitido');
+assert.match(css, /@media \(prefers-reduced-motion: reduce\)[\s\S]*?animation:\s*none\s*!important/, 'animações do passaporte devem ser desligadas para movimento reduzido');
+assert.match(css, /@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.passport-note-form[\s\S]*?animation:\s*none\s*!important/, 'o formulário também deve respeitar movimento reduzido');
+assert.match(css, /\.passport-button:active:not\(:disabled\)/, 'botões devem dar feedback visual ao toque');
 assert.match(html, /href="#sec-encontros"/, 'a navegação precisa levar ao passaporte');
 assert.match(html, /id="passport-note-form"/, 'o formulário de lembrança precisa existir');
 assert.match(app, /passport:\s*\{\s*load:\s*\(\)\s*=>\s*import\('\.\/date-passport\.js'\)/, 'o módulo precisa ser carregado sob demanda');

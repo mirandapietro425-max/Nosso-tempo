@@ -546,6 +546,69 @@
   transform: rotate(-4deg);
 }
 
+/* Microinterações editoriais: feedback rápido, sem alterar as ações existentes. */
+.passport-idea-mark,
+.passport-entry,
+.passport-entry-stamp,
+.passport-cover-stamp,
+.passport-stat strong {
+  transition: color 0.24s ease, background-color 0.24s ease, box-shadow 0.24s ease, transform 0.32s cubic-bezier(.2, .8, .2, 1), text-shadow 0.24s ease;
+}
+
+.passport-idea-card:focus-within {
+  border-color: rgba(198, 94, 118, 0.42);
+  box-shadow: 0 0 0 3px rgba(198, 94, 118, 0.16), 0 12px 26px rgba(71, 43, 59, 0.08);
+}
+
+.passport-entry:hover { background: rgba(255, 244, 241, 0.72); }
+
+.passport-filter-button:active,
+.passport-button:active:not(:disabled),
+.passport-entry-remove:active {
+  transform: scale(0.96);
+}
+
+@keyframes passport-card-arrive {
+  from { opacity: 0; transform: translateY(10px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes passport-panel-arrive {
+  from { opacity: 0; transform: translateY(9px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes passport-stamp-arrive {
+  from { opacity: 0; transform: rotate(-12deg) scale(0.78); }
+  to { opacity: 1; transform: rotate(-4deg) scale(1); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .passport-idea-card { animation: passport-card-arrive 0.42s cubic-bezier(.2, .8, .2, 1) backwards; }
+  .passport-idea-card:nth-child(2) { animation-delay: 45ms; }
+  .passport-idea-card:nth-child(3) { animation-delay: 90ms; }
+  .passport-idea-card:nth-child(4) { animation-delay: 135ms; }
+  .passport-idea-card:nth-child(5) { animation-delay: 180ms; }
+  .passport-note-form:not([hidden]) { animation: passport-panel-arrive 0.28s ease-out both; }
+  .passport-entry-stamp { animation: passport-stamp-arrive 0.42s 0.08s cubic-bezier(.2, .8, .2, 1) both; }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .passport-cover-stamp { transition: transform 0.38s cubic-bezier(.2, .8, .2, 1), box-shadow 0.3s ease; }
+  .passport-cover:hover .passport-cover-stamp {
+    box-shadow: 0 0 0 5px rgba(244, 219, 194, 0.12);
+    transform: rotate(-3deg) scale(1.06);
+  }
+  .passport-cover:hover .passport-stat strong {
+    color: #ffe8d4;
+    text-shadow: 0 0 18px rgba(240, 192, 194, 0.35);
+  }
+  .passport-idea-card:hover .passport-idea-mark {
+    color: #a6425c;
+    transform: rotate(-8deg) scale(1.12);
+  }
+}
+
 .passport-empty-state {
   padding: 0.65rem 0 0.25rem;
   color: var(--muted, #766773);
@@ -586,9 +649,20 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .passport-note-form,
   .passport-filter-button,
   .passport-button,
-  .passport-idea-card { transition: none; }
+  .passport-idea-card,
+  .passport-idea-mark,
+  .passport-entry,
+  .passport-entry-stamp,
+  .passport-cover-stamp,
+  .passport-stat strong { transition: none; animation: none !important; }
   .passport-button:hover:not(:disabled),
-  .passport-idea-card:hover { transform: none; }
+  .passport-idea-card:hover,
+  .passport-filter-button:active,
+  .passport-button:active:not(:disabled),
+  .passport-entry-remove:active,
+  .passport-cover:hover .passport-cover-stamp,
+  .passport-idea-card:hover .passport-idea-mark { transform: none; }
 }
