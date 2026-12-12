@@ -26,7 +26,7 @@ assert.match(home, /const embeddedHouseFrame=wrap\.querySelector\("\.nct3d-embed
   'renderRPG deve preservar o iframe contra rerenderizações do jogo antigo.');
 assert.match(homeCss, /\.nct3d-embed__frame\s*\{[^}]*width:\s*100%[^}]*height:\s*clamp\(/);
 assert.match(homeCss, /@media\s*\(max-width:\s*640px\)[\s\S]*?\.nct3d-embed__frame/);
-assert.match(serviceWorker, /CACHE_VERSION\s*=\s*'v124'/);
+assert.match(serviceWorker, /CACHE_VERSION\s*=\s*'v125'/);
 assert.match(housePanel, /class="nct3d-embed__save-note" role="note"/);
 assert.match(housePanel, /separado do save antigo da Casinha[\s\S]*?não é importado nem sincronizado automaticamente/i);
 assert.match(homeCss, /\.nct3d-embed__save-note\s*\{[^}]*line-height:/);

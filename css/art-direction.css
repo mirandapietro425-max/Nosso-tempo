@@ -257,3 +257,157 @@ footer {
   .memory-album-submit:hover,
   #nt-time-capsule .nt-capsule-launch:hover { transform: none !important; }
 }
+
+
+/* ── Abertura editorial: moldura fotográfica, revelação escalonada e contador tátil. ── */
+.hero::after {
+  position: absolute;
+  z-index: 0;
+  inset: clamp(.65rem, 1.8vw, 1.35rem);
+  border: 1px solid rgba(255, 248, 240, .24);
+  border-radius: clamp(22px, 3vw, 38px);
+  box-shadow: inset 0 0 72px rgba(255, 245, 233, .035);
+  content: "";
+  pointer-events: none;
+}
+
+.anniv-card {
+  display: grid;
+  grid-template-areas: "number label" "number progress" "number cycle";
+  grid-template-columns: minmax(8.5rem, .76fr) minmax(0, 1.24fr);
+  align-items: center;
+  column-gap: clamp(1.2rem, 4vw, 3.4rem);
+  row-gap: .55rem;
+  text-align: left;
+}
+.anniv-days {
+  display: grid;
+  grid-area: number;
+  min-height: clamp(8rem, 16vw, 10rem);
+  place-items: center;
+  padding-right: clamp(1.2rem, 3vw, 2.2rem);
+  border-right: 1px solid rgba(255, 247, 239, .28);
+  font-size: clamp(4.5rem, 10.8vw, 7rem);
+  font-variant-numeric: tabular-nums;
+  line-height: .86;
+}
+.anniv-label {
+  grid-area: label;
+  max-width: 24ch;
+  margin: 0;
+  font-size: clamp(1.25rem, 2.5vw, 1.75rem);
+  line-height: 1.25;
+  text-align: left;
+}
+.anniv-card > .progress-track {
+  grid-area: progress;
+  width: min(100%, 560px);
+  margin: 0;
+}
+.anniv-card > p {
+  grid-area: cycle;
+  justify-self: start;
+}
+
+@keyframes nt-award-hero-in {
+  from { opacity: 0; transform: translate3d(0, 16px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :is(html[data-motion="normal"], html[data-motion="soft"]) .hero :is(
+    .greeting-pill, .hero-title, .hero-subtitle, .hero-actions,
+    .counter-hero, .hero-nav, .hero-nav-more, .hero-nav-hint, .animation-preferences
+  ) {
+    animation: nt-award-hero-in 720ms cubic-bezier(.2, .8, .2, 1) both;
+  }
+  html[data-motion="soft"] .hero :is(
+    .greeting-pill, .hero-title, .hero-subtitle, .hero-actions,
+    .counter-hero, .hero-nav, .hero-nav-more, .hero-nav-hint, .animation-preferences
+  ) { animation-duration: 950ms; }
+  .hero .hero-title { animation-delay: 65ms; }
+  .hero .hero-subtitle { animation-delay: 130ms; }
+  .hero .hero-actions { animation-delay: 195ms; }
+  .hero .counter-hero { animation-delay: 260ms; }
+  .hero .hero-nav { animation-delay: 325ms; }
+  .hero .hero-nav-more { animation-delay: 390ms; }
+  .hero .hero-nav-hint,
+  .hero .animation-preferences { animation-delay: 455ms; }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :is(html[data-motion="normal"], html[data-motion="soft"]) .hero .counter-unit,
+  :is(html[data-motion="normal"], html[data-motion="soft"]) .hero .counter-num,
+  :is(html[data-motion="normal"], html[data-motion="soft"]) .hero .hero-nav-btn,
+  :is(html[data-motion="normal"], html[data-motion="soft"]) .hero .hero-cta {
+    transition: transform 320ms cubic-bezier(.2, .8, .2, 1), border-color 260ms ease,
+      background-color 260ms ease, box-shadow 320ms ease, color 260ms ease, text-shadow 260ms ease;
+  }
+  :is(html[data-motion="normal"], html[data-motion="soft"]) .hero .counter-unit:hover {
+    transform: translateY(-5px);
+    border-color: rgba(255, 231, 206, .76);
+    background-color: rgba(69, 42, 62, .7);
+    box-shadow: 0 18px 38px rgba(16, 10, 20, .28), 0 0 0 1px rgba(255, 231, 206, .12);
+  }
+  :is(html[data-motion="normal"], html[data-motion="soft"]) .hero .counter-unit:hover .counter-num {
+    color: #ffe8cf;
+    text-shadow: 0 0 22px rgba(255, 220, 187, .36);
+  }
+  :is(html[data-motion="normal"], html[data-motion="soft"]) .hero .hero-nav-btn:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 24px rgba(16, 10, 20, .24);
+  }
+  :is(html[data-motion="normal"], html[data-motion="soft"]) .hero :is(.hero-cta, .hero-nav-btn):active {
+    transform: scale(.975);
+  }
+}
+
+@media (max-width: 620px) {
+  .hero::after { inset: .55rem; border-radius: 24px; }
+  .anniv-card {
+    grid-template-areas: "number" "label" "progress" "cycle";
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    row-gap: .55rem;
+    text-align: center;
+  }
+  .anniv-days {
+    width: 100%;
+    min-height: 0;
+    padding: 0 0 .55rem;
+    border-right: 0;
+    border-bottom: 1px solid rgba(255, 247, 239, .28);
+    font-size: clamp(4rem, 16vw, 6rem);
+  }
+  .anniv-label { text-align: center; }
+  .anniv-card > .progress-track { margin-top: .15rem; }
+  .anniv-card > p { justify-self: center; text-align: center; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero :is(.greeting-pill, .hero-title, .hero-subtitle, .hero-actions,
+    .counter-hero, .hero-nav, .hero-nav-more, .hero-nav-hint, .animation-preferences) {
+    animation: none !important;
+  }
+  .hero :is(.counter-unit, .counter-num, .hero-nav-btn, .hero-cta) {
+    transition: none !important;
+  }
+  .hero .counter-unit:hover,
+  .hero .hero-nav-btn:hover,
+  .hero :is(.hero-cta, .hero-nav-btn):active {
+    transform: none !important;
+  }
+}
+
+html[data-motion="off"] .hero :is(.greeting-pill, .hero-title, .hero-subtitle, .hero-actions,
+  .counter-hero, .hero-nav, .hero-nav-more, .hero-nav-hint, .animation-preferences) {
+  animation: none !important;
+}
+html[data-motion="off"] .hero :is(.counter-unit, .counter-num, .hero-nav-btn, .hero-cta) {
+  transition: none !important;
+}
+html[data-motion="off"] .hero .counter-unit:hover,
+html[data-motion="off"] .hero .hero-nav-btn:hover,
+html[data-motion="off"] .hero :is(.hero-cta, .hero-nav-btn):active {
+  transform: none !important;
+}
